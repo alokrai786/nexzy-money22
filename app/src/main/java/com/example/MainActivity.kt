@@ -1,0 +1,253 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.model.CalculatorType
+import com.example.model.FinancialDashboardState
+import com.example.ui.components.AppNavTab
+import com.example.ui.components.TopNavBar
+import com.example.ui.screens.AboutScreen
+import com.example.ui.screens.CalculatorDetailSheet
+import com.example.ui.screens.CalculatorsScreen
+import com.example.ui.screens.FinancialGuidesScreen
+import com.example.ui.screens.GeminiChatScreen
+import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.SipCalculatorScreen
+import com.example.ui.theme.*
+import com.example.utils.FavoritesManager
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            NexzyMoneyTheme {
+                NexzyMoneyApp()
+            }
+        }
+    }
+}
+
+@Composable
+fun NexzyMoneyApp() {
+    val context = LocalContext.current
+    var selectedTab by remember { mutableStateOf(AppNavTab.HOME) }
+    var dashboardState by remember { mutableStateOf(FinancialDashboardState()) }
+    var activeCalculator by remember { mutableStateOf<CalculatorType?>(null) }
+    var pendingAiPrompt by remember { mutableStateOf<String?>(null) }
+    var favoriteIds by remember { mutableStateOf(FavoritesManager.getFavorites(context)) }
+
+    val toggleFavorite: (String) -> Unit = { id ->
+        favoriteIds = FavoritesManager.toggleFavorite(context, id)
+    }
+
+    // Custom back handler navigation
+    BackHandler(enabled = activeCalculator != null || selectedTab != AppNavTab.HOME) {
+        if (activeCalculator != null) {
+            activeCalculator = null
+        } else if (selectedTab != AppNavTab.HOME) {
+            selectedTab = AppNavTab.HOME
+        }
+    }
+
+    Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DarkBg),
+        containerColor = DarkBg,
+        topBar = {
+            TopNavBar(
+                selectedTab = selectedTab,
+                onTabSelected = { tab ->
+                    selectedTab = tab
+                    if (tab != AppNavTab.AI_ADVISOR) {
+                        pendingAiPrompt = null
+                    }
+                },
+                onExploreCalculatorsClick = {
+                    selectedTab = AppNavTab.CALCULATORS
+                },
+                onOpenCalculator = { calc ->
+                    if (calc == CalculatorType.SIP) {
+                        selectedTab = AppNavTab.SIP_CALC
+                    } else {
+                        activeCalculator = calc
+                    }
+                }
+            )
+        },
+        bottomBar = {
+            NavigationBar(
+                containerColor = DarkBg.copy(alpha = 0.96f),
+                contentColor = TextPrimary,
+                tonalElevation = 6.dp,
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .testTag("bottom_nav_bar")
+            ) {
+                NavigationBarItem(
+                    selected = selectedTab == AppNavTab.HOME,
+                    onClick = { selectedTab = AppNavTab.HOME },
+                    icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+                    label = { Text("Home", fontSize = 10.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = EmeraldPrimary,
+                        selectedTextColor = EmeraldLight,
+                        indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
+                        unselectedIconColor = TextSecondary,
+                        unselectedTextColor = TextSecondary
+                    ),
+                    modifier = Modifier.testTag("nav_item_home")
+                )
+
+                NavigationBarItem(
+                    selected = selectedTab == AppNavTab.SIP_CALC,
+                    onClick = { selectedTab = AppNavTab.SIP_CALC },
+                    icon = { Icon(Icons.Default.TrendingUp, contentDescription = "SIP Calc") },
+                    label = { Text("SIP Calc", fontSize = 10.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = EmeraldPrimary,
+                        selectedTextColor = EmeraldLight,
+                        indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
+                        unselectedIconColor = TextSecondary,
+                        unselectedTextColor = TextSecondary
+                    ),
+                    modifier = Modifier.testTag("nav_item_sip_calc")
+                )
+
+                NavigationBarItem(
+                    selected = selectedTab == AppNavTab.CALCULATORS,
+                    onClick = { selectedTab = AppNavTab.CALCULATORS },
+                    icon = { Icon(Icons.Default.Calculate, contentDescription = "Calculators") },
+                    label = { Text("All Tools", fontSize = 10.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = EmeraldPrimary,
+                        selectedTextColor = EmeraldLight,
+                        indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
+                        unselectedIconColor = TextSecondary,
+                        unselectedTextColor = TextSecondary
+                    ),
+                    modifier = Modifier.testTag("nav_item_calculators")
+                )
+
+                NavigationBarItem(
+                    selected = selectedTab == AppNavTab.AI_ADVISOR,
+                    onClick = { selectedTab = AppNavTab.AI_ADVISOR },
+                    icon = { Icon(Icons.Default.AutoAwesome, contentDescription = "AI Advisor") },
+                    label = { Text("AI Advisor", fontSize = 10.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = EmeraldPrimary,
+                        selectedTextColor = EmeraldLight,
+                        indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
+                        unselectedIconColor = TextSecondary,
+                        unselectedTextColor = TextSecondary
+                    ),
+                    modifier = Modifier.testTag("nav_item_ai_advisor")
+                )
+
+                NavigationBarItem(
+                    selected = selectedTab == AppNavTab.GUIDES,
+                    onClick = { selectedTab = AppNavTab.GUIDES },
+                    icon = { Icon(Icons.Default.MenuBook, contentDescription = "Guides") },
+                    label = { Text("Guides", fontSize = 10.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = EmeraldPrimary,
+                        selectedTextColor = EmeraldLight,
+                        indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
+                        unselectedIconColor = TextSecondary,
+                        unselectedTextColor = TextSecondary
+                    ),
+                    modifier = Modifier.testTag("nav_item_guides")
+                )
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when (selectedTab) {
+                AppNavTab.HOME -> {
+                    HomeScreen(
+                        dashboardState = dashboardState,
+                        onDashboardStateChange = { dashboardState = it },
+                        onOpenCalculator = { calc ->
+                            if (calc == CalculatorType.SIP) {
+                                selectedTab = AppNavTab.SIP_CALC
+                            } else {
+                                activeCalculator = calc
+                            }
+                        },
+                        onViewAllCalculators = { selectedTab = AppNavTab.CALCULATORS },
+                        onOpenGuides = { selectedTab = AppNavTab.GUIDES },
+                        favoriteIds = favoriteIds,
+                        onToggleFavorite = toggleFavorite
+                    )
+                }
+                AppNavTab.SIP_CALC -> {
+                    SipCalculatorScreen(
+                        onConsultAi = { prompt ->
+                            pendingAiPrompt = prompt
+                            selectedTab = AppNavTab.AI_ADVISOR
+                        }
+                    )
+                }
+                AppNavTab.CALCULATORS -> {
+                    CalculatorsScreen(
+                        onSelectCalculator = { calc ->
+                            if (calc == CalculatorType.SIP) {
+                                selectedTab = AppNavTab.SIP_CALC
+                            } else {
+                                activeCalculator = calc
+                            }
+                        },
+                        favoriteIds = favoriteIds,
+                        onToggleFavorite = toggleFavorite
+                    )
+                }
+                AppNavTab.AI_ADVISOR -> {
+                    GeminiChatScreen(
+                        initialPrompt = pendingAiPrompt
+                    )
+                }
+                AppNavTab.GUIDES -> {
+                    FinancialGuidesScreen()
+                }
+                AppNavTab.ABOUT -> {
+                    AboutScreen()
+                }
+            }
+        }
+
+        // Active Calculator Sheet
+        activeCalculator?.let { calc ->
+            CalculatorDetailSheet(
+                calculatorType = calc,
+                onDismiss = { activeCalculator = null },
+                isFavorite = favoriteIds.contains(calc.id),
+                onToggleFavorite = { toggleFavorite(calc.id) }
+            )
+        }
+    }
+}

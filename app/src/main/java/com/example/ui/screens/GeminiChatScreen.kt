@@ -1,0 +1,413 @@
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.service.ChatMessage
+import com.example.service.ChatSender
+import com.example.service.GeminiChatService
+import com.example.ui.components.GlassCard
+import com.example.ui.theme.*
+import kotlinx.coroutines.launch
+
+@Composable
+fun GeminiChatScreen(
+    initialPrompt: String? = null,
+    modifier: Modifier = Modifier
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+
+    var selectedModel by remember { mutableStateOf("gemini-3.5-flash") }
+    var inputText by remember { mutableStateOf(initialPrompt ?: "") }
+    var isLoading by remember { mutableStateOf(false) }
+
+    val messages = remember {
+        mutableStateListOf(
+            ChatMessage(
+                sender = ChatSender.AI,
+                text = "Namaste! I am your **NexzyMoney AI Financial Advisor**.\n\n" +
+                        "I can help you navigate Indian personal finance:\n" +
+                        "• **SIP & Wealth Planning**: Compounding calculations & fund allocation\n" +
+                        "• **Taxes (FY 2024-25 / 2025-26)**: New vs Old Regime comparison\n" +
+                        "• **Loans**: EMI reduction and smart prepayment math\n" +
+                        "• **Retirement & Goals**: Reaching ₹1 Crore or building emergency funds\n\n" +
+                        "How can I assist your financial journey today?"
+            )
+        )
+    }
+
+    // If an initial prompt was provided from another screen (like the SIP calculator), send it automatically
+    LaunchedEffect(initialPrompt) {
+        if (!initialPrompt.isNullOrBlank()) {
+            val userMsg = ChatMessage(sender = ChatSender.USER, text = initialPrompt)
+            messages.add(userMsg)
+            isLoading = true
+            inputText = ""
+            coroutineScope.launch {
+                listState.animateScrollToItem(messages.size - 1)
+                val responseResult = GeminiChatService.sendMessage(
+                    history = messages,
+                    userMessage = initialPrompt,
+                    modelName = selectedModel
+                )
+                isLoading = false
+                val aiMsg = ChatMessage(
+                    sender = ChatSender.AI,
+                    text = responseResult.getOrDefault("I couldn't process your request right now. Please try again.")
+                )
+                messages.add(aiMsg)
+                listState.animateScrollToItem(messages.size - 1)
+            }
+        }
+    }
+
+    val suggestions = listOf(
+        "How much monthly SIP is needed for ₹1 Crore in 12 years?",
+        "New vs Old Tax Regime for ₹15 Lakhs annual salary?",
+        "Should I prepay my home loan or invest in SIP?",
+        "What is the ideal emergency fund buffer in India?"
+    )
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(DarkBg)
+    ) {
+        // AI Advisor Header
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(DarkSurfaceElevated)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color(0x3310B981))
+                            .border(1.dp, GlassBorderEmerald, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.SmartToy,
+                            contentDescription = null,
+                            tint = EmeraldPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Nexzy Wealth AI",
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(EmeraldPrimary)
+                            )
+                        }
+                        Text(
+                            text = "Certified Indian Financial Intelligence",
+                            color = SageGreen,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+
+                // Model Selection Pill
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x18FFFFFF))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf(
+                        "gemini-3.5-flash" to "Flash",
+                        "gemini-3.1-pro-preview" to "Pro",
+                        "gemini-3.1-flash-lite-preview" to "Lite"
+                    ).forEach { (modelId, label) ->
+                        val isSelected = selectedModel == modelId
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (isSelected) EmeraldPrimary else Color.Transparent)
+                                .clickable { selectedModel = modelId }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .testTag("model_selector_$label"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Suggestions Carousel
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            suggestions.forEach { suggestion ->
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0x14FFFFFF))
+                        .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(16.dp))
+                        .clickable(enabled = !isLoading) {
+                            inputText = suggestion
+                        }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = suggestion,
+                        color = TextSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+        }
+
+        // Messages Thread
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)
+        ) {
+            items(messages, key = { it.id }) { message ->
+                ChatBubble(message = message)
+            }
+
+            if (isLoading) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x3310B981)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = LimeAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "Analyzing financial parameters with $selectedModel...",
+                            color = LimeAccent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+        }
+
+        // Message Input Bar
+        Surface(
+            color = DarkSurfaceElevated,
+            tonalElevation = 8.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = inputText,
+                    onValueChange = { inputText = it },
+                    placeholder = {
+                        Text(
+                            text = "Ask about SIPs, taxes, EMIs, wealth...",
+                            color = TextMuted,
+                            fontSize = 13.sp
+                        )
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("chat_input_field"),
+                    maxLines = 3,
+                    shape = RoundedCornerShape(20.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = EmeraldPrimary,
+                        unfocusedBorderColor = GlassBorderSubtle,
+                        focusedContainerColor = DarkBg,
+                        unfocusedContainerColor = DarkBg,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary
+                    )
+                )
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                IconButton(
+                    onClick = {
+                        val promptToSend = inputText.trim()
+                        if (promptToSend.isNotBlank() && !isLoading) {
+                            val userMsg = ChatMessage(sender = ChatSender.USER, text = promptToSend)
+                            messages.add(userMsg)
+                            inputText = ""
+                            isLoading = true
+
+                            coroutineScope.launch {
+                                listState.animateScrollToItem(messages.size - 1)
+                                val result = GeminiChatService.sendMessage(
+                                    history = messages,
+                                    userMessage = promptToSend,
+                                    modelName = selectedModel
+                                )
+                                isLoading = false
+                                val aiMsg = ChatMessage(
+                                    sender = ChatSender.AI,
+                                    text = result.getOrDefault("Error retrieving advice.")
+                                )
+                                messages.add(aiMsg)
+                                listState.animateScrollToItem(messages.size - 1)
+                            }
+                        }
+                    },
+                    enabled = inputText.isNotBlank() && !isLoading,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(if (inputText.isNotBlank() && !isLoading) EmeraldPrimary else Color(0x22FFFFFF))
+                        .testTag("chat_send_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Send,
+                        contentDescription = "Send Message",
+                        tint = if (inputText.isNotBlank() && !isLoading) Color(0xFF022C22) else TextMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ChatBubble(message: ChatMessage) {
+    val isUser = message.sender == ChatSender.USER
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
+    ) {
+        if (!isUser) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x3310B981)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = null,
+                    tint = EmeraldPrimary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+
+        Box(
+            modifier = Modifier
+                .widthIn(max = 300.dp)
+                .clip(
+                    RoundedCornerShape(
+                        topStart = 16.dp,
+                        topEnd = 16.dp,
+                        bottomStart = if (isUser) 16.dp else 4.dp,
+                        bottomEnd = if (isUser) 4.dp else 16.dp
+                    )
+                )
+                .background(
+                    if (isUser) Brush.horizontalGradient(listOf(Color(0xFF064E3B), Color(0xFF047857)))
+                    else Brush.horizontalGradient(listOf(Color(0xFF131D2A), Color(0xFF172435)))
+                )
+                .border(
+                    width = 1.dp,
+                    color = if (isUser) GlassBorderEmerald else Color(0x1FFFFFFF),
+                    shape = RoundedCornerShape(
+                        topStart = 16.dp,
+                        topEnd = 16.dp,
+                        bottomStart = if (isUser) 16.dp else 4.dp,
+                        bottomEnd = if (isUser) 4.dp else 16.dp
+                    )
+                )
+                .padding(14.dp)
+        ) {
+            Text(
+                text = message.text,
+                color = if (isUser) Color.White else TextPrimary,
+                fontSize = 13.sp,
+                lineHeight = 18.sp
+            )
+        }
+    }
+}

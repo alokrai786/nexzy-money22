@@ -1,0 +1,716 @@
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ui.components.ChartSlice
+import com.example.ui.components.DonutChart
+import com.example.ui.components.DownloadReportDialog
+import com.example.ui.components.GlassCard
+import com.example.ui.components.SavingsGrowthVisualization
+import com.example.ui.theme.*
+import com.example.utils.CurrencyFormatter
+import com.example.utils.FinancialCalculators
+import com.example.utils.PdfReportData
+import com.example.utils.PdfReportItem
+import kotlin.math.roundToInt
+
+@Composable
+fun SipCalculatorScreen(
+    onConsultAi: (String) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    var monthlyInvestmentText by remember { mutableStateOf("10000") }
+    var expectedReturnRateText by remember { mutableStateOf("12.0") }
+    var timePeriodYearsText by remember { mutableStateOf("10") }
+    var showDownloadDialog by remember { mutableStateOf(false) }
+
+    val monthlyInvestment = monthlyInvestmentText.toDoubleOrNull() ?: 10000.0
+    val expectedReturnRate = expectedReturnRateText.toDoubleOrNull() ?: 12.0
+    val timePeriodYears = (timePeriodYearsText.toIntOrNull() ?: 10).coerceIn(1, 40)
+
+    val sipResult = remember(monthlyInvestment, expectedReturnRate, timePeriodYears) {
+        FinancialCalculators.calculateSip(
+            monthlyInvestment = monthlyInvestment,
+            annualReturnRate = expectedReturnRate,
+            tenureYears = timePeriodYears
+        )
+    }
+
+    val wealthMultiplier = if (sipResult.investedAmount > 0) {
+        String.format(java.util.Locale.US, "%.1f", sipResult.totalValue / sipResult.investedAmount)
+    } else "1.0"
+
+    val growthSchedule = remember(monthlyInvestment, expectedReturnRate, timePeriodYears) {
+        FinancialCalculators.generateSipGrowthSchedule(
+            monthlyInvestment = monthlyInvestment,
+            annualReturnRate = expectedReturnRate,
+            tenureYears = timePeriodYears
+        )
+    }
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 48.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        // Screen Title & Badge
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0x3310B981))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = "WEALTH ACCUMULATOR",
+                            color = LimeAccent,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Mutual Funds & Equities",
+                        color = TextMuted,
+                        fontSize = 11.sp
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "SIP Calculator",
+                        color = TextPrimary,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Black
+                    )
+
+                    Button(
+                        onClick = { showDownloadDialog = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0x2410B981),
+                            contentColor = EmeraldPrimary
+                        ),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.testTag("sip_download_report_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PictureAsPdf,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = LimeAccent
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Download Report",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Estimate how regular monthly investments grow over time with the power of compounding.",
+                    color = TextSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                )
+            }
+        }
+
+        // ==============================================================
+        // PROJECTED WEALTH CARD WITH EMERALD GREEN ACCENT
+        // ==============================================================
+        item {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("projected_wealth_card"),
+                cornerRadius = 22.dp,
+                borderBrush = Brush.linearGradient(
+                    colors = listOf(
+                        EmeraldPrimary,
+                        EmeraldPrimary.copy(alpha = 0.5f),
+                        Color(0x2210B981)
+                    )
+                ),
+                borderWidth = 1.5.dp,
+                backgroundColor = Color(0xF00D1822)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // Emerald Accent Pill Header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Brush.horizontalGradient(listOf(EmeraldPrimary, EmeraldDark)))
+                                .padding(horizontal = 12.dp, vertical = 5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.TrendingUp,
+                                contentDescription = null,
+                                tint = Color(0xFF022C22),
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "PROJECTED WEALTH",
+                                color = Color(0xFF022C22),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 0.8.sp
+                            )
+                        }
+
+                        // Multiplier Pill with emerald glow
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0x3310B981))
+                                .border(1.dp, GlassBorderEmerald, RoundedCornerShape(12.dp))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "${wealthMultiplier}x Growth",
+                                color = LimeAccent,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    // Large Total Wealth Display
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Estimated Total Maturity Corpus",
+                            color = TextSecondary,
+                            fontSize = 12.sp
+                        )
+                        Text(
+                            text = CurrencyFormatter.formatInr(sipResult.totalValue),
+                            color = TextPrimary,
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = (-0.5).sp
+                        )
+                    }
+
+                    HorizontalDivider(color = Color(0x2610B981), thickness = 1.dp)
+
+                    // Chart & Metrics Breakdown
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val slices = listOf(
+                            ChartSlice("Invested", sipResult.investedAmount, Color(0xFF64748B)),
+                            ChartSlice("Returns", sipResult.estReturns, EmeraldPrimary)
+                        )
+
+                        DonutChart(
+                            slices = slices,
+                            modifier = Modifier.size(110.dp),
+                            strokeWidth = 16.dp,
+                            centerTitle = CurrencyFormatter.formatCompactInr(sipResult.totalValue)
+                        )
+
+                        Spacer(modifier = Modifier.width(18.dp))
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFF64748B))
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(text = "Total Invested", color = TextSecondary, fontSize = 11.sp)
+                                }
+                                Text(
+                                    text = CurrencyFormatter.formatInr(sipResult.investedAmount),
+                                    color = TextPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(EmeraldPrimary)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(text = "Wealth Gain (Gains)", color = EmeraldLight, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                                Text(
+                                    text = "+${CurrencyFormatter.formatInr(sipResult.estReturns)}",
+                                    color = EmeraldPrimary,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
+
+                    // Quick AI Advisor Consult CTA
+                    Button(
+                        onClick = {
+                            val contextPrompt = "I am calculating an SIP of ${CurrencyFormatter.formatInr(monthlyInvestment)}/month for $timePeriodYears years at ${expectedReturnRate}% expected return. The projected corpus is ${CurrencyFormatter.formatInr(sipResult.totalValue)}. Can you review this asset allocation and advise how to optimize it?"
+                            onConsultAi(contextPrompt)
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0x3310B981),
+                            contentColor = EmeraldLight
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, GlassBorderEmerald, RoundedCornerShape(12.dp))
+                            .testTag("sip_consult_ai_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = LimeAccent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Ask AI Advisor to Review This Plan",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+
+        // ==============================================================
+        // INPUT CONTROLS SECTION
+        // ==============================================================
+        item {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("sip_inputs_card")
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Text(
+                        text = "Customize Your SIP Parameters",
+                        color = TextPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    // 1. Monthly Investment Amount Field
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Monthly Investment Amount",
+                                color = TextSecondary,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                text = CurrencyFormatter.formatInr(monthlyInvestment),
+                                color = EmeraldPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = monthlyInvestmentText,
+                            onValueChange = { input ->
+                                if (input.all { it.isDigit() }) {
+                                    monthlyInvestmentText = input
+                                }
+                            },
+                            prefix = { Text("₹ ", color = EmeraldLight, fontWeight = FontWeight.Bold) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = EmeraldPrimary,
+                                unfocusedBorderColor = GlassBorderSubtle,
+                                focusedContainerColor = DarkSurfaceElevated,
+                                unfocusedContainerColor = DarkSurfaceElevated,
+                                focusedTextColor = TextPrimary,
+                                unfocusedTextColor = TextPrimary
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("sip_input_amount")
+                        )
+
+                        Slider(
+                            value = monthlyInvestment.toFloat().coerceIn(500f, 150_000f),
+                            onValueChange = { monthlyInvestmentText = it.roundToInt().toString() },
+                            valueRange = 500f..150_000f,
+                            steps = 149,
+                            colors = SliderDefaults.colors(
+                                thumbColor = EmeraldPrimary,
+                                activeTrackColor = EmeraldPrimary,
+                                inactiveTrackColor = Color(0x22FFFFFF)
+                            )
+                        )
+
+                        // Quick Preset Chips for Monthly Amount
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(2500, 5000, 10000, 25000, 50000).forEach { preset ->
+                                val isSelected = monthlyInvestment.roundToInt() == preset
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(if (isSelected) EmeraldPrimary else Color(0x18FFFFFF))
+                                        .clickable { monthlyInvestmentText = preset.toString() }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        text = CurrencyFormatter.formatCompactInr(preset.toDouble()),
+                                        color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = Color(0x1AFFFFFF), thickness = 1.dp)
+
+                    // 2. Expected Annual Return Rate Field
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Expected Annual Return Rate (p.a.)",
+                                color = TextSecondary,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                text = "${expectedReturnRate}%",
+                                color = LimeAccent,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = expectedReturnRateText,
+                            onValueChange = { input ->
+                                if (input.isEmpty() || input.matches(Regex("^\\d*\\.?\\d*$"))) {
+                                    expectedReturnRateText = input
+                                }
+                            },
+                            suffix = { Text("% p.a.", color = SageGreen, fontWeight = FontWeight.Bold) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = EmeraldPrimary,
+                                unfocusedBorderColor = GlassBorderSubtle,
+                                focusedContainerColor = DarkSurfaceElevated,
+                                unfocusedContainerColor = DarkSurfaceElevated,
+                                focusedTextColor = TextPrimary,
+                                unfocusedTextColor = TextPrimary
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("sip_input_return_rate")
+                        )
+
+                        Slider(
+                            value = expectedReturnRate.toFloat().coerceIn(5f, 30f),
+                            onValueChange = { expectedReturnRateText = String.format(java.util.Locale.US, "%.1f", it) },
+                            valueRange = 5f..30f,
+                            steps = 50,
+                            colors = SliderDefaults.colors(
+                                thumbColor = LimeAccent,
+                                activeTrackColor = LimeAccent,
+                                inactiveTrackColor = Color(0x22FFFFFF)
+                            )
+                        )
+
+                        // Benchmarks
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(
+                                8.0 to "Debt / Hybrid (8%)",
+                                12.0 to "Large Cap Index (12%)",
+                                15.0 to "Flexi / Mid Cap (15%)",
+                                18.0 to "Small Cap Aggressive (18%)"
+                            ).forEach { (rate, label) ->
+                                val isSelected = expectedReturnRate == rate
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(if (isSelected) LimeAccent else Color(0x18FFFFFF))
+                                        .clickable { expectedReturnRateText = rate.toString() }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (isSelected) Color(0xFF14532D) else TextSecondary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = Color(0x1AFFFFFF), thickness = 1.dp)
+
+                    // 3. Time Period Field
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Investment Time Horizon",
+                                color = TextSecondary,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                text = "$timePeriodYears Years",
+                                color = EmeraldLight,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = timePeriodYearsText,
+                            onValueChange = { input ->
+                                if (input.all { it.isDigit() }) {
+                                    timePeriodYearsText = input
+                                }
+                            },
+                            suffix = { Text("Years", color = TextSecondary) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = EmeraldPrimary,
+                                unfocusedBorderColor = GlassBorderSubtle,
+                                focusedContainerColor = DarkSurfaceElevated,
+                                unfocusedContainerColor = DarkSurfaceElevated,
+                                focusedTextColor = TextPrimary,
+                                unfocusedTextColor = TextPrimary
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("sip_input_tenure")
+                        )
+
+                        Slider(
+                            value = timePeriodYears.toFloat().coerceIn(1f, 40f),
+                            onValueChange = { timePeriodYearsText = it.roundToInt().toString() },
+                            valueRange = 1f..40f,
+                            steps = 39,
+                            colors = SliderDefaults.colors(
+                                thumbColor = EmeraldPrimary,
+                                activeTrackColor = EmeraldPrimary,
+                                inactiveTrackColor = Color(0x22FFFFFF)
+                            )
+                        )
+
+                        // Quick Tenure Chips
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(3, 5, 10, 15, 20, 25, 30).forEach { yr ->
+                                val isSelected = timePeriodYears == yr
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(if (isSelected) EmeraldPrimary else Color(0x18FFFFFF))
+                                        .clickable { timePeriodYearsText = yr.toString() }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        text = "$yr Yrs",
+                                        color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ==============================================================
+        // RECHARTS-STYLE SAVINGS GROWTH TIMELINE (LINE & BAR VISUALIZATION)
+        // ==============================================================
+        item {
+            SavingsGrowthVisualization(
+                points = growthSchedule,
+                title = "Wealth Accumulation Timeline",
+                subtitle = "Recharts-style interactive growth curve & compounding milestones"
+            )
+        }
+
+        // ==============================================================
+        // MILESTONE PROGRESSION TABLE
+        // ==============================================================
+        item {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "Year-by-Year Growth Checkpoints",
+                        color = SageGreen,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    val checkpoints = listOf(1, 3, 5, 10, 15, 20, 25, 30).filter { it <= timePeriodYears }
+                    val finalCheckpoints = if (checkpoints.contains(timePeriodYears)) checkpoints else (checkpoints + timePeriodYears).sorted()
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(text = "Horizon", color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(text = "Amount Invested", color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(text = "Projected Corpus", color = LimeAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
+
+                        finalCheckpoints.forEach { year ->
+                            val checkpointSip = FinancialCalculators.calculateSip(monthlyInvestment, expectedReturnRate, year)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(text = "$year Year${if (year > 1) "s" else ""}", color = TextSecondary, fontSize = 12.sp)
+                                Text(text = CurrencyFormatter.formatCompactInr(checkpointSip.investedAmount), color = TextSecondary, fontSize = 12.sp)
+                                Text(
+                                    text = CurrencyFormatter.formatCompactInr(checkpointSip.totalValue),
+                                    color = if (year == timePeriodYears) EmeraldPrimary else TextPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (year == timePeriodYears) FontWeight.ExtraBold else FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showDownloadDialog) {
+        DownloadReportDialog(
+            calculatorTitle = "SIP Wealth Accumulation Plan",
+            category = "Investment & Wealth",
+            onDismiss = { showDownloadDialog = false },
+            buildReportData = { email, mobile ->
+                PdfReportData(
+                    calculatorTitle = "Systematic Investment Plan (SIP)",
+                    category = "Mutual Funds & Equities",
+                    userEmail = email,
+                    userMobile = mobile,
+                    summaryMetrics = listOf(
+                        PdfReportItem("Monthly Investment", CurrencyFormatter.formatInr(monthlyInvestment)),
+                        PdfReportItem("Expected Return (p.a.)", "${expectedReturnRate.roundToInt()}%"),
+                        PdfReportItem("Time Horizon", "$timePeriodYears Years"),
+                        PdfReportItem("Total Invested", CurrencyFormatter.formatInr(sipResult.investedAmount)),
+                        PdfReportItem("Estimated Returns", CurrencyFormatter.formatInr(sipResult.estReturns)),
+                        PdfReportItem("Projected Corpus", CurrencyFormatter.formatInr(sipResult.totalValue), isHighlight = true),
+                        PdfReportItem("Wealth Multiplier", "${wealthMultiplier}x", isHighlight = true)
+                    ),
+                    tableHeaders = listOf("Horizon", "Invested", "Returns", "Total Corpus"),
+                    tableRows = growthSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == timePeriodYears }.map { pt ->
+                        listOf(
+                            "${pt.year} Yrs",
+                            CurrencyFormatter.formatCompactInr(pt.investedAmount),
+                            CurrencyFormatter.formatCompactInr(pt.returnsEarned),
+                            CurrencyFormatter.formatCompactInr(pt.totalValue)
+                        )
+                    },
+                    additionalNotes = listOf(
+                        "Compounding accelerates in the latter half of the tenure due to exponential yield on reinvested returns.",
+                        "Consider stepping up your SIP by 10% annually to potentially beat inflation and achieve goals faster.",
+                        "Calculations assume monthly compounding at constant rate without factoring in taxation or expense ratio."
+                    )
+                )
+            }
+        )
+    }
+}
