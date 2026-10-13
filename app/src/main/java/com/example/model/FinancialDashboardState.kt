@@ -34,8 +34,23 @@ data class FinancialDashboardState(
     val emergencyFundSaved: Double = 450_000.0,
     val monthlyEmi: Double = 22_000.0,
     val hasHealthInsurance: Boolean = true,
-    val hasTermInsurance: Boolean = true
+    val hasTermInsurance: Boolean = true,
+
+    // Portfolio Snapshot & Net Worth
+    val totalAssets: Double = 6_890_000.0,
+    val totalLiabilities: Double = 1_650_000.0,
+    val equityAllocation: Float = 0.52f, // 52%
+    val debtAllocation: Float = 0.24f,   // 24% (EPF, PPF, Bonds)
+    val realEstateAllocation: Float = 0.14f, // 14% (Property equity)
+    val goldAllocation: Float = 0.06f,   // 6% (SGB, Gold ETFs)
+    val liquidCashAllocation: Float = 0.04f, // 4% (Emergency funds, savings)
+    val annualizedGrowthRate: Double = 14.8 // 14.8% p.a.
 ) {
+    val totalNetWorth: Double
+        get() = (totalAssets - totalLiabilities).coerceAtLeast(0.0)
+
+    val debtToAssetRatioPercent: Double
+        get() = if (totalAssets > 0) (totalLiabilities / totalAssets) * 100.0 else 0.0
     val totalSpending: Double
         get() = essentialExpenses + shoppingExpenses + diningOutExpenses + otherExpenses
 

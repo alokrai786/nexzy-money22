@@ -1,6 +1,6 @@
 {
   "name": "NexzyMoney",
-  "description": "NexzyMoney - Indian personal finance and wealth management dashboard with financial calculators for SIP, tax, loans, retirement and wealth planning.",
+  "description": "NexzyMoney - Indian personal finance and wealth management dashboard with financial calculators for SIP, currency converter & travel forex, automated EMI payment reminder & calendar, savings goal tracker, tax, loans, and wealth planning.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

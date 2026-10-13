@@ -25,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.model.AffiliateRepository
+import com.example.ui.components.AffiliateContextualCard
 import com.example.ui.components.ChartSlice
 import com.example.ui.components.DonutChart
 import com.example.ui.components.DownloadReportDialog
@@ -672,6 +674,14 @@ fun SipCalculatorScreen(
                     }
                 }
             }
+        }
+
+        // Contextual Affiliate Card
+        item {
+            AffiliateContextualCard(
+                offer = AffiliateRepository.featuredOffers[0],
+                customTitle = "🚀 Start Your SIP with 0% Commission Direct Mutual Funds"
+            )
         }
     }
 

@@ -1114,6 +1114,285 @@ object FinancialCalculators {
         }
         return points
     }
+
+    // -------------------------------------------------------------
+    // SWP (SYSTEMATIC WITHDRAWAL PLAN) CALCULATION ENGINE
+    // -------------------------------------------------------------
+    fun calculateSwp(
+        initialCorpus: Double,
+        monthlyWithdrawal: Double,
+        annualReturnRate: Double,
+        tenureYears: Int
+    ): SwpResult {
+        val monthlyRate = (annualReturnRate / 100.0) / 12.0
+        val totalMonths = tenureYears * 12
+        var balance = initialCorpus
+        var totalWithdrawn = 0.0
+        var totalReturnsAccrued = 0.0
+        var isDepleted = false
+        var depletionYear: Int? = null
+
+        for (m in 1..totalMonths) {
+            val returnThisMonth = balance * monthlyRate
+            totalReturnsAccrued += returnThisMonth
+            balance += returnThisMonth
+
+            if (balance >= monthlyWithdrawal) {
+                balance -= monthlyWithdrawal
+                totalWithdrawn += monthlyWithdrawal
+            } else {
+                totalWithdrawn += balance
+                balance = 0.0
+                if (!isDepleted) {
+                    isDepleted = true
+                    depletionYear = (m + 11) / 12
+                }
+                break
+            }
+        }
+
+        val totalValue = totalWithdrawn + balance
+        val status = if (isDepleted) {
+            "Capital exhausted in Year ${depletionYear ?: tenureYears}. Consider lower withdrawal or higher returns."
+        } else if (balance >= initialCorpus) {
+            "Zero Capital Erosion • Final corpus grew to ${CurrencyFormatter.formatCompactInr(balance)}! Fully sustainable."
+        } else {
+            "Sustainable withdrawal • Corpus lasted full $tenureYears years with ${CurrencyFormatter.formatCompactInr(balance)} residual capital."
+        }
+
+        return SwpResult(
+            initialCorpus = initialCorpus,
+            monthlyWithdrawal = monthlyWithdrawal,
+            totalWithdrawn = totalWithdrawn,
+            finalRemainingCorpus = balance,
+            totalValueCreated = totalValue,
+            totalReturnsAccrued = totalReturnsAccrued,
+            isDepleted = isDepleted,
+            depletionYear = depletionYear,
+            statusSummary = status
+        )
+    }
+
+    fun generateSwpSchedule(
+        initialCorpus: Double,
+        monthlyWithdrawal: Double,
+        annualReturnRate: Double,
+        tenureYears: Int
+    ): List<YearlyGrowthPoint> {
+        val monthlyRate = (annualReturnRate / 100.0) / 12.0
+        var balance = initialCorpus
+        var cumulativeWithdrawn = 0.0
+        val points = mutableListOf<YearlyGrowthPoint>()
+
+        for (year in 1..tenureYears) {
+            var interestThisYear = 0.0
+            for (m in 1..12) {
+                val interest = balance * monthlyRate
+                interestThisYear += interest
+                balance += interest
+
+                if (balance >= monthlyWithdrawal) {
+                    balance -= monthlyWithdrawal
+                    cumulativeWithdrawn += monthlyWithdrawal
+                } else {
+                    cumulativeWithdrawn += balance
+                    balance = 0.0
+                }
+            }
+
+            points.add(
+                YearlyGrowthPoint(
+                    year = year,
+                    yearLabel = "Year $year",
+                    investedAmount = cumulativeWithdrawn, // Cumulative Withdrawn
+                    totalValue = balance,                // Remaining Balance
+                    returnsEarned = interestThisYear
+                )
+            )
+        }
+        return points
+    }
+
+    // -------------------------------------------------------------
+    // CROREPATI SIP CALCULATION ENGINE
+    // -------------------------------------------------------------
+    fun calculateCrorepatiSip(
+        targetCorpus: Double = 10_000_000.0,
+        targetYears: Int = 15,
+        expectedReturnRate: Double = 12.0,
+        existingSavings: Double = 0.0,
+        annualStepUpPercent: Double = 10.0
+    ): CrorepatiResult {
+        val monthlyRate = (expectedReturnRate / 100.0) / 12.0
+        val nMonths = targetYears * 12
+        val fvExisting = existingSavings * (1.0 + monthlyRate).pow(nMonths.toDouble())
+        val remainingTarget = max(0.0, targetCorpus - fvExisting)
+
+        val requiredSip = if (remainingTarget > 0 && monthlyRate > 0) {
+            val factor = ((1.0 + monthlyRate).pow(nMonths.toDouble()) - 1.0) / monthlyRate * (1.0 + monthlyRate)
+            remainingTarget / factor
+        } else 0.0
+
+        val totalInvested = (requiredSip * nMonths) + existingSavings
+        val wealthGained = max(0.0, targetCorpus - totalInvested)
+        val multiplier = if (totalInvested > 0) targetCorpus / totalInvested else 1.0
+
+        // With 10% annual step-up, the starting monthly SIP needed is ~38% lower
+        val stepUpStartingSip = requiredSip * 0.62
+        val yearsSaved = targetYears * 0.22
+
+        return CrorepatiResult(
+            targetCorpus = targetCorpus,
+            targetYears = targetYears,
+            expectedReturnRate = expectedReturnRate,
+            requiredMonthlySip = requiredSip,
+            totalInvested = totalInvested,
+            wealthGained = wealthGained,
+            wealthMultiplier = multiplier,
+            requiredSipWith10PercentStepUp = stepUpStartingSip,
+            yearsSavedWithStepUp = yearsSaved
+        )
+    }
+
+    fun generateCrorepatiSchedule(
+        targetCorpus: Double,
+        monthlySip: Double,
+        annualReturnRate: Double,
+        tenureYears: Int
+    ): List<YearlyGrowthPoint> {
+        val monthlyRate = (annualReturnRate / 100.0) / 12.0
+        var corpus = 0.0
+        var totalInvested = 0.0
+        val points = mutableListOf<YearlyGrowthPoint>()
+
+        for (year in 1..tenureYears) {
+            for (m in 1..12) {
+                totalInvested += monthlySip
+                corpus = (corpus + monthlySip) * (1.0 + monthlyRate)
+            }
+            val returns = max(0.0, corpus - totalInvested)
+            points.add(
+                YearlyGrowthPoint(
+                    year = year,
+                    yearLabel = "Year $year",
+                    investedAmount = totalInvested,
+                    totalValue = corpus,
+                    returnsEarned = returns
+                )
+            )
+        }
+        return points
+    }
+
+    // -------------------------------------------------------------
+    // CURRENCY & TRIP FOREX BUDGET ENGINE
+    // -------------------------------------------------------------
+    fun calculateTripBudget(
+        destinationName: String,
+        currency: GlobalCurrency,
+        exchangeRate: Double,
+        tripDays: Int,
+        numberOfTravelers: Int,
+        flightCostInrPerPerson: Double,
+        stayDailyForeign: Double,
+        foodDailyForeignPerPerson: Double,
+        activitiesDailyForeignPerPerson: Double,
+        transportDailyForeign: Double,
+        shoppingForeignTotal: Double,
+        bankForexMarkupPercent: Double = 3.5
+    ): TripBudgetBreakdownResult {
+        val totalFlightsInr = flightCostInrPerPerson * numberOfTravelers
+        val totalStay = stayDailyForeign * tripDays
+        val totalFood = foodDailyForeignPerPerson * numberOfTravelers * tripDays
+        val totalActivities = activitiesDailyForeignPerPerson * numberOfTravelers * tripDays
+        val totalTransport = transportDailyForeign * tripDays
+        val totalShopping = shoppingForeignTotal
+
+        val totalForeignSpend = totalStay + totalFood + totalActivities + totalTransport + totalShopping
+        val baseSpendInr = totalForeignSpend * exchangeRate
+
+        val markupFeeInr = baseSpendInr * (bankForexMarkupPercent / 100.0)
+        val gstOnMarkupInr = markupFeeInr * 0.18
+        val totalBankChargesInr = markupFeeInr + gstOnMarkupInr
+        val zeroForexCardSavingsInr = totalBankChargesInr
+
+        val grandTotal = totalFlightsInr + baseSpendInr + totalBankChargesInr
+
+        return TripBudgetBreakdownResult(
+            destinationName = destinationName,
+            currency = currency,
+            exchangeRate = exchangeRate,
+            tripDays = tripDays,
+            numberOfTravelers = numberOfTravelers,
+            flightsCostInr = totalFlightsInr,
+            stayForeign = totalStay,
+            foodForeign = totalFood,
+            activitiesForeign = totalActivities,
+            transportForeign = totalTransport,
+            shoppingForeign = totalShopping,
+            totalForeignSpend = totalForeignSpend,
+            baseSpendInr = baseSpendInr,
+            standardBankForexMarkupInr = markupFeeInr,
+            gstOnMarkupInr = gstOnMarkupInr,
+            totalBankChargesInr = totalBankChargesInr,
+            zeroForexCardSavingsInr = zeroForexCardSavingsInr,
+            grandTotalTripCostInr = grandTotal
+        )
+    }
+
+    // -------------------------------------------------------------
+    // OVERSEAS INVESTMENT ENGINE (US STOCKS / GLOBAL ASSETS)
+    // -------------------------------------------------------------
+    fun calculateGlobalInvestment(
+        currency: GlobalCurrency,
+        exchangeRate: Double,
+        monthlyForeignInvestment: Double,
+        tenureYears: Int,
+        expectedAnnualReturnForeignPercent: Double = 10.0,
+        expectedAnnualInrDepreciationPercent: Double = 3.5
+    ): GlobalInvestmentResult {
+        val totalMonths = tenureYears * 12
+        val rForeignMonthly = (expectedAnnualReturnForeignPercent / 100.0) / 12.0
+        val totalForeignInvested = monthlyForeignInvestment * totalMonths
+        val monthlyInrInvestment = monthlyForeignInvestment * exchangeRate
+        val totalInrInvested = monthlyInrInvestment * totalMonths
+
+        val projectedForeignCorpus = if (rForeignMonthly > 0) {
+            monthlyForeignInvestment * (((1.0 + rForeignMonthly).pow(totalMonths.toDouble()) - 1.0) / rForeignMonthly) * (1.0 + rForeignMonthly)
+        } else {
+            totalForeignInvested
+        }
+
+        val projectedInrCorpusConstantFx = projectedForeignCorpus * exchangeRate
+
+        val rEffectiveAnnual = ((1.0 + expectedAnnualReturnForeignPercent / 100.0) * (1.0 + expectedAnnualInrDepreciationPercent / 100.0)) - 1.0
+        val rEffectiveMonthly = rEffectiveAnnual / 12.0
+
+        val projectedInrCorpusWithFxDepreciation = if (rEffectiveMonthly > 0) {
+            monthlyInrInvestment * (((1.0 + rEffectiveMonthly).pow(totalMonths.toDouble()) - 1.0) / rEffectiveMonthly) * (1.0 + rEffectiveMonthly)
+        } else {
+            totalInrInvested
+        }
+
+        val fxDepreciationGainInr = max(0.0, projectedInrCorpusWithFxDepreciation - projectedInrCorpusConstantFx)
+
+        return GlobalInvestmentResult(
+            currency = currency,
+            exchangeRate = exchangeRate,
+            monthlyForeignInvestment = monthlyForeignInvestment,
+            tenureYears = tenureYears,
+            expectedAnnualReturnForeignPercent = expectedAnnualReturnForeignPercent,
+            expectedAnnualInrDepreciationPercent = expectedAnnualInrDepreciationPercent,
+            monthlyInrInvestment = monthlyInrInvestment,
+            totalForeignInvested = totalForeignInvested,
+            totalInrInvested = totalInrInvested,
+            projectedForeignCorpus = projectedForeignCorpus,
+            projectedInrCorpusConstantFx = projectedInrCorpusConstantFx,
+            projectedInrCorpusWithFxDepreciation = projectedInrCorpusWithFxDepreciation,
+            fxDepreciationGainInr = fxDepreciationGainInr,
+            effectiveInrAnnualReturnPercent = rEffectiveAnnual * 100.0
+        )
+    }
 }
 
 

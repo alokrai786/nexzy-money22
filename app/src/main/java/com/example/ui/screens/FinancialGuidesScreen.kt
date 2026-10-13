@@ -35,6 +35,7 @@ data class FinancialGuideArticle(
 
 @Composable
 fun FinancialGuidesScreen(
+    initialExpandedGuideId: String? = null,
     modifier: Modifier = Modifier
 ) {
     val guides = remember {
@@ -137,7 +138,9 @@ fun FinancialGuidesScreen(
         }
 
         items(guides, key = { it.id }) { guide ->
-            var expanded by remember { mutableStateOf(false) }
+            var expanded by remember(guide.id, initialExpandedGuideId) {
+                mutableStateOf(guide.id == initialExpandedGuideId)
+            }
 
             GlassCard(
                 modifier = Modifier
@@ -194,7 +197,7 @@ fun FinancialGuidesScreen(
                                 .padding(top = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Divider(color = Color(0x1FFFFFFF), thickness = 1.dp)
+                            HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
                             Text(
                                 text = "Actionable Takeaways:",
                                 color = SageGreen,

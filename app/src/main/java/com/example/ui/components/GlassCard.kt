@@ -26,6 +26,7 @@ import com.example.ui.theme.GlassCardBgLight
 fun GlassCard(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 20.dp,
+    border: BorderStroke? = null,
     borderBrush: Brush = Brush.linearGradient(
         colors = listOf(
             Color(0x3334D399),
@@ -38,12 +39,13 @@ fun GlassCard(
     content: @Composable BoxScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
+    val effectiveBorder = border ?: BorderStroke(borderWidth, borderBrush)
 
     Surface(
         modifier = modifier
             .clip(shape)
             .border(
-                border = BorderStroke(borderWidth, borderBrush),
+                border = effectiveBorder,
                 shape = shape
             ),
         shape = shape,

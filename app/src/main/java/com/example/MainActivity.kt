@@ -1,7 +1,6 @@
 package com.example
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,9 +21,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.model.CalculatorType
 import com.example.model.FinancialDashboardState
+import com.example.security.BiometricAuthManager
 import com.example.ui.components.AppNavTab
+import com.example.ui.components.BiometricLockScreen
+import com.example.ui.components.SecuritySettingsDialog
 import com.example.ui.components.TopNavBar
 import com.example.ui.screens.AboutScreen
 import com.example.ui.screens.CalculatorDetailSheet
@@ -36,7 +42,7 @@ import com.example.ui.screens.SipCalculatorScreen
 import com.example.ui.theme.*
 import com.example.utils.FavoritesManager
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -57,8 +63,51 @@ fun NexzyMoneyApp() {
     var pendingAiPrompt by remember { mutableStateOf<String?>(null) }
     var favoriteIds by remember { mutableStateOf(FavoritesManager.getFavorites(context)) }
 
+    // Biometric Security Lock State
+    var isAppUnlocked by remember {
+        mutableStateOf(!BiometricAuthManager.isBiometricLockEnabled(context))
+    }
+    var showSecurityDialog by remember { mutableStateOf(false) }
+
+    // Auto-lock when app moves to background if auto-lock setting is enabled
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                if (BiometricAuthManager.isBiometricLockEnabled(context) &&
+                    BiometricAuthManager.isAutoLockOnBackgroundEnabled(context)
+                ) {
+                    isAppUnlocked = false
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    // Gate entire app behind Biometric Authentication when locked
+    if (!isAppUnlocked) {
+        BiometricLockScreen(
+            onUnlockSuccess = { isAppUnlocked = true }
+        )
+        return
+    }
+
+    var selectedGuideId by remember { mutableStateOf<String?>(null) }
+
     val toggleFavorite: (String) -> Unit = { id ->
         favoriteIds = FavoritesManager.toggleFavorite(context, id)
+    }
+
+    // Auto-open EMI reminder if opened from notification
+    LaunchedEffect(Unit) {
+        val activity = context as? android.app.Activity
+        val openCalcId = activity?.intent?.getStringExtra("OPEN_CALCULATOR_ID")
+        if (openCalcId == "emi_reminder") {
+            activeCalculator = CalculatorType.EMI_REMINDER
+        }
     }
 
     // Custom back handler navigation
@@ -83,6 +132,9 @@ fun NexzyMoneyApp() {
                     if (tab != AppNavTab.AI_ADVISOR) {
                         pendingAiPrompt = null
                     }
+                    if (tab != AppNavTab.GUIDES) {
+                        selectedGuideId = null
+                    }
                 },
                 onExploreCalculatorsClick = {
                     selectedTab = AppNavTab.CALCULATORS
@@ -93,6 +145,9 @@ fun NexzyMoneyApp() {
                     } else {
                         activeCalculator = calc
                     }
+                },
+                onOpenSecuritySettings = {
+                    showSecurityDialog = true
                 }
             )
         },
@@ -167,7 +222,10 @@ fun NexzyMoneyApp() {
 
                 NavigationBarItem(
                     selected = selectedTab == AppNavTab.GUIDES,
-                    onClick = { selectedTab = AppNavTab.GUIDES },
+                    onClick = {
+                        selectedGuideId = null
+                        selectedTab = AppNavTab.GUIDES
+                    },
                     icon = { Icon(Icons.Default.MenuBook, contentDescription = "Guides") },
                     label = { Text("Guides", fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
@@ -200,7 +258,10 @@ fun NexzyMoneyApp() {
                             }
                         },
                         onViewAllCalculators = { selectedTab = AppNavTab.CALCULATORS },
-                        onOpenGuides = { selectedTab = AppNavTab.GUIDES },
+                        onOpenGuides = { guideId ->
+                            selectedGuideId = guideId
+                            selectedTab = AppNavTab.GUIDES
+                        },
                         favoriteIds = favoriteIds,
                         onToggleFavorite = toggleFavorite
                     )
@@ -232,10 +293,14 @@ fun NexzyMoneyApp() {
                     )
                 }
                 AppNavTab.GUIDES -> {
-                    FinancialGuidesScreen()
+                    FinancialGuidesScreen(
+                        initialExpandedGuideId = selectedGuideId
+                    )
                 }
                 AppNavTab.ABOUT -> {
-                    AboutScreen()
+                    AboutScreen(
+                        onOpenSecuritySettings = { showSecurityDialog = true }
+                    )
                 }
             }
         }
@@ -249,5 +314,14 @@ fun NexzyMoneyApp() {
                 onToggleFavorite = { toggleFavorite(calc.id) }
             )
         }
+
+        // Security Settings Dialog
+        SecuritySettingsDialog(
+            isOpen = showSecurityDialog,
+            onDismiss = { showSecurityDialog = false },
+            onLockNowRequested = {
+                isAppUnlocked = false
+            }
+        )
     }
 }

@@ -17,11 +17,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.model.AffiliateRepository
 import com.example.model.CalculatorType
+import com.example.model.EmiLoanCategory
+import com.example.ui.components.AffiliateContextualCard
 import com.example.ui.components.ChartSlice
 import com.example.ui.components.DonutChart
 import com.example.ui.components.DownloadReportButton
@@ -32,6 +36,7 @@ import com.example.ui.components.LoanAmortizationVisualization
 import com.example.ui.components.SavingsGrowthVisualization
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
+import com.example.utils.EmiReminderManager
 import com.example.utils.FinancialCalculators
 import com.example.utils.PdfReportData
 import com.example.utils.PdfReportItem
@@ -158,6 +163,8 @@ fun CalculatorDetailSheet(
             // Dynamic Calculator Body
             when (calculatorType) {
                 CalculatorType.SIP -> SipCalculatorView()
+                CalculatorType.CROREPATI_SIP -> CrorepatiSipCalculatorView()
+                CalculatorType.SWP -> SwpCalculatorView()
                 CalculatorType.STEP_UP_SIP -> StepUpSipCalculatorView()
                 CalculatorType.INCOME_TAX -> IncomeTaxCalculatorView()
                 CalculatorType.HRA -> HraCalculatorView()
@@ -179,6 +186,9 @@ fun CalculatorDetailSheet(
                 CalculatorType.SALARY_HIKE -> SalaryHikeCalculatorView()
                 CalculatorType.JOB_OFFER_COMPARE -> JobOfferCompareCalculatorView()
                 CalculatorType.HEALTH_SCORE -> FinancialHealthScoreAuditView()
+                CalculatorType.SAVINGS_GOAL_TRACKER -> SavingsGoalTrackerView()
+                CalculatorType.CURRENCY_CONVERTER -> CurrencyConverterView()
+                CalculatorType.EMI_REMINDER -> EmiReminderView()
             }
         }
     }
@@ -1358,6 +1368,37 @@ fun HomeLoanEmiCalculatorView() {
             }
         }
 
+        // Set EMI Reminder Action
+        var showReminderDialog by remember { mutableStateOf(false) }
+        val context = LocalContext.current
+        OutlinedButton(
+            onClick = { showReminderDialog = true },
+            modifier = Modifier.fillMaxWidth().testTag("btn_set_emi_reminder_from_loan_calc"),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8)),
+            border = ButtonDefaults.outlinedButtonBorder.copy(
+                brush = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF38BDF8), Color(0xFF818CF8)))
+            )
+        ) {
+            Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = Color(0xFFFBBF24), modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Schedule Automated EMI Reminder (${CurrencyFormatter.formatInr(result.monthlyEmi)}/mo)", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        }
+
+        if (showReminderDialog) {
+            AddEditEmiDialog(
+                existingItem = null,
+                preFillCategory = EmiLoanCategory.HOME,
+                preFillEmi = result.monthlyEmi,
+                preFillTenure = tenureYears * 12,
+                onDismiss = { showReminderDialog = false },
+                onSave = { reminder ->
+                    EmiReminderManager.saveReminder(context, reminder)
+                    showReminderDialog = false
+                    android.widget.Toast.makeText(context, "Added reminder for ${reminder.loanName} with automated alerts!", android.widget.Toast.LENGTH_LONG).show()
+                }
+            )
+        }
+
         // Recharts Amortization Schedule
         val amortizationSchedule = remember(loanAmount, interestRate, tenureYears) {
             FinancialCalculators.generateAmortizationSchedule(loanAmount, interestRate, tenureYears)
@@ -1889,5 +1930,520 @@ fun ResultMetricRow(
             fontSize = if (isBold) 14.sp else 12.sp,
             fontWeight = if (isBold) FontWeight.ExtraBold else FontWeight.SemiBold
         )
+    }
+}
+
+// -------------------------------------------------------------
+// 23. "CROREPATI" SIP CALCULATOR VIEW
+// -------------------------------------------------------------
+@Composable
+fun CrorepatiSipCalculatorView() {
+    var targetCorpus by remember { mutableStateOf(10_000_000.0) } // Default ₹1 Crore
+    var targetYears by remember { mutableStateOf(15) }
+    var expectedReturn by remember { mutableStateOf(12.0) }
+    var existingSavings by remember { mutableStateOf(0.0) }
+
+    val result = remember(targetCorpus, targetYears, expectedReturn, existingSavings) {
+        FinancialCalculators.calculateCrorepatiSip(
+            targetCorpus = targetCorpus,
+            targetYears = targetYears,
+            expectedReturnRate = expectedReturn,
+            existingSavings = existingSavings
+        )
+    }
+
+    val crorepatiSchedule = remember(targetCorpus, result.requiredMonthlySip, expectedReturn, targetYears) {
+        FinancialCalculators.generateCrorepatiSchedule(
+            targetCorpus = targetCorpus,
+            monthlySip = result.requiredMonthlySip,
+            annualReturnRate = expectedReturn,
+            tenureYears = targetYears
+        )
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Milestone Target Selector Pills
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Select Your Target Wealth Goal",
+                color = TextPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val presets = listOf(
+                    10_000_000.0 to "₹1 Crore 👑",
+                    20_000_000.0 to "₹2 Crore 🌟",
+                    50_000_000.0 to "₹5 Crore 🚀",
+                    100_000_000.0 to "₹10 Crore 💎"
+                )
+                presets.forEach { (amount, label) ->
+                    val isSelected = targetCorpus == amount
+                    Surface(
+                        onClick = { targetCorpus = amount },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isSelected) EmeraldPrimary else DarkSurface,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (isSelected) LimeAccent else GlassBorderEmerald
+                        )
+                    ) {
+                        Text(
+                            text = label,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            color = if (isSelected) Color(0xFF032219) else TextSecondary,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        // Sliders
+        CalculatorSliderField(
+            label = "Time Horizon to Become a Crorepati",
+            valueText = "$targetYears Years",
+            currentValue = targetYears.toFloat(),
+            valueRange = 3f..30f,
+            steps = 26,
+            onValueChange = { targetYears = it.roundToInt() }
+        )
+
+        CalculatorSliderField(
+            label = "Expected Annual Return (p.a.)",
+            valueText = "${expectedReturn.roundToInt()}% p.a.",
+            currentValue = expectedReturn.toFloat(),
+            valueRange = 8f..18f,
+            steps = 10,
+            onValueChange = { expectedReturn = it.toDouble() }
+        )
+
+        CalculatorSliderField(
+            label = "Existing Savings / Lumpsum Portfolio",
+            valueText = CurrencyFormatter.formatInr(existingSavings),
+            currentValue = (existingSavings / 100_000.0).toFloat(),
+            valueRange = 0f..50f,
+            steps = 49,
+            onValueChange = { existingSavings = it.toDouble() * 100_000.0 }
+        )
+
+        // Primary Results Glass Card
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            border = androidx.compose.foundation.BorderStroke(1.dp, LimeAccent.copy(alpha = 0.4f))
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Crorepati Milestone Blueprint",
+                        color = LimeAccent,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0x33A3E635))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = "${String.format("%.1f", result.wealthMultiplier)}x Multiplier",
+                            color = LimeAccent,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val slices = listOf(
+                        ChartSlice("Principal", result.totalInvested, Color(0xFF64748B)),
+                        ChartSlice("Gains", result.wealthGained, EmeraldPrimary)
+                    )
+                    DonutChart(
+                        slices = slices,
+                        modifier = Modifier.size(110.dp),
+                        strokeWidth = 16.dp,
+                        centerTitle = CurrencyFormatter.formatCompactInr(result.targetCorpus),
+                        centerSubtitle = "Corpus"
+                    )
+
+                    Spacer(modifier = Modifier.width(16.dp))
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ResultMetricRow(
+                            title = "Required Monthly SIP",
+                            value = "${CurrencyFormatter.formatInr(result.requiredMonthlySip)} /mo",
+                            valueColor = EmeraldPrimary,
+                            isBold = true
+                        )
+                        ResultMetricRow(
+                            title = "Your Total Invested",
+                            value = CurrencyFormatter.formatInr(result.totalInvested),
+                            valueColor = TextSecondary
+                        )
+                        ResultMetricRow(
+                            title = "Compounding Wealth Gain",
+                            value = CurrencyFormatter.formatInr(result.wealthGained),
+                            valueColor = SageGreen,
+                            isBold = true
+                        )
+                    }
+                }
+            }
+        }
+
+        // Step-Up Accelerator Card
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3338BDF8))
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.FlashOn,
+                        contentDescription = null,
+                        tint = Color(0xFF38BDF8),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "10% Annual Step-Up Accelerator",
+                        color = Color(0xFF38BDF8),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Text(
+                    text = "By increasing your SIP by just 10% each year as your salary hikes, your initial monthly burden is ~38% lower: start with ${CurrencyFormatter.formatInr(result.requiredSipWith10PercentStepUp)}/mo or reach ₹1 Crore ${String.format("%.1f", result.yearsSavedWithStepUp)} years faster!",
+                    color = TextSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp
+                )
+            }
+        }
+
+        // Recharts-Style Growth Visualization
+        SavingsGrowthVisualization(
+            points = crorepatiSchedule,
+            title = "\"Crorepati\" Wealth Trajectory",
+            subtitle = "Year-by-year curve showing principal invested vs compounding growth to ${CurrencyFormatter.formatCompactInr(targetCorpus)}"
+        )
+
+        // Contextual Affiliate Placement
+        AffiliateContextualCard(
+            offer = AffiliateRepository.featuredOffers[0],
+            customTitle = "🚀 Start This Crorepati SIP with 0% Commission Direct Funds"
+        )
+
+        // Download Report Button
+        DownloadReportButton(
+            calculatorTitle = "\"Crorepati\" SIP Roadmap",
+            category = "Investment Milestone",
+            modifier = Modifier.fillMaxWidth()
+        ) { email, mobile ->
+            PdfReportData(
+                calculatorTitle = "\"Crorepati\" Wealth Blueprint (${CurrencyFormatter.formatCompactInr(targetCorpus)})",
+                category = "Investment Milestone & Compounding",
+                userEmail = email,
+                userMobile = mobile,
+                summaryMetrics = listOf(
+                    PdfReportItem("Target Milestone Corpus", CurrencyFormatter.formatInr(targetCorpus), isHighlight = true),
+                    PdfReportItem("Required Monthly SIP", "${CurrencyFormatter.formatInr(result.requiredMonthlySip)} /mo", isHighlight = true),
+                    PdfReportItem("Time Horizon", "$targetYears Years"),
+                    PdfReportItem("Expected Return Rate", "${expectedReturn.roundToInt()}% p.a."),
+                    PdfReportItem("Total Principal Invested", CurrencyFormatter.formatInr(result.totalInvested)),
+                    PdfReportItem("Wealth Created by Compounding", CurrencyFormatter.formatInr(result.wealthGained), isHighlight = true),
+                    PdfReportItem("Starting SIP with 10% Step-Up", "${CurrencyFormatter.formatInr(result.requiredSipWith10PercentStepUp)} /mo"),
+                    PdfReportItem("Wealth Multiplier", "${String.format("%.1f", result.wealthMultiplier)}x your principal")
+                ),
+                additionalNotes = listOf(
+                    "Recommendation: Opt for Direct Plans of Nifty 50 or broad market index funds to avoid 1-1.5% regular plan distributor commissions.",
+                    "Starting with a 10% annual step-up allows early career investors to comfortably reach ₹1 Crore on modest starting income.",
+                    "Review asset allocation every 3-5 years and rebalance into debt as the target milestone nears."
+                ),
+                tableHeaders = listOf("Year", "Invested So Far", "Returns Earned", "Corpus Reached"),
+                tableRows = crorepatiSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == targetYears }.map {
+                    listOf(
+                        "${it.year} Yrs",
+                        CurrencyFormatter.formatCompactInr(it.investedAmount),
+                        CurrencyFormatter.formatCompactInr(it.returnsEarned),
+                        CurrencyFormatter.formatCompactInr(it.totalValue)
+                    )
+                }
+            )
+        }
+    }
+}
+
+// -------------------------------------------------------------
+// 24. SWP (SYSTEMATIC WITHDRAWAL PLAN) CALCULATOR VIEW
+// -------------------------------------------------------------
+@Composable
+fun SwpCalculatorView() {
+    var initialCorpus by remember { mutableStateOf(5_000_000.0) } // Default ₹50 Lakh
+    var monthlyWithdrawal by remember { mutableStateOf(35_000.0) } // Default ₹35,000/mo
+    var expectedReturn by remember { mutableStateOf(8.5) }         // Default 8.5% p.a.
+    var tenureYears by remember { mutableStateOf(15) }             // Default 15 Years
+
+    val result = remember(initialCorpus, monthlyWithdrawal, expectedReturn, tenureYears) {
+        FinancialCalculators.calculateSwp(
+            initialCorpus = initialCorpus,
+            monthlyWithdrawal = monthlyWithdrawal,
+            annualReturnRate = expectedReturn,
+            tenureYears = tenureYears
+        )
+    }
+
+    val swpSchedule = remember(initialCorpus, monthlyWithdrawal, expectedReturn, tenureYears) {
+        FinancialCalculators.generateSwpSchedule(
+            initialCorpus = initialCorpus,
+            monthlyWithdrawal = monthlyWithdrawal,
+            annualReturnRate = expectedReturn,
+            tenureYears = tenureYears
+        )
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Quick Corpus Presets
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Retirement / Investment Corpus",
+                color = TextPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val presets = listOf(
+                    2_500_000.0 to "₹25 Lakh",
+                    5_000_000.0 to "₹50 Lakh 🌿",
+                    10_000_000.0 to "₹1 Crore 👑",
+                    20_000_000.0 to "₹2 Crore 💎"
+                )
+                presets.forEach { (amount, label) ->
+                    val isSelected = initialCorpus == amount
+                    Surface(
+                        onClick = { initialCorpus = amount },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isSelected) EmeraldPrimary else DarkSurface,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (isSelected) LimeAccent else GlassBorderEmerald
+                        )
+                    ) {
+                        Text(
+                            text = label,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            color = if (isSelected) Color(0xFF032219) else TextSecondary,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        // Sliders
+        CalculatorSliderField(
+            label = "Total Starting Investment (Corpus)",
+            valueText = CurrencyFormatter.formatInr(initialCorpus),
+            currentValue = (initialCorpus / 100_000.0).toFloat(),
+            valueRange = 5f..300f,
+            steps = 58,
+            onValueChange = { initialCorpus = it.toDouble() * 100_000.0 }
+        )
+
+        CalculatorSliderField(
+            label = "Monthly Withdrawal Amount",
+            valueText = "${CurrencyFormatter.formatInr(monthlyWithdrawal)} /mo",
+            currentValue = (monthlyWithdrawal / 1_000.0).toFloat(),
+            valueRange = 5f..200f,
+            steps = 38,
+            onValueChange = { monthlyWithdrawal = it.toDouble() * 1_000.0 }
+        )
+
+        CalculatorSliderField(
+            label = "Expected Annual Return (p.a.)",
+            valueText = "${String.format("%.1f", expectedReturn)}% p.a.",
+            currentValue = expectedReturn.toFloat(),
+            valueRange = 5f..15f,
+            steps = 19,
+            onValueChange = { expectedReturn = it.toDouble() }
+        )
+
+        CalculatorSliderField(
+            label = "Withdrawal Period (Tenure)",
+            valueText = "$tenureYears Years",
+            currentValue = tenureYears.toFloat(),
+            valueRange = 1f..30f,
+            steps = 29,
+            onValueChange = { tenureYears = it.roundToInt() }
+        )
+
+        // Sustainability Alert Banner
+        val bannerBg = if (result.isDepleted) Color(0x33EF4444) else Color(0x2210B981)
+        val bannerBorder = if (result.isDepleted) Color(0x66EF4444) else Color(0x4410B981)
+        val bannerIcon = if (result.isDepleted) Icons.Default.Warning else Icons.Default.CheckCircle
+        val bannerTint = if (result.isDepleted) Color(0xFFF87171) else SageGreen
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(bannerBg)
+                .border(1.dp, bannerBorder, RoundedCornerShape(12.dp))
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = bannerIcon,
+                contentDescription = null,
+                tint = bannerTint,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column {
+                Text(
+                    text = if (result.isDepleted) "Corpus Depletion Warning" else "Capital Sustainability Status",
+                    color = bannerTint,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = result.statusSummary,
+                    color = TextPrimary,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp
+                )
+            }
+        }
+
+        // SWP Metrics Card
+        GlassCard(modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Cashflow & Final Corpus Summary",
+                    color = SageGreen,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val slices = listOf(
+                        ChartSlice("Total Withdrawn", result.totalWithdrawn, Color(0xFF38BDF8)),
+                        ChartSlice("Remaining Corpus", result.finalRemainingCorpus, EmeraldPrimary)
+                    )
+                    DonutChart(
+                        slices = slices,
+                        modifier = Modifier.size(110.dp),
+                        strokeWidth = 16.dp,
+                        centerTitle = CurrencyFormatter.formatCompactInr(result.totalValueCreated),
+                        centerSubtitle = "Total Value"
+                    )
+
+                    Spacer(modifier = Modifier.width(16.dp))
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ResultMetricRow(
+                            title = "Total Withdrawn",
+                            value = CurrencyFormatter.formatInr(result.totalWithdrawn),
+                            valueColor = Color(0xFF38BDF8),
+                            isBold = true
+                        )
+                        ResultMetricRow(
+                            title = "Remaining Corpus",
+                            value = CurrencyFormatter.formatInr(result.finalRemainingCorpus),
+                            valueColor = EmeraldPrimary,
+                            isBold = true
+                        )
+                        HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
+                        ResultMetricRow(
+                            title = "Total Wealth Value",
+                            value = CurrencyFormatter.formatInr(result.totalValueCreated),
+                            valueColor = TextPrimary
+                        )
+                    }
+                }
+            }
+        }
+
+        // Recharts-Style SWP Visualization
+        SavingsGrowthVisualization(
+            points = swpSchedule,
+            title = "SWP Cashflow vs Remaining Corpus",
+            subtitle = "Track cumulative withdrawals against remaining investment corpus over $tenureYears years"
+        )
+
+        // Contextual Affiliate Placement for SWP
+        AffiliateContextualCard(
+            offer = AffiliateRepository.featuredOffers[1],
+            customTitle = "💰 Maximize Monthly SWP Cashflow: High-Yield Hybrid & Debt Funds"
+        )
+
+        // Download Report Button
+        DownloadReportButton(
+            calculatorTitle = "SWP Cashflow & Retirement Report",
+            category = "Systematic Withdrawal Plan",
+            modifier = Modifier.fillMaxWidth()
+        ) { email, mobile ->
+            PdfReportData(
+                calculatorTitle = "SWP (Systematic Withdrawal Plan) Analysis",
+                category = "Retirement & Monthly Cashflow",
+                userEmail = email,
+                userMobile = mobile,
+                summaryMetrics = listOf(
+                    PdfReportItem("Initial Corpus Invested", CurrencyFormatter.formatInr(initialCorpus)),
+                    PdfReportItem("Monthly Withdrawal Payout", "${CurrencyFormatter.formatInr(monthlyWithdrawal)} /mo", isHighlight = true),
+                    PdfReportItem("Tenure Duration", "$tenureYears Years"),
+                    PdfReportItem("Expected Return Rate", "${String.format("%.1f", expectedReturn)}% p.a."),
+                    PdfReportItem("Total Amount Withdrawn", CurrencyFormatter.formatInr(result.totalWithdrawn), isHighlight = true),
+                    PdfReportItem("Final Remaining Corpus", CurrencyFormatter.formatInr(result.finalRemainingCorpus), isHighlight = true),
+                    PdfReportItem("Total Value Created (Payout + Corpus)", CurrencyFormatter.formatInr(result.totalValueCreated)),
+                    PdfReportItem("Capital Status", if (result.isDepleted) "Depleted in Year ${result.depletionYear}" else "Fully Sustainable")
+                ),
+                additionalNotes = listOf(
+                    "Tax Efficiency: SWP in Equity-oriented mutual funds is significantly more tax-efficient than FD interest (LTCG has ₹1.25 Lakh tax-free bracket).",
+                    "To ensure longevity, keep the withdrawal rate under the expected portfolio yield (typically 6-8% in conservative hybrid funds).",
+                    "A 3-year emergency buffer in liquid funds ensures market downturns do not force unit sales at distressed prices."
+                ),
+                tableHeaders = listOf("Year", "Withdrawn So Far", "Interest Accrued", "Remaining Balance"),
+                tableRows = swpSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == tenureYears }.map {
+                    listOf(
+                        "${it.year} Yrs",
+                        CurrencyFormatter.formatCompactInr(it.investedAmount),
+                        CurrencyFormatter.formatCompactInr(it.returnsEarned),
+                        CurrencyFormatter.formatCompactInr(it.totalValue)
+                    )
+                }
+            )
+        }
     }
 }

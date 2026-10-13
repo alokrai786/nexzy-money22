@@ -3,7 +3,9 @@ package com.example.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -15,15 +17,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.model.AffiliateRepository
 import com.example.model.CalculatorType
 import com.example.model.FinancialDashboardState
+import com.example.model.GlobalCurrency
+import com.example.ui.components.AffiliateOfferDetailSheet
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
+import com.example.utils.EmiReminderManager
 import com.example.utils.FinancialCalculators
+import com.example.utils.SavingsGoalManager
 import kotlin.math.roundToInt
 
 @Composable
@@ -129,6 +137,15 @@ fun DashboardPreviewSection(
             )
         }
 
+        // ==============================================================
+        // TOP-LEVEL PORTFOLIO SNAPSHOT (Net Worth, Asset Distribution, Growth Trends)
+        // ==============================================================
+        PortfolioSnapshotCard(
+            dashboardState = dashboardState,
+            onOpenCalculator = onOpenCalculator,
+            onAdjustValuesRequested = { showCustomizerDialog = true }
+        )
+
         // Card 1: Income Overview
         IncomeOverviewCard(dashboardState = dashboardState)
 
@@ -141,10 +158,16 @@ fun DashboardPreviewSection(
         // Card 3: Monthly Spending (Essentials, Shopping, Dining, Progress Bars)
         MonthlySpendingCard(dashboardState = dashboardState)
 
-        // Card 4: Investment Portfolio Allocation (Equity, Debt, Gold/Cash + Donut Chart)
+        // Card 4: Spotlight "Crorepati" SIP & SWP Wealth Engines (Highlighted in preview)
+        SpotlightCrorepatiAndSwpCard(
+            onOpenCalculator = onOpenCalculator
+        )
+
+        // Card 5: Investment Portfolio Allocation (Equity, Debt, Gold/Cash + Donut Chart)
         InvestmentPortfolioCard(
             dashboardState = dashboardState,
-            onOpenSip = { onOpenCalculator(CalculatorType.SIP) }
+            onOpenCrorepati = { onOpenCalculator(CalculatorType.CROREPATI_SIP) },
+            onOpenSwp = { onOpenCalculator(CalculatorType.SWP) }
         )
 
         // Card 5: Financial Health Score (Transparent, user-entered inputs)
@@ -153,10 +176,20 @@ fun DashboardPreviewSection(
             onOpenFullHealthAudit = { onOpenCalculator(CalculatorType.HEALTH_SCORE) }
         )
 
-        // Card 6: Savings Goal Progress (Dream Home Down-payment, Donut & Target)
+        // Card 6: Savings Goal Tracker (Multi-Target Progress & Monthly Savings Rate)
         SavingsGoalProgressCard(
             dashboardState = dashboardState,
-            onOpenGoalCalculator = { onOpenCalculator(CalculatorType.ONE_CRORE_GOAL) }
+            onOpenGoalTracker = { onOpenCalculator(CalculatorType.SAVINGS_GOAL_TRACKER) }
+        )
+
+        // Card 7: Global Currency to INR Converter (Travel & Overseas Investments)
+        GlobalCurrencyPreviewCard(
+            onOpenCurrencyConverter = { onOpenCalculator(CalculatorType.CURRENCY_CONVERTER) }
+        )
+
+        // Card 8: Automated EMI Payment Reminder & Calendar Alerts
+        EmiReminderPreviewCard(
+            onOpenEmiReminder = { onOpenCalculator(CalculatorType.EMI_REMINDER) }
         )
     }
 
@@ -493,12 +526,476 @@ fun MonthlySpendingCard(dashboardState: FinancialDashboardState) {
 }
 
 // -------------------------------------------------------------
-// CARD 4: INVESTMENT PORTFOLIO
+// CARD 4: SPOTLIGHT "CROREPATI" SIP & SWP WEALTH ENGINES
+// -------------------------------------------------------------
+@Composable
+fun SpotlightCrorepatiAndSwpCard(
+    onOpenCalculator: (CalculatorType) -> Unit
+) {
+    var selectedTab by remember { mutableStateOf(0) } // 0: Crorepati SIP, 1: SWP
+    var crorepatiTimelineYears by remember { mutableStateOf(15) }
+    var swpCorpusLakhs by remember { mutableStateOf(50.0) }
+    var swpMonthlyWithdrawalThousand by remember { mutableStateOf(35.0) }
+    var showAffiliateDetail by remember { mutableStateOf(false) }
+    var selectedOffer by remember { mutableStateOf(AffiliateRepository.featuredOffers[0]) }
+
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("card_spotlight_crorepati_swp"),
+        border = androidx.compose.foundation.BorderStroke(
+            1.5.dp,
+            if (selectedTab == 0) LimeAccent.copy(alpha = 0.6f) else SageGreen.copy(alpha = 0.6f)
+        )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            // Header with Highlight Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(if (selectedTab == 0) Color(0x33A3E635) else Color(0x3310B981)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (selectedTab == 0) Icons.Default.EmojiEvents else Icons.Default.Payments,
+                            contentDescription = null,
+                            tint = if (selectedTab == 0) LimeAccent else SageGreen,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = if (selectedTab == 0) "\"Crorepati\" SIP Engine" else "SWP Cashflow Engine",
+                            color = TextPrimary,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp
+                        )
+                        Text(
+                            text = if (selectedTab == 0) "₹1 Crore Wealth Simulator" else "Systematic Monthly Withdrawal",
+                            color = TextMuted,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+
+                // Spotlight Badge
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (selectedTab == 0) Color(0x33A3E635) else Color(0x3310B981))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = if (selectedTab == 0) "👑 ₹1 Cr Goal" else "🔥 Passive Income",
+                        color = if (selectedTab == 0) LimeAccent else SageGreen,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            // Interactive Switcher Tabs
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0x33000000))
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Surface(
+                    onClick = { selectedTab = 0 },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (selectedTab == 0) EmeraldPrimary else Color.Transparent
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "👑 \"Crorepati\" SIP",
+                            color = if (selectedTab == 0) Color(0xFF032219) else TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                }
+
+                Surface(
+                    onClick = { selectedTab = 1 },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (selectedTab == 1) EmeraldPrimary else Color.Transparent
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "🔄 SWP Plan",
+                            color = if (selectedTab == 1) Color(0xFF032219) else TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            // Dynamic Body
+            if (selectedTab == 0) {
+                // CROREPATI SIP PREVIEW
+                val crorepatiResult = remember(crorepatiTimelineYears) {
+                    FinancialCalculators.calculateCrorepatiSip(
+                        targetCorpus = 10_000_000.0,
+                        targetYears = crorepatiTimelineYears,
+                        expectedReturnRate = 12.0
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Target Horizon to reach ₹1 Crore:",
+                            color = TextSecondary,
+                            fontSize = 12.sp
+                        )
+                        Text(
+                            text = "$crorepatiTimelineYears Years",
+                            color = LimeAccent,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Slider(
+                        value = crorepatiTimelineYears.toFloat(),
+                        onValueChange = { crorepatiTimelineYears = it.roundToInt() },
+                        valueRange = 5f..25f,
+                        steps = 19,
+                        colors = SliderDefaults.colors(
+                            thumbColor = LimeAccent,
+                            activeTrackColor = EmeraldPrimary,
+                            inactiveTrackColor = Color(0x33FFFFFF)
+                        ),
+                        modifier = Modifier.height(28.dp)
+                    )
+
+                    // Stats Grid
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // Required Monthly SIP
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x2210B981))
+                                .border(1.dp, GlassBorderEmerald, RoundedCornerShape(10.dp))
+                                .padding(10.dp)
+                        ) {
+                            Column {
+                                Text("Monthly SIP Needed", color = TextMuted, fontSize = 10.sp)
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = CurrencyFormatter.formatInr(crorepatiResult.requiredMonthlySip),
+                                    color = EmeraldPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                                Text("At 12% p.a. returns", color = TextSecondary, fontSize = 9.sp)
+                            }
+                        }
+
+                        // Compounding Gain
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x1AFFFFFF))
+                                .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(10.dp))
+                                .padding(10.dp)
+                        ) {
+                            Column {
+                                Text("Compounding Gain", color = TextMuted, fontSize = 10.sp)
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = CurrencyFormatter.formatCompactInr(crorepatiResult.wealthGained),
+                                    color = LimeAccent,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                                Text("On ₹${CurrencyFormatter.formatCompactInr(crorepatiResult.totalInvested)} invested", color = TextSecondary, fontSize = 9.sp)
+                            }
+                        }
+                    }
+
+                    // 10% Step-Up Alternative pill
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0x1A38BDF8))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(imageVector = Icons.Default.FlashOn, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "10% Annual Step-up: Start with only ${CurrencyFormatter.formatInr(crorepatiResult.requiredSipWith10PercentStepUp)}/mo!",
+                            color = Color(0xFF38BDF8),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    // Primary Button to Full Calculator
+                    Button(
+                        onClick = { onOpenCalculator(CalculatorType.CROREPATI_SIP) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = EmeraldPrimary,
+                            contentColor = Color(0xFF032219)
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_crorepati_calculator_preview_cta")
+                    ) {
+                        Text(
+                            text = "Launch Full \"Crorepati\" SIP Calculator",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(imageVector = Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(14.dp))
+                    }
+
+                    // Affiliate Snippet Banner
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0x1410B981))
+                            .border(1.dp, Color(0x3310B981), RoundedCornerShape(8.dp))
+                            .clickable {
+                                selectedOffer = AffiliateRepository.featuredOffers[0]
+                                showAffiliateDetail = true
+                            }
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Icon(imageVector = Icons.Default.Verified, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Start with 0% Direct Mutual Funds (Zerodha/Groww) • Save ₹8.5L in fees",
+                                color = SageGreen,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = SageGreen, modifier = Modifier.size(14.dp))
+                    }
+                }
+            } else {
+                // SWP (SYSTEMATIC WITHDRAWAL PLAN) PREVIEW
+                val swpResult = remember(swpCorpusLakhs, swpMonthlyWithdrawalThousand) {
+                    FinancialCalculators.calculateSwp(
+                        initialCorpus = swpCorpusLakhs * 100_000.0,
+                        monthlyWithdrawal = swpMonthlyWithdrawalThousand * 1_000.0,
+                        annualReturnRate = 8.5,
+                        tenureYears = 15
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // Corpus Slider
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Retirement Corpus:", color = TextSecondary, fontSize = 12.sp)
+                        Text(
+                            text = CurrencyFormatter.formatInr(swpCorpusLakhs * 100_000.0),
+                            color = EmeraldLight,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Slider(
+                        value = swpCorpusLakhs.toFloat(),
+                        onValueChange = { swpCorpusLakhs = it.toDouble() },
+                        valueRange = 10f..200f,
+                        steps = 37,
+                        colors = SliderDefaults.colors(
+                            thumbColor = SageGreen,
+                            activeTrackColor = EmeraldPrimary,
+                            inactiveTrackColor = Color(0x33FFFFFF)
+                        ),
+                        modifier = Modifier.height(26.dp)
+                    )
+
+                    // Monthly Withdrawal Slider
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Monthly Payout (SWP):", color = TextSecondary, fontSize = 12.sp)
+                        Text(
+                            text = "${CurrencyFormatter.formatInr(swpMonthlyWithdrawalThousand * 1_000.0)} /mo",
+                            color = LimeAccent,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Slider(
+                        value = swpMonthlyWithdrawalThousand.toFloat(),
+                        onValueChange = { swpMonthlyWithdrawalThousand = it.toDouble() },
+                        valueRange = 10f..100f,
+                        steps = 17,
+                        colors = SliderDefaults.colors(
+                            thumbColor = LimeAccent,
+                            activeTrackColor = LimeAccent,
+                            inactiveTrackColor = Color(0x33FFFFFF)
+                        ),
+                        modifier = Modifier.height(26.dp)
+                    )
+
+                    // Stats Grid
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x2238BDF8))
+                                .border(1.dp, Color(0x4438BDF8), RoundedCornerShape(10.dp))
+                                .padding(10.dp)
+                        ) {
+                            Column {
+                                Text("Total Withdrawn (15 Yrs)", color = TextMuted, fontSize = 10.sp)
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = CurrencyFormatter.formatCompactInr(swpResult.totalWithdrawn),
+                                    color = Color(0xFF38BDF8),
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                                Text("Direct to bank monthly", color = TextSecondary, fontSize = 9.sp)
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x2210B981))
+                                .border(1.dp, GlassBorderEmerald, RoundedCornerShape(10.dp))
+                                .padding(10.dp)
+                        ) {
+                            Column {
+                                Text("Remaining Final Corpus", color = TextMuted, fontSize = 10.sp)
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = CurrencyFormatter.formatCompactInr(swpResult.finalRemainingCorpus),
+                                    color = EmeraldPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                                Text(if (swpResult.finalRemainingCorpus >= swpCorpusLakhs * 100_000.0) "Capital Grew! 🌿" else "Sustainable 🛡️", color = SageGreen, fontSize = 9.sp)
+                            }
+                        }
+                    }
+
+                    // Primary Button to Full SWP Calculator
+                    Button(
+                        onClick = { onOpenCalculator(CalculatorType.SWP) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = EmeraldPrimary,
+                            contentColor = Color(0xFF032219)
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_swp_calculator_preview_cta")
+                    ) {
+                        Text(
+                            text = "Launch Full SWP Calculator",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(imageVector = Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(14.dp))
+                    }
+
+                    // Affiliate Snippet Banner for SWP
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0x14A3E635))
+                            .border(1.dp, Color(0x33A3E635), RoundedCornerShape(8.dp))
+                            .clickable {
+                                selectedOffer = AffiliateRepository.featuredOffers[1]
+                                showAffiliateDetail = true
+                            }
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Icon(imageVector = Icons.Default.Verified, contentDescription = null, tint = LimeAccent, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Stable Money: Earn up to 9.1% p.a. for predictable monthly SWP",
+                                color = LimeAccent,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = LimeAccent, modifier = Modifier.size(14.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAffiliateDetail) {
+        AffiliateOfferDetailSheet(
+            offer = selectedOffer,
+            onDismiss = { showAffiliateDetail = false }
+        )
+    }
+}
+
+// -------------------------------------------------------------
+// CARD 5: INVESTMENT PORTFOLIO
 // -------------------------------------------------------------
 @Composable
 fun InvestmentPortfolioCard(
     dashboardState: FinancialDashboardState,
-    onOpenSip: () -> Unit
+    onOpenCrorepati: () -> Unit,
+    onOpenSwp: () -> Unit
 ) {
     GlassCard(
         modifier = Modifier
@@ -542,11 +1039,19 @@ fun InvestmentPortfolioCard(
                     }
                 }
 
-                TextButton(
-                    onClick = onOpenSip,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text(text = "Calculate SIP", color = EmeraldLight, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(
+                        onClick = onOpenCrorepati,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(text = "👑 Crore SIP", color = LimeAccent, fontSize = 11.sp)
+                    }
+                    TextButton(
+                        onClick = onOpenSwp,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(text = "🔄 SWP", color = SageGreen, fontSize = 11.sp)
+                    }
                 }
             }
 
@@ -760,22 +1265,26 @@ fun FinancialHealthScoreCard(
 }
 
 // -------------------------------------------------------------
-// CARD 6: SAVINGS GOAL PROGRESS
+// CARD 6: SAVINGS GOAL TRACKER (MULTI-TARGET PROGRESS)
 // -------------------------------------------------------------
 @Composable
 fun SavingsGoalProgressCard(
     dashboardState: FinancialDashboardState,
-    onOpenGoalCalculator: () -> Unit
+    onOpenGoalTracker: () -> Unit
 ) {
-    val progress = dashboardState.goalProgressRatio
-    val percentInt = (progress * 100).roundToInt()
+    val context = LocalContext.current
+    val goals = remember { SavingsGoalManager.getGoals(context) }
+    var selectedGoalIndex by remember { mutableStateOf(0) }
+    val activeGoal = if (goals.isNotEmpty()) goals[selectedGoalIndex.coerceIn(0, goals.size - 1)] else null
 
     GlassCard(
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("card_savings_goal_progress")
+            .testTag("card_savings_goal_progress"),
+        border = androidx.compose.foundation.BorderStroke(1.dp, LimeAccent.copy(alpha = 0.35f))
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -790,7 +1299,7 @@ fun SavingsGoalProgressCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.EmojiEvents,
+                            imageVector = Icons.Default.TrackChanges,
                             contentDescription = null,
                             tint = LimeAccent,
                             modifier = Modifier.size(18.dp)
@@ -799,102 +1308,377 @@ fun SavingsGoalProgressCard(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "Savings Goal Progress",
+                            text = "Savings Goal Tracker",
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )
                         Text(
-                            text = dashboardState.goalName,
+                            text = "${goals.size} Active Financial Targets",
                             color = TextMuted,
                             fontSize = 11.sp
                         )
                     }
                 }
 
-                Text(
-                    text = "$percentInt%",
-                    color = LimeAccent,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Black
-                )
+                TextButton(
+                    onClick = onOpenGoalTracker,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(text = "Manage All", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Donut for goal
-                val slices = listOf(
-                    ChartSlice("Saved", dashboardState.goalCurrentSaved, LimeAccent),
-                    ChartSlice("Remaining", (dashboardState.goalTargetAmount - dashboardState.goalCurrentSaved).coerceAtLeast(0.0), Color(0x33FFFFFF))
-                )
+            if (activeGoal != null) {
+                // Goal Selection Chips
+                if (goals.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        goals.forEachIndexed { idx, g ->
+                            val isSelected = idx == selectedGoalIndex
+                            Surface(
+                                onClick = { selectedGoalIndex = idx },
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (isSelected) EmeraldPrimary else Color(0x1AFFFFFF),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) LimeAccent else Color(0x22FFFFFF))
+                            ) {
+                                Text(
+                                    text = g.name,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    color = if (isSelected) Color(0xFF032219) else TextSecondary,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        }
+                    }
+                }
 
-                DonutChart(
-                    slices = slices,
-                    modifier = Modifier.size(90.dp),
-                    strokeWidth = 14.dp,
-                    centerTitle = "$percentInt%"
-                )
-
-                Spacer(modifier = Modifier.width(16.dp))
-
+                // Selected Goal Details with Progress Bar
                 Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x1AFFFFFF))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(text = "Accumulated", color = TextSecondary, fontSize = 11.sp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = activeGoal.category.icon,
+                                contentDescription = null,
+                                tint = EmeraldPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = activeGoal.name,
+                                color = TextPrimary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
                         Text(
-                            text = CurrencyFormatter.formatInr(dashboardState.goalCurrentSaved),
-                            color = TextPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
+                            text = "${activeGoal.progressPercent}%",
+                            color = if (activeGoal.isCompleted) LimeAccent else EmeraldLight,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Black
                         )
                     }
 
+                    // Progress Bar
+                    LinearProgressIndicator(
+                        progress = { activeGoal.progressRatio },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp)),
+                        color = if (activeGoal.isCompleted) LimeAccent else EmeraldPrimary,
+                        trackColor = Color(0x33FFFFFF)
+                    )
+
+                    // Numbers Row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(text = "Target Corpus", color = TextSecondary, fontSize = 11.sp)
                         Text(
-                            text = CurrencyFormatter.formatInr(dashboardState.goalTargetAmount),
+                            text = "Saved: ${CurrencyFormatter.formatInr(activeGoal.currentSaved)}",
+                            color = SageGreen,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Target: ${CurrencyFormatter.formatInr(activeGoal.targetAmount)}",
                             color = TextSecondary,
-                            fontSize = 12.sp
+                            fontSize = 11.5.sp
                         )
                     }
 
-                    val remaining = dashboardState.goalTargetAmount - dashboardState.goalCurrentSaved
-                    if (remaining > 0) {
+                    // Monthly Savings Rate & Timeline
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0x2210B981))
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            text = "Remaining: ${CurrencyFormatter.formatInr(remaining)}",
-                            color = SageGreen,
+                            text = "Rate: ${CurrencyFormatter.formatInr(activeGoal.monthlySavingsRate)}/mo",
+                            color = TextPrimary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "⏱️ ${activeGoal.timeEstimateLabel}",
+                            color = LimeAccent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
             }
 
             OutlinedButton(
-                onClick = onOpenGoalCalculator,
+                onClick = onOpenGoalTracker,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Timeline,
+                    imageVector = Icons.Default.Add,
                     contentDescription = null,
                     tint = LimeAccent,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Simulate ₹1 Crore / Custom Milestone SIP",
+                    text = "Open Goal Tracker • Add Targets (Travel, Home...)",
+                    color = TextPrimary,
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+// -------------------------------------------------------------
+// CARD 7: GLOBAL CURRENCY TO INR PREVIEW (TRIPS & INVESTING)
+// -------------------------------------------------------------
+@Composable
+fun GlobalCurrencyPreviewCard(
+    onOpenCurrencyConverter: () -> Unit
+) {
+    var selectedCurrency by remember { mutableStateOf(GlobalCurrency.USD) }
+    var amountValue by remember { mutableStateOf(1000.0) }
+
+    val convertedInr = amountValue * selectedCurrency.defaultInrRate
+    val standardBankFee = convertedInr * 0.035 * 1.18
+
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("card_global_currency_preview"),
+        border = androidx.compose.foundation.BorderStroke(1.dp, LimeAccent.copy(alpha = 0.35f))
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(Color(0x3310B981)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CurrencyExchange,
+                            contentDescription = null,
+                            tint = EmeraldPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "Global Currency to INR",
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                        Text(
+                            text = "Live FX • Trips & Overseas Investing",
+                            color = TextMuted,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+
+                TextButton(
+                    onClick = onOpenCurrencyConverter,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(text = "Open Tool", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            // Quick Currency Selector Chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                val previewCurrencies = listOf(
+                    GlobalCurrency.USD,
+                    GlobalCurrency.EUR,
+                    GlobalCurrency.GBP,
+                    GlobalCurrency.AED,
+                    GlobalCurrency.SGD,
+                    GlobalCurrency.THB,
+                    GlobalCurrency.JPY
+                )
+                previewCurrencies.forEach { curr ->
+                    val isSelected = curr == selectedCurrency
+                    Surface(
+                        onClick = { selectedCurrency = curr },
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (isSelected) EmeraldPrimary else Color(0x1AFFFFFF),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) LimeAccent else Color(0x22FFFFFF))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(text = curr.flagEmoji, fontSize = 13.sp)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "${curr.code} • ₹${curr.defaultInrRate}",
+                                color = if (isSelected) Color(0xFF032219) else TextSecondary,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Interactive Conversion Hero Box
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0x1AFFFFFF))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${selectedCurrency.symbol}${amountValue.toInt()} ${selectedCurrency.code} =",
+                        color = TextSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+
+                    Text(
+                        text = CurrencyFormatter.formatInr(convertedInr),
+                        color = LimeAccent,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+
+                // Quick preset amounts
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val quickAmounts = listOf(100.0, 500.0, 1000.0, 2500.0, 5000.0)
+                    quickAmounts.forEach { amt ->
+                        val isSelected = amountValue == amt
+                        Surface(
+                            onClick = { amountValue = amt },
+                            shape = RoundedCornerShape(6.dp),
+                            color = if (isSelected) Color(0x33A3E635) else Color(0x14FFFFFF),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) LimeAccent else Color.Transparent),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = "${selectedCurrency.symbol}${amt.toInt()}",
+                                modifier = Modifier.padding(vertical = 4.dp),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                color = if (isSelected) LimeAccent else TextSecondary,
+                                fontSize = 10.5.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+
+                // Spends / Investing Feature Highlights
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0x2210B981))
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "1 ${selectedCurrency.code} = ₹${selectedCurrency.defaultInrRate} INR",
+                        color = SageGreen,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Zero-Forex Saves ₹${standardBankFee.toInt()}",
+                        color = LimeAccent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            OutlinedButton(
+                onClick = onOpenCurrencyConverter,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.FlightTakeoff,
+                    contentDescription = null,
+                    tint = LimeAccent,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Trip Budget Planner • US Stocks • Zero-Forex Card",
                     color = TextPrimary,
                     fontSize = 12.sp
                 )
@@ -920,6 +1704,8 @@ fun DashboardCustomizerDialog(
     var emergencyFund by remember { mutableStateOf(currentState.emergencyFundSaved) }
     var goalTarget by remember { mutableStateOf(currentState.goalTargetAmount) }
     var goalSaved by remember { mutableStateOf(currentState.goalCurrentSaved) }
+    var assets by remember { mutableStateOf(currentState.totalAssets) }
+    var liabilities by remember { mutableStateOf(currentState.totalLiabilities) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1035,6 +1821,52 @@ fun DashboardCustomizerDialog(
                         colors = SliderDefaults.colors(thumbColor = EmeraldPrimary, activeTrackColor = EmeraldPrimary)
                     )
                 }
+
+                // Total Gross Assets
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(text = "Total Gross Assets:", color = TextSecondary, fontSize = 12.sp)
+                        Text(
+                            text = CurrencyFormatter.formatInr(assets),
+                            color = EmeraldPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Slider(
+                        value = assets.toFloat(),
+                        onValueChange = { assets = it.toDouble() },
+                        valueRange = 500_000f..25_000_000f,
+                        steps = 24,
+                        colors = SliderDefaults.colors(thumbColor = EmeraldPrimary, activeTrackColor = EmeraldPrimary)
+                    )
+                }
+
+                // Total Debt / Liabilities
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(text = "Total Debt / Liabilities:", color = TextSecondary, fontSize = 12.sp)
+                        Text(
+                            text = CurrencyFormatter.formatInr(liabilities),
+                            color = AmberAccent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Slider(
+                        value = liabilities.toFloat(),
+                        onValueChange = { liabilities = it.toDouble() },
+                        valueRange = 0f..10_000_000f,
+                        steps = 20,
+                        colors = SliderDefaults.colors(thumbColor = AmberAccent, activeTrackColor = AmberAccent)
+                    )
+                }
             }
         },
         confirmButton = {
@@ -1045,7 +1877,9 @@ fun DashboardCustomizerDialog(
                             monthlyIncome = income,
                             essentialExpenses = essentials,
                             monthlyEmi = emi,
-                            emergencyFundSaved = emergencyFund
+                            emergencyFundSaved = emergencyFund,
+                            totalAssets = assets,
+                            totalLiabilities = liabilities
                         )
                     )
                 },
@@ -1061,3 +1895,222 @@ fun DashboardCustomizerDialog(
         }
     )
 }
+
+// -------------------------------------------------------------
+// CARD 8: EMI PAYMENT REMINDER & CALENDAR PREVIEW
+// -------------------------------------------------------------
+@Composable
+fun EmiReminderPreviewCard(
+    onOpenEmiReminder: () -> Unit
+) {
+    val context = LocalContext.current
+    val reminders = remember { EmiReminderManager.getAllReminders(context) }
+    val nextDue = remember(reminders) { EmiReminderManager.getNextDueReminder(context) }
+    val totalMonthlyLiability = remember(reminders) { EmiReminderManager.getTotalMonthlyOutflow(context) }
+
+    val format = java.text.NumberFormat.getCurrencyInstance(java.util.Locale("en", "IN")).apply {
+        maximumFractionDigits = 0
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("emi_reminder_preview_card"),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
+        border = CardDefaults.outlinedCardBorder().copy(
+            brush = Brush.horizontalGradient(
+                listOf(Color(0xFF38BDF8).copy(alpha = 0.5f), Color(0xFF818CF8).copy(alpha = 0.5f))
+            )
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF38BDF8).copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.EventNote,
+                            contentDescription = "EMI Reminders",
+                            tint = Color(0xFF38BDF8),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Column {
+                        Text(
+                            text = "EMI Payment Reminders",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "Automated Alerts & Due Date Calendar",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFF818CF8).copy(alpha = 0.15f),
+                    border = CardDefaults.outlinedCardBorder().copy(
+                        brush = Brush.horizontalGradient(
+                            listOf(Color(0xFF818CF8), Color(0xFF38BDF8))
+                        )
+                    )
+                ) {
+                    Text(
+                        text = "🔔 Alerts Active",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF818CF8),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            // Next Due Highlight Box
+            if (nextDue != null) {
+                val daysUntil = nextDue.getDaysUntilDue()
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                    shape = RoundedCornerShape(12.dp),
+                    border = CardDefaults.outlinedCardBorder().copy(
+                        brush = Brush.horizontalGradient(
+                            listOf(Color(0xFF38BDF8).copy(alpha = 0.3f), Color(0xFF334155))
+                        )
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "Next Due: ${nextDue.dueDayOfMonth}th of month",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF38BDF8)
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (daysUntil <= 2) Color(0xFFEF4444).copy(alpha = 0.2f) else Color(0xFF3B82F6).copy(alpha = 0.2f)
+                                ) {
+                                    Text(
+                                        text = if (daysUntil == 0) "Today!" else if (daysUntil == 1) "Tomorrow" else "in $daysUntil days",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (daysUntil <= 2) Color(0xFFF87171) else Color(0xFF60A5FA),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = nextDue.loanName,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            Text(
+                                text = "${nextDue.lenderBank} • ${if (nextDue.isAutoDebit) "NACH Auto Debit" else "Manual Payment"}",
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                        }
+
+                        Text(
+                            text = nextDue.formatEmi(),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF38BDF8)
+                        )
+                    }
+                }
+            }
+
+            // Summary metrics
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Card(
+                    modifier = Modifier.weight(1f),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text("Total Monthly EMIs", fontSize = 10.sp, color = TextSecondary)
+                        Text(format.format(totalMonthlyLiability), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                }
+                Card(
+                    modifier = Modifier.weight(1f),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text("Active Tracked Loans", fontSize = 10.sp, color = TextSecondary)
+                        Text("${reminders.size} Loans Active", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF34D399))
+                    }
+                }
+            }
+
+            // CTA Button
+            OutlinedButton(
+                onClick = onOpenEmiReminder,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("btn_open_emi_calendar_from_dashboard"),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8)),
+                border = ButtonDefaults.outlinedButtonBorder.copy(
+                    brush = Brush.horizontalGradient(listOf(Color(0xFF38BDF8), Color(0xFF818CF8)))
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CalendarMonth,
+                    contentDescription = null,
+                    tint = Color(0xFF38BDF8),
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Open EMI Calendar & Notification Scheduler →",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    color = Color.White
+                )
+            }
+        }
+    }
+}
+

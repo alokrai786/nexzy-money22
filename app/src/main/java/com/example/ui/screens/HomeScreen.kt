@@ -20,8 +20,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.CalculatorType
 import com.example.model.FinancialDashboardState
+import com.example.ui.components.AffiliatePartnerShowcaseSection
 import com.example.ui.components.DashboardPreviewSection
 import com.example.ui.components.FavoriteCalculatorsSection
+import com.example.ui.components.FinancialInsightsSection
 import com.example.ui.components.GlassCard
 import com.example.ui.components.HeroSection
 import com.example.ui.components.QuickAccessCalculatorsSection
@@ -33,7 +35,7 @@ fun HomeScreen(
     onDashboardStateChange: (FinancialDashboardState) -> Unit,
     onOpenCalculator: (CalculatorType) -> Unit,
     onViewAllCalculators: () -> Unit,
-    onOpenGuides: () -> Unit,
+    onOpenGuides: (String?) -> Unit,
     favoriteIds: Set<String> = emptySet(),
     onToggleFavorite: (String) -> Unit = {},
     modifier: Modifier = Modifier
@@ -72,7 +74,7 @@ fun HomeScreen(
             )
         }
 
-        // Quick-Access Calculators Cards (All 22 with favorite toggles)
+        // Quick-Access Calculators Cards (All with favorite toggles)
         item {
             QuickAccessCalculatorsSection(
                 onCalculatorClick = onOpenCalculator,
@@ -82,13 +84,29 @@ fun HomeScreen(
             )
         }
 
+        // ==============================================================
+        // FINANCIAL INSIGHTS • LEARN & GROW SECTION
+        // ==============================================================
+        item {
+            FinancialInsightsSection(
+                onOpenGuide = { guideId -> onOpenGuides(guideId) },
+                onViewAllGuides = { onOpenGuides(null) },
+                onOpenCalculator = onOpenCalculator
+            )
+        }
+
+        // Strategic Affiliate Partner Showcase Section
+        item {
+            AffiliatePartnerShowcaseSection()
+        }
+
         // Educational Guides Banner
         item {
             Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                 GlassCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onOpenGuides() }
+                        .clickable { onOpenGuides(null) }
                         .testTag("home_guides_banner"),
                     cornerRadius = 16.dp
                 ) {

@@ -29,6 +29,22 @@ enum class CalculatorType(
         icon = Icons.Default.TrendingUp,
         badge = "Popular"
     ),
+    CROREPATI_SIP(
+        id = "crorepati_sip",
+        title = "\"Crorepati\" SIP Calculator",
+        shortDesc = "Calculate exact monthly SIP & timeline needed to build ₹1 Crore to ₹10 Crore wealth with step-up speedup.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.Default.EmojiEvents,
+        badge = "👑 Crore Milestone"
+    ),
+    SWP(
+        id = "swp",
+        title = "SWP (Systematic Withdrawal Plan)",
+        shortDesc = "Model monthly passive income cashflows, total withdrawals & remaining corpus for retirement.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.Default.Payments,
+        badge = "🔥 Passive Income"
+    ),
     STEP_UP_SIP(
         id = "step_up_sip",
         title = "Step-Up SIP Calculator",
@@ -187,6 +203,30 @@ enum class CalculatorType(
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.HealthAndSafety,
         badge = "Transparent"
+    ),
+    SAVINGS_GOAL_TRACKER(
+        id = "savings_goal_tracker",
+        title = "Savings Goal Tracker",
+        shortDesc = "Define financial targets (travel, home down payment) & track progress with your monthly savings rate.",
+        category = CalculatorCategory.CAREER_GOALS,
+        icon = Icons.Default.TrackChanges,
+        badge = "🎯 Interactive"
+    ),
+    CURRENCY_CONVERTER(
+        id = "currency_converter",
+        title = "Global Currency to INR",
+        shortDesc = "Convert USD, EUR, GBP, AED, SGD, JPY to INR. Plan international travel budgets & overseas investments.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.Default.CurrencyExchange,
+        badge = "✈️ Forex & Trips"
+    ),
+    EMI_REMINDER(
+        id = "emi_reminder",
+        title = "EMI Payment Reminder & Calendar",
+        shortDesc = "Schedule automated notifications for upcoming loan EMIs & track due dates in an interactive calendar view.",
+        category = CalculatorCategory.LOANS_TAX,
+        icon = Icons.Default.EventNote,
+        badge = "🔔 Automated Alerts"
     )
 }
 
@@ -357,6 +397,30 @@ data class OneCroreResult(
     val requiredMonthlySip: Double,
     val totalInvested: Double,
     val wealthGained: Double
+)
+
+data class SwpResult(
+    val initialCorpus: Double,
+    val monthlyWithdrawal: Double,
+    val totalWithdrawn: Double,
+    val finalRemainingCorpus: Double,
+    val totalValueCreated: Double,
+    val totalReturnsAccrued: Double,
+    val isDepleted: Boolean,
+    val depletionYear: Int? = null,
+    val statusSummary: String
+)
+
+data class CrorepatiResult(
+    val targetCorpus: Double,
+    val targetYears: Int,
+    val expectedReturnRate: Double,
+    val requiredMonthlySip: Double,
+    val totalInvested: Double,
+    val wealthGained: Double,
+    val wealthMultiplier: Double,
+    val requiredSipWith10PercentStepUp: Double,
+    val yearsSavedWithStepUp: Double
 )
 
 data class JobOfferComparisonResult(

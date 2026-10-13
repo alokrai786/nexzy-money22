@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -45,6 +46,7 @@ fun TopNavBar(
     onTabSelected: (AppNavTab) -> Unit,
     onExploreCalculatorsClick: () -> Unit,
     onOpenCalculator: (CalculatorType) -> Unit,
+    onOpenSecuritySettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -127,28 +129,50 @@ fun TopNavBar(
                 }
             }
 
-            // Prominent "Explore Calculators" Action Button
-            Button(
-                onClick = onExploreCalculatorsClick,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = EmeraldPrimary,
-                    contentColor = Color(0xFF032219)
-                ),
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                modifier = Modifier.testTag("explore_calculators_cta_top")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Calculate,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "All Tools (${CalculatorType.entries.size})",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Security / Biometric Protection Quick Button
+                IconButton(
+                    onClick = onOpenSecuritySettings,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0x1F10B981))
+                        .border(1.dp, GlassBorderEmerald, RoundedCornerShape(10.dp))
+                        .testTag("top_bar_security_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Security,
+                        contentDescription = "App Security & Biometric Lock",
+                        tint = EmeraldPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                // Prominent "Explore Calculators" Action Button
+                Button(
+                    onClick = onExploreCalculatorsClick,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = EmeraldPrimary,
+                        contentColor = Color(0xFF032219)
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.testTag("explore_calculators_cta_top")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Calculate,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "All Tools (${CalculatorType.entries.size})",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                }
             }
         }
 
@@ -168,7 +192,7 @@ fun TopNavBar(
                 },
                 placeholder = {
                     Text(
-                        text = "Search 22 calculators (e.g. SIP, Tax, HRA, EMI, NPS)...",
+                        text = "Search ${CalculatorType.entries.size} calculators (e.g. Crorepati SIP, SWP, Tax, EMI)...",
                         color = TextMuted,
                         fontSize = 12.sp
                     )
