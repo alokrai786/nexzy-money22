@@ -2,14 +2,31 @@ package com.example.utils
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.data.local.AppDatabase
+import com.example.data.repository.SavingsGoalRepository
 import com.example.model.GoalCategory
 import com.example.model.SavingsGoal
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
 object SavingsGoalManager {
     private const val PREFS_NAME = "nexzy_money_savings_goals"
     private const val KEY_GOALS_JSON = "saved_goals_json"
+
+    @Volatile
+    private var repositoryInstance: SavingsGoalRepository? = null
+
+    fun getRepository(context: Context): SavingsGoalRepository {
+        return repositoryInstance ?: synchronized(this) {
+            val db = AppDatabase.getInstance(context)
+            val repo = SavingsGoalRepository(db.savingsGoalDao(), db.goalContributionDao())
+            repositoryInstance = repo
+            repo
+        }
+    }
 
     private val DEFAULT_GOALS = listOf(
         SavingsGoal(
@@ -97,6 +114,17 @@ object SavingsGoalManager {
             jsonArray.put(obj)
         }
         getPrefs(context).edit().putString(KEY_GOALS_JSON, jsonArray.toString()).apply()
+
+        // Sync with Room DB asynchronously
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val repo = getRepository(context)
+                for (g in goals) {
+                    repo.upsertGoal(g)
+                }
+            } catch (ignored: Exception) {
+            }
+        }
     }
 
     fun upsertGoal(context: Context, goal: SavingsGoal): List<SavingsGoal> {
@@ -108,10 +136,17 @@ object SavingsGoalManager {
             goals.add(0, goal)
         }
         saveGoals(context, goals)
+
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                getRepository(context).upsertGoal(goal)
+            } catch (ignored: Exception) {
+            }
+        }
         return goals
     }
 
-    fun addMoneyToGoal(context: Context, goalId: String, amount: Double): List<SavingsGoal> {
+    fun addMoneyToGoal(context: Context, goalId: String, amount: Double, note: String? = null): List<SavingsGoal> {
         val goals = getGoals(context).toMutableList()
         val index = goals.indexOfFirst { it.id == goalId }
         if (index >= 0) {
@@ -120,6 +155,13 @@ object SavingsGoalManager {
             goals[index] = updated
             saveGoals(context, goals)
         }
+
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                getRepository(context).addMoneyToGoal(goalId, amount, note)
+            } catch (ignored: Exception) {
+            }
+        }
         return goals
     }
 
@@ -127,6 +169,14 @@ object SavingsGoalManager {
         val goals = getGoals(context).toMutableList()
         goals.removeAll { it.id == goalId }
         saveGoals(context, goals)
+
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                getRepository(context).deleteGoal(goalId)
+            } catch (ignored: Exception) {
+            }
+        }
         return goals
     }
 }
+

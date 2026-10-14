@@ -28,6 +28,8 @@ import com.example.R
 import com.example.model.CalculatorType
 import com.example.ui.theme.*
 
+import androidx.compose.material.icons.filled.CloudSync
+
 enum class AppNavTab(val title: String) {
     HOME("Home"),
     SIP_CALC("SIP Calculator"),
@@ -44,6 +46,7 @@ fun TopNavBar(
     onExploreCalculatorsClick: () -> Unit,
     onOpenCalculator: (CalculatorType) -> Unit = {},
     onOpenSecuritySettings: () -> Unit = {},
+    onOpenCloudAccount: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -123,6 +126,26 @@ fun TopNavBar(
                     Icon(
                         imageVector = Icons.Default.Security,
                         contentDescription = "App Security & Biometric Lock",
+                        tint = EmeraldPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                // Cloud Sync / Account Button
+                IconButton(
+                    onClick = onOpenCloudAccount,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0x1F10B981))
+                        .border(1.dp, GlassBorderEmerald, RoundedCornerShape(10.dp))
+                        .testTag("top_bar_cloud_sync_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CloudSync,
+                        contentDescription = "Cloud Account & Firebase Sync",
                         tint = EmeraldPrimary,
                         modifier = Modifier.size(20.dp)
                     )

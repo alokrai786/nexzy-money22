@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.email is string
+        && (!('displayName' in data) || data.displayName is string)
+        && isValidTimestamp(data.createdAt)
+        && (!('updatedAt' in data) || isValidTimestamp(data.updatedAt));
+    }
+
+    function isValidSavingsGoal(data) {
+      return data.keys().hasAll(['id', 'name', 'category', 'targetAmount', 'currentSaved', 'createdAt'])
+        && data.id is string
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.category is string
+        && data.targetAmount is number && data.targetAmount > 0
+        && data.currentSaved is number && data.currentSaved >= 0
+        && (!('monthlySavingsRate' in data) || (data.monthlySavingsRate is number && data.monthlySavingsRate >= 0))
+        && (!('targetDeadline' in data) || data.targetDeadline is string)
+        && (!('isCompleted' in data) || data.isCompleted is bool)
+        && isValidTimestamp(data.createdAt)
+        && (!('updatedAt' in data) || isValidTimestamp(data.updatedAt));
+    }
+
+    function isValidCurrencyConversion(data) {
+      return data.keys().hasAll(['sourceCurrency', 'targetCurrency', 'inputAmount', 'convertedAmount', 'exchangeRate', 'createdAt'])
+        && data.sourceCurrency is string && data.sourceCurrency.size() <= 10
+        && data.targetCurrency is string && data.targetCurrency.size() <= 10
+        && data.inputAmount is number && data.inputAmount >= 0
+        && data.convertedAmount is number && data.convertedAmount >= 0
+        && data.exchangeRate is number && data.exchangeRate > 0
+        && (!('conversionType' in data) || data.conversionType is string)
+        && isValidTimestamp(data.createdAt);
+    }
+
+    // User document and private subcollections
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+
+      match /savingsGoals/{goalId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidSavingsGoal(request.resource.data);
+        allow update: if isOwner(userId) && isValidSavingsGoal(request.resource.data)
+          && request.resource.data.id == resource.data.id
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
+      match /currencyConversions/{conversionId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidCurrencyConversion(request.resource.data);
+        allow update: if false; // Audit records are immutable once logged
+      }
+    }
+  }
+}

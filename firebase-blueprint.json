@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and app preferences",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google Sign-In"
+        },
+        "email": {
+          "type": "string",
+          "description": "User Google email address"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp via serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last updated timestamp via serverTimestamp()"
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "SavingsGoal": {
+      "title": "SavingsGoal",
+      "description": "User financial savings target and progress",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier of the savings goal"
+        },
+        "name": {
+          "type": "string",
+          "description": "Title/name of the goal"
+        },
+        "category": {
+          "type": "string",
+          "description": "Category: HOME, TRAVEL, EMERGENCY, VEHICLE, EDUCATION, WEDDING, CUSTOM"
+        },
+        "targetAmount": {
+          "type": "number",
+          "description": "Target savings amount in INR"
+        },
+        "currentSaved": {
+          "type": "number",
+          "description": "Current accumulated savings amount in INR"
+        },
+        "monthlySavingsRate": {
+          "type": "number",
+          "description": "Monthly SIP or savings allocation"
+        },
+        "targetDeadline": {
+          "type": "string",
+          "description": "Optional deadline string (e.g. Dec 2027)"
+        },
+        "isCompleted": {
+          "type": "boolean",
+          "description": "Whether the target has been achieved"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp via serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last updated timestamp via serverTimestamp()"
+        }
+      },
+      "required": ["id", "name", "category", "targetAmount", "currentSaved", "createdAt"]
+    },
+    "CurrencyConversion": {
+      "title": "CurrencyConversion",
+      "description": "Cloud-synced currency conversion history log",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique conversion record ID"
+        },
+        "sourceCurrency": {
+          "type": "string",
+          "description": "Source currency ISO code"
+        },
+        "targetCurrency": {
+          "type": "string",
+          "description": "Target currency ISO code"
+        },
+        "inputAmount": {
+          "type": "number",
+          "description": "Input amount"
+        },
+        "convertedAmount": {
+          "type": "number",
+          "description": "Calculated converted amount"
+        },
+        "exchangeRate": {
+          "type": "number",
+          "description": "Exchange rate applied"
+        },
+        "conversionType": {
+          "type": "string",
+          "description": "Type: QUICK_FX, TRIP_BUDGET, GLOBAL_INVESTMENT"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Conversion creation timestamp"
+        }
+      },
+      "required": ["sourceCurrency", "targetCurrency", "inputAmount", "convertedAmount", "exchangeRate", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "UserProfile"
+      },
+      "description": "Top-level user profile record"
+    },
+    "/users/{userId}/savingsGoals/{goalId}": {
+      "schema": {
+        "$ref": "SavingsGoal"
+      },
+      "description": "User specific savings goal documents"
+    },
+    "/users/{userId}/currencyConversions/{conversionId}": {
+      "schema": {
+        "$ref": "CurrencyConversion"
+      },
+      "description": "User currency conversion audit trail"
+    }
+  }
+}

@@ -33,7 +33,15 @@ import com.example.utils.CurrencyFormatter
 import com.example.utils.FinancialCalculators
 import com.example.utils.PdfReportData
 import com.example.utils.PdfReportItem
+import com.example.data.local.AppDatabase
+import com.example.data.local.entity.CurrencyConversionEntity
+import com.example.data.repository.CurrencyConversionRepository
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import java.text.DecimalFormat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable

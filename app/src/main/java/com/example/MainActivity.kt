@@ -28,8 +28,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.model.CalculatorType
 import com.example.model.FinancialDashboardState
 import com.example.security.BiometricAuthManager
+import com.example.security.GoogleAuthManager
 import com.example.ui.components.AppNavTab
 import com.example.ui.components.BiometricLockScreen
+import com.example.ui.components.CloudSyncAccountDialog
 import com.example.ui.components.SecuritySettingsDialog
 import com.example.ui.components.TopNavBar
 import com.example.ui.screens.AboutScreen
@@ -90,6 +92,18 @@ fun NexzyMoneyApp(initialCalculatorId: String? = null) {
         mutableStateOf(!BiometricAuthManager.isBiometricLockEnabled(context))
     }
     var showSecurityDialog by remember { mutableStateOf(false) }
+    var showCloudSyncDialog by remember { mutableStateOf(false) }
+
+    // Silent background auto-sign-in on app startup
+    val coroutineScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        GoogleAuthManager.attemptAutoSignIn(
+            context = context,
+            onAuthSuccess = { /* user auto authenticated */ },
+            onUnauthenticated = { /* user unauthenticated, guest mode active */ },
+            scope = coroutineScope
+        )
+    }
 
     // Auto-lock when app moves to background if auto-lock setting is enabled
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -170,6 +184,9 @@ fun NexzyMoneyApp(initialCalculatorId: String? = null) {
                 },
                 onOpenSecuritySettings = {
                     showSecurityDialog = true
+                },
+                onOpenCloudAccount = {
+                    showCloudSyncDialog = true
                 }
             )
         },
@@ -345,5 +362,12 @@ fun NexzyMoneyApp(initialCalculatorId: String? = null) {
                 isAppUnlocked = false
             }
         )
+
+        // Cloud Sync & Firebase Account Dialog
+        if (showCloudSyncDialog) {
+            CloudSyncAccountDialog(
+                onDismiss = { showCloudSyncDialog = false }
+            )
+        }
     }
 }
