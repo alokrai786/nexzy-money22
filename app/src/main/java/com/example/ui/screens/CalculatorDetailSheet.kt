@@ -33,6 +33,7 @@ import com.example.ui.components.DownloadReportDialog
 import com.example.ui.components.FinancialHealthGauge
 import com.example.ui.components.GlassCard
 import com.example.ui.components.LoanAmortizationVisualization
+import com.example.ui.components.SaveLoanReminderSection
 import com.example.ui.components.SavingsGrowthVisualization
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
@@ -799,6 +800,15 @@ fun PersonalLoanCalculatorView() {
             subtitle = "Yearly Principal vs. Interest breakdown and debt reduction"
         )
 
+        // Save Loan to EMI Payment Reminders
+        SaveLoanReminderSection(
+            defaultLoanTitle = "Personal Loan (${CurrencyFormatter.formatCompactInr(principal)})",
+            monthlyEmi = result.emi,
+            category = EmiLoanCategory.PERSONAL,
+            tenureMonths = years * 12,
+            defaultBank = "HDFC / ICICI"
+        )
+
         DownloadReportButton(
             calculatorTitle = "Personal Loan Amortization Plan",
             category = "Loans & Debt",
@@ -901,6 +911,15 @@ fun CarLoanCalculatorView() {
             initialPrincipal = result.loanAmount,
             title = "Car Loan Amortization Schedule",
             subtitle = "Yearly Principal vs. Interest payoff breakdown"
+        )
+
+        // Save Car Loan to EMI Payment Reminders
+        SaveLoanReminderSection(
+            defaultLoanTitle = "Car Loan (${CurrencyFormatter.formatCompactInr(result.loanAmount)})",
+            monthlyEmi = result.emi,
+            category = EmiLoanCategory.CAR,
+            tenureMonths = tenure * 12,
+            defaultBank = "SBI Auto Loan"
         )
 
         DownloadReportButton(
@@ -1588,54 +1607,7 @@ fun PpfCalculatorView() {
 // -------------------------------------------------------------
 @Composable
 fun RetirementCalculatorView() {
-    var age by remember { mutableStateOf(30) }
-    var retireAge by remember { mutableStateOf(58) }
-    var monthlyExpense by remember { mutableStateOf(50_000.0) }
-    var inflation by remember { mutableStateOf(6.0) }
-
-    val result = remember(age, retireAge, monthlyExpense, inflation) {
-        FinancialCalculators.calculateRetirement(age, retireAge, monthlyExpense, inflation)
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        CalculatorSliderField(
-            label = "Current Age",
-            valueText = "$age Years",
-            currentValue = age.toFloat(),
-            valueRange = 20f..55f,
-            steps = 35,
-            onValueChange = { age = it.roundToInt() }
-        )
-
-        CalculatorSliderField(
-            label = "Desired Retirement Age",
-            valueText = "$retireAge Years",
-            currentValue = retireAge.toFloat(),
-            valueRange = 45f..70f,
-            steps = 25,
-            onValueChange = { retireAge = it.roundToInt() }
-        )
-
-        CalculatorSliderField(
-            label = "Current Monthly Living Expense",
-            valueText = CurrencyFormatter.formatInr(monthlyExpense),
-            currentValue = monthlyExpense.toFloat(),
-            valueRange = 20_000f..300_000f,
-            steps = 28,
-            onValueChange = { monthlyExpense = it.toDouble() }
-        )
-
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Retirement Target Corpus", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Years Left to Retire", "${result.yearsToRetire} Years", TextSecondary)
-                ResultMetricRow("Future Monthly Expense (Inflation 6%)", CurrencyFormatter.formatInr(result.futureMonthlyExpense) + "/mo", Color(0xFFFDA4AF))
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Required Retirement Corpus", CurrencyFormatter.formatInr(result.requiredCorpus), EmeraldLight, isBold = true)
-                ResultMetricRow("Suggested Monthly SIP to Achieve", CurrencyFormatter.formatInr(result.suggestedMonthlySavings) + "/mo", LimeAccent)
-            }
-        }
-    }
+    RetirementPlanningCalculatorView()
 }
 
 // -------------------------------------------------------------

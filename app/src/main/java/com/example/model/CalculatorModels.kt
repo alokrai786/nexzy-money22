@@ -214,8 +214,8 @@ enum class CalculatorType(
     ),
     CURRENCY_CONVERTER(
         id = "currency_converter",
-        title = "Global Currency to INR",
-        shortDesc = "Convert USD, EUR, GBP, AED, SGD, JPY to INR. Plan international travel budgets & overseas investments.",
+        title = "Currency Converter",
+        shortDesc = "Quickly convert between major currencies (USD, EUR, GBP, AED, SGD, JPY, THB, etc.) and INR for travel planning & personal wealth tracking.",
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.CurrencyExchange,
         badge = "✈️ Forex & Trips"
@@ -390,7 +390,20 @@ data class RetirementResult(
     val yearsInRetirement: Int,
     val futureMonthlyExpense: Double,
     val requiredCorpus: Double,
-    val suggestedMonthlySavings: Double
+    val suggestedMonthlySavings: Double,
+    val currentAge: Int = 30,
+    val retirementAge: Int = 60,
+    val monthlySavings: Double = 25000.0,
+    val inflationRate: Double = 6.0,
+    val futureAnnualExpense: Double = 0.0,
+    val projectedAccumulatedCorpus: Double = 0.0,
+    val totalInvested: Double = 0.0,
+    val wealthGain: Double = 0.0,
+    val corpusGapOrSurplus: Double = 0.0,
+    val isOnTrack: Boolean = false,
+    val readinessPercent: Double = 0.0,
+    val additionalMonthlySavingsNeeded: Double = 0.0,
+    val schedule: List<YearlyGrowthPoint> = emptyList()
 )
 
 data class OneCroreResult(

@@ -40,28 +40,50 @@ import com.example.ui.screens.GeminiChatScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.SipCalculatorScreen
 import com.example.ui.theme.*
+import com.example.utils.EmiReminderManager
 import com.example.utils.FavoritesManager
 
 class MainActivity : FragmentActivity() {
+    private var initialCalculatorId: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        initialCalculatorId = intent?.getStringExtra("OPEN_CALCULATOR_ID")
         enableEdgeToEdge()
         setContent {
             NexzyMoneyTheme {
-                NexzyMoneyApp()
+                NexzyMoneyApp(initialCalculatorId = initialCalculatorId)
             }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val calcId = intent.getStringExtra("OPEN_CALCULATOR_ID")
+        if (calcId != null) {
+            initialCalculatorId = calcId
         }
     }
 }
 
 @Composable
-fun NexzyMoneyApp() {
+fun NexzyMoneyApp(initialCalculatorId: String? = null) {
     val context = LocalContext.current
     var selectedTab by remember { mutableStateOf(AppNavTab.HOME) }
     var dashboardState by remember { mutableStateOf(FinancialDashboardState()) }
-    var activeCalculator by remember { mutableStateOf<CalculatorType?>(null) }
+    var activeCalculator by remember {
+        mutableStateOf(
+            if (initialCalculatorId == "emi_reminder") CalculatorType.EMI_REMINDER else null
+        )
+    }
     var pendingAiPrompt by remember { mutableStateOf<String?>(null) }
     var favoriteIds by remember { mutableStateOf(FavoritesManager.getFavorites(context)) }
+
+    // Check approaching reminders and fire alerts on app start
+    LaunchedEffect(Unit) {
+        EmiReminderManager.checkAndTriggerApproachingNotifications(context)
+    }
 
     // Biometric Security Lock State
     var isAppUnlocked by remember {

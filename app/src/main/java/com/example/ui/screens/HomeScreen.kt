@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.example.model.CalculatorType
 import com.example.model.FinancialDashboardState
 import com.example.ui.components.AffiliatePartnerShowcaseSection
+import com.example.ui.components.ApproachingEmiBanner
 import com.example.ui.components.DashboardPreviewSection
 import com.example.ui.components.FavoriteCalculatorsSection
 import com.example.ui.components.FinancialInsightsSection
@@ -50,6 +51,13 @@ fun HomeScreen(
             HeroSection(
                 onExploreCalculatorsClick = onViewAllCalculators,
                 onPlanFutureClick = { onOpenCalculator(CalculatorType.HEALTH_SCORE) }
+            )
+        }
+
+        // Visual Notification Banner for Approaching EMI Payments
+        item {
+            ApproachingEmiBanner(
+                onOpenEmiReminder = { onOpenCalculator(CalculatorType.EMI_REMINDER) }
             )
         }
 

@@ -54,7 +54,21 @@ fun EmiReminderView(
 
     // State for reminder items
     var reminders by remember { mutableStateOf(EmiReminderManager.getAllReminders(context)) }
-    var selectedTab by remember { mutableIntStateOf(0) } // 0: Calendar, 1: Timeline, 2: Portfolio & Health
+    val approachingReminders = remember(reminders) {
+        reminders.filter { item ->
+            if (item.isPaidForCurrentMonth()) false
+            else {
+                val status = item.getPaymentStatus()
+                val daysUntil = item.getDaysUntilDue()
+                status == EmiPaymentStatus.DUE_TODAY ||
+                status == EmiPaymentStatus.DUE_TOMORROW ||
+                status == EmiPaymentStatus.OVERDUE ||
+                daysUntil <= 7 ||
+                daysUntil <= item.reminderAdvanceDays
+            }
+        }.sortedBy { it.getDaysUntilDue() }
+    }
+    var selectedTab by remember { mutableIntStateOf(if (approachingReminders.isNotEmpty()) 0 else 1) } // 0: Due Soon, 1: Calendar, 2: Timeline, 3: Portfolio
 
     // Calendar state
     val calendar = remember { Calendar.getInstance() }
@@ -128,7 +142,7 @@ fun EmiReminderView(
         // KPI Summary Cards
         EmiKpiSummaryRibbon(reminders = reminders, year = currentYear, month1Indexed = currentMonthIndex + 1)
 
-        // Navigation Tabs (Calendar, Upcoming Timeline, Portfolio Health)
+        // Navigation Tabs (Due Soon List, Calendar, Upcoming Timeline, Portfolio Alerts)
         TabRow(
             selectedTabIndex = selectedTab,
             containerColor = Color(0xFF1E293B),
@@ -141,19 +155,32 @@ fun EmiReminderView(
             Tab(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
-                text = { Text("📅 Calendar", fontWeight = FontWeight.SemiBold, fontSize = 13.sp) },
-                modifier = Modifier.testTag("tab_emi_calendar")
+                text = {
+                    Text(
+                        text = if (approachingReminders.isNotEmpty()) "⚡ Due Soon (${approachingReminders.size})" else "⚡ Due Soon",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = if (selectedTab == 0 && approachingReminders.isNotEmpty()) Color(0xFFFBBF24) else Color.Unspecified
+                    )
+                },
+                modifier = Modifier.testTag("tab_emi_approaching")
             )
             Tab(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },
-                text = { Text("📋 Timeline", fontWeight = FontWeight.SemiBold, fontSize = 13.sp) },
-                modifier = Modifier.testTag("tab_emi_timeline")
+                text = { Text("📅 Calendar", fontWeight = FontWeight.SemiBold, fontSize = 12.sp) },
+                modifier = Modifier.testTag("tab_emi_calendar")
             )
             Tab(
                 selected = selectedTab == 2,
                 onClick = { selectedTab = 2 },
-                text = { Text("📊 Portfolio & Alerts", fontWeight = FontWeight.SemiBold, fontSize = 13.sp) },
+                text = { Text("📋 All Loans", fontWeight = FontWeight.SemiBold, fontSize = 12.sp) },
+                modifier = Modifier.testTag("tab_emi_timeline")
+            )
+            Tab(
+                selected = selectedTab == 3,
+                onClick = { selectedTab = 3 },
+                text = { Text("📊 Alerts", fontWeight = FontWeight.SemiBold, fontSize = 12.sp) },
                 modifier = Modifier.testTag("tab_emi_portfolio")
             )
         }
@@ -161,6 +188,43 @@ fun EmiReminderView(
         // Tab Content
         when (selectedTab) {
             0 -> {
+                // Dedicated List View for Approaching Due Payments
+                EmiApproachingListTab(
+                    reminders = reminders,
+                    year = currentYear,
+                    month1Indexed = currentMonthIndex + 1,
+                    onTogglePaid = { item ->
+                        EmiReminderManager.togglePaidStatus(context, item.id, currentYear, currentMonthIndex + 1)
+                        refreshData()
+                    },
+                    onToggleNotification = { item, enabled ->
+                        EmiReminderManager.toggleNotification(context, item.id, enabled)
+                        refreshData()
+                        Toast.makeText(
+                            context,
+                            if (enabled) "Notifications turned ON for ${item.loanName}" else "Notifications paused for ${item.loanName}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    onEdit = { item ->
+                        editingItem = item
+                        showAddDialog = true
+                    },
+                    onDelete = { item ->
+                        itemToDelete = item
+                    },
+                    onTriggerTestAlert = { item ->
+                        EmiReminderNotificationHelper.triggerTestNotification(context, item.loanName, item.formatEmi())
+                        Toast.makeText(context, "🔔 Alert dispatched for ${item.loanName}!", Toast.LENGTH_SHORT).show()
+                    },
+                    onSwitchToCalendar = { selectedTab = 1 },
+                    onAddNewLoan = {
+                        editingItem = null
+                        showAddDialog = true
+                    }
+                )
+            }
+            1 -> {
                 // Calendar View
                 EmiCalendarTab(
                     year = currentYear,
@@ -205,7 +269,7 @@ fun EmiReminderView(
                     }
                 )
             }
-            1 -> {
+            2 -> {
                 // Upcoming Timeline View
                 EmiTimelineTab(
                     reminders = reminders,
@@ -233,7 +297,7 @@ fun EmiReminderView(
                     }
                 )
             }
-            2 -> {
+            3 -> {
                 // Portfolio & Health Tab
                 EmiPortfolioHealthTab(
                     reminders = reminders,
@@ -804,6 +868,439 @@ private fun EmiCalendarTab(
                             onDelete = { onDelete(item) }
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+// -------------------------------------------------------------
+// Approaching Due List View Tab
+// -------------------------------------------------------------
+@Composable
+private fun EmiApproachingListTab(
+    reminders: List<EmiReminderItem>,
+    year: Int,
+    month1Indexed: Int,
+    onTogglePaid: (EmiReminderItem) -> Unit,
+    onToggleNotification: (EmiReminderItem, Boolean) -> Unit,
+    onEdit: (EmiReminderItem) -> Unit,
+    onDelete: (EmiReminderItem) -> Unit,
+    onTriggerTestAlert: (EmiReminderItem) -> Unit,
+    onSwitchToCalendar: () -> Unit,
+    onAddNewLoan: () -> Unit
+) {
+    val approachingReminders = remember(reminders) {
+        reminders.filter { item ->
+            if (item.isPaidForCurrentMonth()) false
+            else {
+                val status = item.getPaymentStatus()
+                val daysUntil = item.getDaysUntilDue()
+                status == EmiPaymentStatus.DUE_TODAY ||
+                status == EmiPaymentStatus.DUE_TOMORROW ||
+                status == EmiPaymentStatus.OVERDUE ||
+                daysUntil <= 7 ||
+                daysUntil <= item.reminderAdvanceDays
+            }
+        }.sortedBy { it.getDaysUntilDue() }
+    }
+
+    val totalApproachingAmount = approachingReminders.sumOf { it.monthlyEmi }
+    val format = NumberFormat.getCurrencyInstance(Locale("en", "IN")).apply { maximumFractionDigits = 0 }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // Approaching Summary Visual Banner
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("card_approaching_summary"),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+            border = CardDefaults.outlinedCardBorder().copy(
+                brush = Brush.horizontalGradient(
+                    if (approachingReminders.any { it.getPaymentStatus() == EmiPaymentStatus.DUE_TODAY || it.getPaymentStatus() == EmiPaymentStatus.OVERDUE })
+                        listOf(Color(0xFFEF4444), Color(0xFFDC2626))
+                    else if (approachingReminders.any { it.getPaymentStatus() == EmiPaymentStatus.DUE_TOMORROW })
+                        listOf(Color(0xFFF59E0B), Color(0xFFD97706))
+                    else
+                        listOf(Color(0xFF38BDF8), Color(0xFF818CF8))
+                )
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x3338BDF8)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.NotificationsActive,
+                                contentDescription = "Approaching",
+                                tint = Color(0xFF38BDF8),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "Approaching Payment Deadlines",
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                fontSize = 15.sp
+                            )
+                            Text(
+                                text = "Due within 7 days or requiring urgent action",
+                                fontSize = 11.sp,
+                                color = Color(0xFF94A3B8)
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0x2238BDF8),
+                        border = CardDefaults.outlinedCardBorder().copy(brush = Brush.horizontalGradient(listOf(Color(0xFF38BDF8), Color(0xFF818CF8))))
+                    ) {
+                        Text(
+                            text = "${approachingReminders.size} Due",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF38BDF8),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                if (approachingReminders.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF1E293B))
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Total Cash Outflow Needed", fontSize = 11.sp, color = Color(0xFF94A3B8))
+                            Text(
+                                text = format.format(totalApproachingAmount),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF34D399)
+                            )
+                        }
+                        Text(
+                            text = "Maintain sufficient balance across accounts",
+                            fontSize = 10.sp,
+                            color = Color(0xFFFBBF24),
+                            modifier = Modifier.widthIn(max = 160.dp),
+                            textAlign = TextAlign.End
+                        )
+                    }
+                }
+            }
+        }
+
+        // Empty state vs List View
+        if (approachingReminders.isEmpty()) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("empty_approaching_card"),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                shape = RoundedCornerShape(14.dp),
+                border = CardDefaults.outlinedCardBorder().copy(brush = Brush.horizontalGradient(listOf(Color(0xFF10B981).copy(alpha = 0.5f), Color(0xFF059669).copy(alpha = 0.5f))))
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = "All Clear",
+                        tint = Color(0xFF34D399),
+                        modifier = Modifier.size(44.dp)
+                    )
+                    Text(
+                        text = "🎉 You're All Caught Up!",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        text = "No EMI payments are due within the next 7 days. All your active commitments are either settled for this month or scheduled for later in the month.",
+                        fontSize = 12.sp,
+                        color = Color(0xFF94A3B8),
+                        textAlign = TextAlign.Center,
+                        lineHeight = 17.sp
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = onSwitchToCalendar,
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("View Full Calendar", fontSize = 12.sp, color = Color(0xFF38BDF8))
+                        }
+                        Button(
+                            onClick = onAddNewLoan,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8)),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Add Loan", fontSize = 12.sp, color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        } else {
+            approachingReminders.forEach { item ->
+                ApproachingLoanCard(
+                    item = item,
+                    year = year,
+                    month1Indexed = month1Indexed,
+                    onTogglePaid = { onTogglePaid(item) },
+                    onToggleNotification = { enabled -> onToggleNotification(item, enabled) },
+                    onEdit = { onEdit(item) },
+                    onDelete = { onDelete(item) },
+                    onTriggerTestAlert = { onTriggerTestAlert(item) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ApproachingLoanCard(
+    item: EmiReminderItem,
+    year: Int,
+    month1Indexed: Int,
+    onTogglePaid: () -> Unit,
+    onToggleNotification: (Boolean) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onTriggerTestAlert: () -> Unit
+) {
+    val status = item.getPaymentStatus()
+    val daysUntil = item.getDaysUntilDue()
+    val isPaid = item.isPaidForMonth(year, month1Indexed)
+
+    val (cardBorder, badgeColor, badgeText) = when (status) {
+        EmiPaymentStatus.DUE_TODAY -> Triple(
+            listOf(Color(0xFFEF4444), Color(0xFFDC2626)),
+            Color(0xFFEF4444),
+            "🚨 Due Today"
+        )
+        EmiPaymentStatus.OVERDUE -> Triple(
+            listOf(Color(0xFFDC2626), Color(0xFF991B1B)),
+            Color(0xFFDC2626),
+            "⚠️ Overdue"
+        )
+        EmiPaymentStatus.DUE_TOMORROW -> Triple(
+            listOf(Color(0xFFF59E0B), Color(0xFFD97706)),
+            Color(0xFFF59E0B),
+            "⏰ Due Tomorrow"
+        )
+        else -> Triple(
+            listOf(Color(0xFF38BDF8), Color(0xFF818CF8)),
+            Color(0xFF38BDF8),
+            if (daysUntil == 1) "In 1 Day" else "In $daysUntil Days"
+        )
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("approaching_loan_${item.id}"),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+        shape = RoundedCornerShape(14.dp),
+        border = CardDefaults.outlinedCardBorder().copy(brush = Brush.horizontalGradient(cardBorder))
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Header: Category icon, Name & Bank, Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(item.category.primaryColor.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = item.category.icon,
+                            contentDescription = item.category.title,
+                            tint = item.category.primaryColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Column {
+                        Text(
+                            text = item.loanName,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            fontSize = 14.sp
+                        )
+                        Text(
+                            text = "${item.lenderBank} • Due ${item.dueDayOfMonth}th",
+                            fontSize = 11.sp,
+                            color = Color(0xFF94A3B8)
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = badgeColor.copy(alpha = 0.15f),
+                    border = CardDefaults.outlinedCardBorder().copy(brush = Brush.horizontalGradient(listOf(badgeColor, badgeColor.copy(alpha = 0.6f))))
+                ) {
+                    Text(
+                        text = badgeText,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = badgeColor,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            // Amount & Mode
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF0F172A))
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text("Monthly EMI", fontSize = 11.sp, color = Color(0xFF94A3B8))
+                    Text(
+                        text = item.formatEmi(),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color(0xFF34D399)
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = if (item.isAutoDebit) "NACH Auto-Debit" else "Manual Payment",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (item.isAutoDebit) Color(0xFF38BDF8) else Color(0xFFFBBF24)
+                    )
+                    if (item.accountNumberLast4.isNotBlank()) {
+                        Text(
+                            text = "A/c •••• ${item.accountNumberLast4}",
+                            fontSize = 10.sp,
+                            color = Color(0xFF64748B)
+                        )
+                    }
+                }
+            }
+
+            // Advisory text
+            Text(
+                text = if (item.isAutoDebit) {
+                    "Auto-debit will execute on ${item.dueDayOfMonth}th. Keep sufficient balance to prevent ECS bounce fee."
+                } else {
+                    "Complete manual payment via UPI / Net banking before due date."
+                },
+                fontSize = 11.sp,
+                color = Color(0xFF94A3B8)
+            )
+
+            // Actions row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = onTogglePaid,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isPaid) Color(0xFF059669) else Color(0xFF10B981)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("btn_mark_paid_${item.id}"),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isPaid) Icons.Default.CheckCircle else Icons.Default.Check,
+                        contentDescription = "Paid",
+                        modifier = Modifier.size(16.dp),
+                        tint = Color.White
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = if (isPaid) "Paid ✅" else "Mark Paid",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onTriggerTestAlert,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.testTag("btn_test_alert_${item.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.NotificationsActive,
+                        contentDescription = "Test Notification",
+                        tint = Color(0xFFFBBF24),
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Test Alert", fontSize = 11.sp, color = Color(0xFFE2E8F0))
+                }
+
+                IconButton(
+                    onClick = onEdit,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .testTag("btn_edit_${item.id}")
+                ) {
+                    Icon(Icons.Default.Edit, contentDescription = "Edit", tint = Color(0xFF94A3B8), modifier = Modifier.size(16.dp))
+                }
+
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .testTag("btn_delete_${item.id}")
+                ) {
+                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color(0xFFEF4444), modifier = Modifier.size(16.dp))
                 }
             }
         }

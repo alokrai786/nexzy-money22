@@ -3,6 +3,7 @@ package com.example.utils
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.model.EmiLoanCategory
+import com.example.model.EmiPaymentStatus
 import com.example.model.EmiReminderItem
 import org.json.JSONArray
 import org.json.JSONObject
@@ -228,5 +229,79 @@ object EmiReminderManager {
 
     fun getRemindersForDay(context: Context, dayOfMonth: Int): List<EmiReminderItem> {
         return getAllReminders(context).filter { it.dueDayOfMonth == dayOfMonth }
+    }
+
+    /**
+     * Retrieves loans that are approaching payment date:
+     * - Unpaid for the current month
+     * - Payment date is within [withinDays] (e.g. 5-7 days), or due today, tomorrow, or overdue
+     */
+    fun getApproachingReminders(context: Context, withinDays: Int = 7): List<EmiReminderItem> {
+        val reminders = getAllReminders(context)
+        return reminders.filter { item ->
+            if (item.isPaidForCurrentMonth()) {
+                false
+            } else {
+                val status = item.getPaymentStatus()
+                val daysUntil = item.getDaysUntilDue()
+                status == EmiPaymentStatus.DUE_TODAY ||
+                status == EmiPaymentStatus.DUE_TOMORROW ||
+                status == EmiPaymentStatus.OVERDUE ||
+                daysUntil <= withinDays ||
+                daysUntil <= item.reminderAdvanceDays
+            }
+        }.sortedBy { it.getDaysUntilDue() }
+    }
+
+    /**
+     * Checks if any loan payment is currently approaching due date
+     */
+    fun hasApproachingReminders(context: Context, withinDays: Int = 7): Boolean {
+        return getApproachingReminders(context, withinDays).isNotEmpty()
+    }
+
+    /**
+     * Mark an item as paid for the current month
+     */
+    @Synchronized
+    fun markAsPaidCurrentMonth(context: Context, id: String) {
+        val now = Calendar.getInstance()
+        val year = now.get(Calendar.YEAR)
+        val month1Indexed = now.get(Calendar.MONTH) + 1
+        togglePaidStatus(context, id, year, month1Indexed)
+    }
+
+    /**
+     * Checks active reminders on app start or resume, triggering system notification
+     * if an upcoming EMI is within the user's configured advance notice days.
+     */
+    fun checkAndTriggerApproachingNotifications(context: Context) {
+        if (!EmiReminderNotificationHelper.hasNotificationPermission(context)) return
+        val approaching = getApproachingReminders(context, withinDays = 3)
+        for (item in approaching) {
+            if (item.isNotificationEnabled && !item.isPaidForCurrentMonth()) {
+                val daysUntil = item.getDaysUntilDue()
+                if (daysUntil <= item.reminderAdvanceDays) {
+                    val statusText = when (item.getPaymentStatus()) {
+                        EmiPaymentStatus.DUE_TODAY -> "Payment is DUE TODAY!"
+                        EmiPaymentStatus.DUE_TOMORROW -> "Payment is DUE TOMORROW!"
+                        EmiPaymentStatus.OVERDUE -> "Action Required: Payment is OVERDUE!"
+                        else -> "Payment due in $daysUntil day(s) (${item.dueDayOfMonth}th)"
+                    }
+                    val autoDebitNote = if (item.isAutoDebit) {
+                        "Auto-debit scheduled for ${item.dueDayOfMonth}th. Keep sufficient balance to prevent ECS bounce."
+                    } else {
+                        "Make payment before due date to protect your credit score."
+                    }
+                    EmiReminderNotificationHelper.showEmiNotification(
+                        context = context,
+                        notificationId = item.id.hashCode(),
+                        title = "💳 EMI Due: ${item.loanName} (${item.formatEmi()})",
+                        body = "$statusText $autoDebitNote",
+                        subText = "Upcoming EMI Due"
+                    )
+                }
+            }
+        }
     }
 }

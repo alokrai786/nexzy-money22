@@ -191,6 +191,11 @@ fun DashboardPreviewSection(
         EmiReminderPreviewCard(
             onOpenEmiReminder = { onOpenCalculator(CalculatorType.EMI_REMINDER) }
         )
+
+        // Card 9: Retirement Planning Calculator
+        RetirementPlanningPreviewCard(
+            onOpenRetirement = { onOpenCalculator(CalculatorType.RETIREMENT) }
+        )
     }
 
     if (showCustomizerDialog) {
@@ -1521,13 +1526,13 @@ fun GlobalCurrencyPreviewCard(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "Global Currency to INR",
+                            text = "Currency Converter",
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )
                         Text(
-                            text = "Live FX • Trips & Overseas Investing",
+                            text = "Live FX • Travel Planning • Wealth Tracking",
                             color = TextMuted,
                             fontSize = 11.sp
                         )
@@ -2105,6 +2110,334 @@ fun EmiReminderPreviewCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Open EMI Calendar & Notification Scheduler →",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    color = Color.White
+                )
+            }
+        }
+    }
+}
+
+// -------------------------------------------------------------
+// CARD 9: RETIREMENT PLANNING PREVIEW CARD
+// -------------------------------------------------------------
+@Composable
+fun RetirementPlanningPreviewCard(
+    onOpenRetirement: () -> Unit
+) {
+    var age by remember { mutableStateOf(30) }
+    var retireAge by remember { mutableStateOf(60) }
+    var monthlySavings by remember { mutableStateOf(25000.0) }
+    var inflationRate by remember { mutableStateOf(6.0) }
+
+    val safeRetireAge = if (retireAge <= age) age + 1 else retireAge
+
+    val result = remember(age, safeRetireAge, monthlySavings, inflationRate) {
+        FinancialCalculators.calculateRetirement(
+            currentAge = age,
+            retirementAge = safeRetireAge,
+            monthlyExpense = 50000.0,
+            inflationRate = inflationRate,
+            postRetirementReturnRate = 7.5,
+            lifeExpectancy = 85,
+            monthlySavings = monthlySavings,
+            preRetirementReturnRate = 12.0
+        )
+    }
+
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("card_retirement_planning_preview"),
+        border = androidx.compose.foundation.BorderStroke(1.dp, LimeAccent.copy(alpha = 0.35f))
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(Color(0x3310B981)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Assessment,
+                            contentDescription = null,
+                            tint = EmeraldPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "Retirement Planning",
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                        Text(
+                            text = "Inflation-Adjusted Target Corpus & Savings Projection",
+                            color = TextMuted,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+
+                TextButton(
+                    onClick = onOpenRetirement,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text("Open Tool", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            // Target Corpus vs Projected Hero Row
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFF064E3B).copy(alpha = 0.8f), Color(0xFF0F172A).copy(alpha = 0.9f))
+                        )
+                    )
+                    .border(1.dp, EmeraldPrimary.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                    .padding(14.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Required Retirement Corpus", color = TextSecondary, fontSize = 11.sp)
+                            Text(
+                                text = CurrencyFormatter.formatInr(result.requiredCorpus),
+                                color = EmeraldPrimary,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (result.isOnTrack) Color(0x3310B981) else Color(0x33F59E0B))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = if (result.isOnTrack) "On Track" else "${result.readinessPercent.toInt()}% Funded",
+                                color = if (result.isOnTrack) EmeraldLight else Color(0xFFFBBF24),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(color = Color(0x22FFFFFF), thickness = 1.dp)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Projected Savings Corpus", color = TextSecondary, fontSize = 10.sp)
+                            Text(
+                                text = CurrencyFormatter.formatInr(result.projectedAccumulatedCorpus),
+                                color = TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = if (result.isOnTrack) "Surplus" else "Shortfall",
+                                color = TextSecondary,
+                                fontSize = 10.sp
+                            )
+                            Text(
+                                text = (if (result.isOnTrack) "+" else "-") + CurrencyFormatter.formatInr(kotlin.math.abs(result.corpusGapOrSurplus)),
+                                color = if (result.isOnTrack) LimeAccent else Color(0xFFF87171),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Quick Inputs: Sliders for Current Age, Retirement Age, Monthly Savings, Inflation
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Ages Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0x14FFFFFF))
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Column {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Current Age", color = TextSecondary, fontSize = 10.sp)
+                                Text("$age yrs", color = LimeAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Slider(
+                                value = age.toFloat(),
+                                onValueChange = { age = it.roundToInt() },
+                                valueRange = 20f..60f,
+                                steps = 39,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = EmeraldPrimary,
+                                    activeTrackColor = EmeraldPrimary,
+                                    inactiveTrackColor = Color(0x22FFFFFF)
+                                ),
+                                modifier = Modifier.height(24.dp)
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0x14FFFFFF))
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Column {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Retire Age", color = TextSecondary, fontSize = 10.sp)
+                                Text("$safeRetireAge yrs", color = EmeraldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Slider(
+                                value = safeRetireAge.toFloat(),
+                                onValueChange = { retireAge = it.roundToInt() },
+                                valueRange = (age + 1).toFloat()..75f,
+                                steps = (75 - (age + 1)),
+                                colors = SliderDefaults.colors(
+                                    thumbColor = EmeraldLight,
+                                    activeTrackColor = EmeraldLight,
+                                    inactiveTrackColor = Color(0x22FFFFFF)
+                                ),
+                                modifier = Modifier.height(24.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Monthly Savings Slider
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0x14FFFFFF))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Monthly Savings", color = TextSecondary, fontSize = 11.sp)
+                            Text(
+                                CurrencyFormatter.formatInr(monthlySavings) + "/mo",
+                                color = EmeraldPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Slider(
+                            value = monthlySavings.toFloat(),
+                            onValueChange = { monthlySavings = it.toDouble() },
+                            valueRange = 5000f..150000f,
+                            steps = 29,
+                            colors = SliderDefaults.colors(
+                                thumbColor = EmeraldPrimary,
+                                activeTrackColor = EmeraldPrimary,
+                                inactiveTrackColor = Color(0x22FFFFFF)
+                            ),
+                            modifier = Modifier.height(24.dp)
+                        )
+                    }
+                }
+
+                // Inflation Slider
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0x14FFFFFF))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Expected Inflation Rate", color = TextSecondary, fontSize = 11.sp)
+                            Text(
+                                "${String.format("%.1f", inflationRate)}% p.a.",
+                                color = Color(0xFFFDA4AF),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Slider(
+                            value = inflationRate.toFloat(),
+                            onValueChange = { inflationRate = (it * 10).roundToInt() / 10.0 },
+                            valueRange = 4.0f..10.0f,
+                            steps = 12,
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color(0xFFFDA4AF),
+                                activeTrackColor = Color(0xFFF43F5E),
+                                inactiveTrackColor = Color(0x22FFFFFF)
+                            ),
+                            modifier = Modifier.height(24.dp)
+                        )
+                    }
+                }
+            }
+
+            // CTA Button
+            OutlinedButton(
+                onClick = onOpenRetirement,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("btn_open_full_retirement_calculator"),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = LimeAccent),
+                border = ButtonDefaults.outlinedButtonBorder.copy(
+                    brush = Brush.horizontalGradient(listOf(EmeraldPrimary, LimeAccent))
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Timeline,
+                    contentDescription = null,
+                    tint = LimeAccent,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "View Full Retirement Roadmap & Asset Allocation →",
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp,
                     color = Color.White

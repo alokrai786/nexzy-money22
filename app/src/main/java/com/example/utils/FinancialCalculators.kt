@@ -1,6 +1,7 @@
 package com.example.utils
 
 import com.example.model.*
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -672,34 +673,85 @@ object FinancialCalculators {
         retirementAge: Int,
         monthlyExpense: Double,
         inflationRate: Double = 6.0,
-        postRetirementReturnRate: Double = 8.0,
-        lifeExpectancy: Int = 85
+        postRetirementReturnRate: Double = 7.5,
+        lifeExpectancy: Int = 85,
+        monthlySavings: Double = 25000.0,
+        preRetirementReturnRate: Double = 12.0
     ): RetirementResult {
-        val yearsToRetire = max(1, retirementAge - currentAge)
-        val yearsInRetire = max(1, lifeExpectancy - retirementAge)
+        val safeRetirementAge = if (retirementAge <= currentAge) currentAge + 1 else retirementAge
+        val yearsToRetire = max(1, safeRetirementAge - currentAge)
+        val safeLifeExpectancy = if (lifeExpectancy <= safeRetirementAge) safeRetirementAge + 5 else lifeExpectancy
+        val yearsInRetire = max(1, safeLifeExpectancy - safeRetirementAge)
 
         val futureMonthlyExpense = monthlyExpense * (1.0 + inflationRate / 100.0).pow(yearsToRetire.toDouble())
         val futureAnnualExpense = futureMonthlyExpense * 12.0
 
         val realRate = ((1.0 + postRetirementReturnRate / 100.0) / (1.0 + inflationRate / 100.0)) - 1.0
-        val corpus = if (realRate > 0.0001) {
+        val corpus = if (abs(realRate) > 0.0001) {
             futureAnnualExpense * ((1.0 - (1.0 + realRate).pow(-yearsInRetire.toDouble())) / realRate)
         } else {
-            futureAnnualExpense * yearsInRetire
+            futureAnnualExpense * yearsInRetire.toDouble()
         }
 
-        val preReturnMonthly = 0.12 / 12.0
+        val preReturnMonthly = (preRetirementReturnRate / 100.0) / 12.0
         val nMonths = yearsToRetire * 12
-        val suggestedSip = if (corpus > 0) {
+        val projectedAccumulatedCorpus = if (preReturnMonthly > 0.0) {
+            monthlySavings * (((1.0 + preReturnMonthly).pow(nMonths.toDouble()) - 1.0) / preReturnMonthly) * (1.0 + preReturnMonthly)
+        } else {
+            monthlySavings * nMonths.toDouble()
+        }
+        val totalInvested = monthlySavings * nMonths.toDouble()
+        val wealthGain = max(0.0, projectedAccumulatedCorpus - totalInvested)
+
+        val suggestedSip = if (corpus > 0.0 && preReturnMonthly > 0.0) {
             corpus / ( ((1.0 + preReturnMonthly).pow(nMonths.toDouble()) - 1.0) / preReturnMonthly * (1.0 + preReturnMonthly) )
         } else 0.0
+
+        val corpusGapOrSurplus = projectedAccumulatedCorpus - corpus
+        val isOnTrack = projectedAccumulatedCorpus >= corpus
+        val readinessPercent = if (corpus > 0.0) (projectedAccumulatedCorpus / corpus * 100.0).coerceIn(0.0, 500.0) else 100.0
+        val additionalSavings = max(0.0, suggestedSip - monthlySavings)
+
+        val schedule = mutableListOf<YearlyGrowthPoint>()
+        for (y in 1..yearsToRetire) {
+            val months = y * 12
+            val invested = monthlySavings * months.toDouble()
+            val valAtYear = if (preReturnMonthly > 0.0) {
+                monthlySavings * (((1.0 + preReturnMonthly).pow(months.toDouble()) - 1.0) / preReturnMonthly) * (1.0 + preReturnMonthly)
+            } else {
+                invested
+            }
+            val returns = max(0.0, valAtYear - invested)
+            schedule.add(
+                YearlyGrowthPoint(
+                    year = y,
+                    yearLabel = "Age ${currentAge + y}",
+                    investedAmount = invested,
+                    totalValue = valAtYear,
+                    returnsEarned = returns
+                )
+            )
+        }
 
         return RetirementResult(
             yearsToRetire = yearsToRetire,
             yearsInRetirement = yearsInRetire,
             futureMonthlyExpense = futureMonthlyExpense,
             requiredCorpus = corpus,
-            suggestedMonthlySavings = suggestedSip
+            suggestedMonthlySavings = suggestedSip,
+            currentAge = currentAge,
+            retirementAge = safeRetirementAge,
+            monthlySavings = monthlySavings,
+            inflationRate = inflationRate,
+            futureAnnualExpense = futureAnnualExpense,
+            projectedAccumulatedCorpus = projectedAccumulatedCorpus,
+            totalInvested = totalInvested,
+            wealthGain = wealthGain,
+            corpusGapOrSurplus = corpusGapOrSurplus,
+            isOnTrack = isOnTrack,
+            readinessPercent = readinessPercent,
+            additionalMonthlySavingsNeeded = additionalSavings,
+            schedule = schedule
         )
     }
 
