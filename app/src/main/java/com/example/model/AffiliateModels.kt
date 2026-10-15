@@ -125,11 +125,11 @@ object AffiliateRepository {
         return when (calculatorType) {
             CalculatorType.CURRENCY_CONVERTER ->
                 featuredOffers[4] // Zero Forex Card
-            CalculatorType.CROREPATI_SIP, CalculatorType.SIP, CalculatorType.STEP_UP_SIP, CalculatorType.ONE_CRORE_GOAL ->
+            CalculatorType.CROREPATI_SIP, CalculatorType.SIP, CalculatorType.STEP_UP_SIP, CalculatorType.ONE_CRORE_GOAL, CalculatorType.FIRE_ENGINE ->
                 featuredOffers[0] // Zerodha Direct MF
             CalculatorType.SWP, CalculatorType.FD, CalculatorType.RETIREMENT, CalculatorType.PPF ->
                 featuredOffers[1] // Stable Money High-Yield
-            CalculatorType.HOME_LOAN_EMI, CalculatorType.PERSONAL_LOAN, CalculatorType.CAR_LOAN, CalculatorType.LOAN_PREPAYMENT, CalculatorType.RENT_VS_BUY ->
+            CalculatorType.HOME_LOAN_EMI, CalculatorType.PERSONAL_LOAN, CalculatorType.CAR_LOAN, CalculatorType.LOAN_PREPAYMENT, CalculatorType.RENT_VS_BUY, CalculatorType.LOAN_SWITCH ->
                 featuredOffers[2] // Loans
             else ->
                 featuredOffers[0]

@@ -8,10 +8,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.local.dao.CachedExchangeRateDao
 import com.example.data.local.dao.CurrencyConversionDao
 import com.example.data.local.dao.GoalContributionDao
+import com.example.data.local.dao.SavedCalculationPlanDao
 import com.example.data.local.dao.SavingsGoalDao
 import com.example.data.local.entity.CachedExchangeRateEntity
 import com.example.data.local.entity.CurrencyConversionEntity
 import com.example.data.local.entity.GoalContributionEntity
+import com.example.data.local.entity.SavedCalculationPlanEntity
 import com.example.data.local.entity.SavingsGoalEntity
 import com.example.model.GlobalCurrency
 import com.example.model.GoalCategory
@@ -21,16 +23,17 @@ import kotlinx.coroutines.launch
 
 /**
  * NexzyMoney Core Room Database for offline-first financial calculations,
- * currency conversion logging, and user savings goal tracking.
+ * currency conversion logging, user savings goal tracking, and saved calculation plans.
  */
 @Database(
     entities = [
         CurrencyConversionEntity::class,
         SavingsGoalEntity::class,
         GoalContributionEntity::class,
-        CachedExchangeRateEntity::class
+        CachedExchangeRateEntity::class,
+        SavedCalculationPlanEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -39,6 +42,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun savingsGoalDao(): SavingsGoalDao
     abstract fun goalContributionDao(): GoalContributionDao
     abstract fun cachedExchangeRateDao(): CachedExchangeRateDao
+    abstract fun savedCalculationPlanDao(): SavedCalculationPlanDao
 
     companion object {
         private const val DATABASE_NAME = "nexzymoney_offline.db"

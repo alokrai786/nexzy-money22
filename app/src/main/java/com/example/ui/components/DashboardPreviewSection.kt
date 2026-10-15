@@ -196,6 +196,11 @@ fun DashboardPreviewSection(
         RetirementPlanningPreviewCard(
             onOpenRetirement = { onOpenCalculator(CalculatorType.RETIREMENT) }
         )
+
+        // Card 10: FIRE Number Engine (Retirement Corpus & Withdrawal Rate Solver)
+        FireNumberEngineCard(
+            onOpenFullCalculator = { onOpenCalculator(CalculatorType.FIRE_ENGINE) }
+        )
     }
 
     if (showCustomizerDialog) {

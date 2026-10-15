@@ -190,6 +190,9 @@ fun CalculatorDetailSheet(
                 CalculatorType.SAVINGS_GOAL_TRACKER -> SavingsGoalTrackerView()
                 CalculatorType.CURRENCY_CONVERTER -> CurrencyConverterView()
                 CalculatorType.EMI_REMINDER -> EmiReminderView()
+                CalculatorType.FIRE_ENGINE -> FireEngineCalculatorView()
+                CalculatorType.LOAN_SWITCH -> LoanSwitchCalculatorView()
+                CalculatorType.SAVED_PLANS -> SavedPlansView()
             }
         }
     }

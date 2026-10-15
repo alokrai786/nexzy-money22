@@ -227,6 +227,30 @@ enum class CalculatorType(
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.EventNote,
         badge = "🔔 Automated Alerts"
+    ),
+    FIRE_ENGINE(
+        id = "fire_engine",
+        title = "FIRE Number Engine",
+        shortDesc = "Calculate Lean, Standard & Fat FIRE corpus, safe withdrawal rate (SWR), and timeline to early retirement.",
+        category = CalculatorCategory.CAREER_GOALS,
+        icon = Icons.Default.Whatshot,
+        badge = "🔥 Early Retire"
+    ),
+    LOAN_SWITCH(
+        id = "loan_switch",
+        title = "Loan Switch & Balance Transfer",
+        shortDesc = "Evaluate balance transfer to a lower interest rate bank with processing fees and breakeven payback period.",
+        category = CalculatorCategory.LOANS_TAX,
+        icon = Icons.Default.SwapHoriz,
+        badge = "💡 Save Lakhs"
+    ),
+    SAVED_PLANS(
+        id = "saved_plans",
+        title = "Saved Plans & Comparisons",
+        shortDesc = "Locally persisted financial calculation scenarios from FIRE engine and Loan Switcher for offline comparison.",
+        category = CalculatorCategory.CAREER_GOALS,
+        icon = Icons.Default.BookmarkBorder,
+        badge = "📁 Offline Saved"
     )
 }
 
@@ -482,4 +506,45 @@ data class YearlyAmortizationPoint(
     val totalInterestPaidSoFar: Double,
     val remainingBalance: Double
 )
+
+data class FireResult(
+    val annualExpenses: Double,
+    val leanFireCorpus: Double,
+    val standardFireCorpus: Double,
+    val fatFireCorpus: Double,
+    val baristaFireCorpus: Double,
+    val currentNetWorth: Double,
+    val monthlySavings: Double,
+    val projectedFireAge: Int,
+    val yearsToFire: Double,
+    val readinessPercent: Int,
+    val requiredMonthlySavings: Double,
+    val safeWithdrawalRate: Double,
+    val monthlyIncomePostFire: Double,
+    val isFireAchieved: Boolean,
+    val yearlyGrowthSchedule: List<YearlyGrowthPoint> = emptyList()
+)
+
+data class LoanSwitchResult(
+    val outstandingBalance: Double,
+    val remainingTenureMonths: Int,
+    val currentRatePercent: Double,
+    val newRatePercent: Double,
+    val currentMonthlyEmi: Double,
+    val newMonthlyEmi: Double,
+    val monthlyEmiSavings: Double,
+    val currentTotalInterestRemaining: Double,
+    val newTotalInterestRemaining: Double,
+    val grossInterestSavings: Double,
+    val processingFeeCost: Double,
+    val otherSwitchingCharges: Double,
+    val totalSwitchingCost: Double,
+    val netLifetimeSavings: Double,
+    val breakevenMonths: Int,
+    val isSwitchRecommended: Boolean,
+    val recommendationSummary: String,
+    val alternativeTenureMonths: Int = 0,
+    val tenureMonthsSaved: Int = 0
+)
+
 

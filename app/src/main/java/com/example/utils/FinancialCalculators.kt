@@ -1445,6 +1445,50 @@ object FinancialCalculators {
             effectiveInrAnnualReturnPercent = rEffectiveAnnual * 100.0
         )
     }
+
+    fun calculateFireEngine(
+        currentAge: Int,
+        targetFireAge: Int,
+        monthlyExpense: Double,
+        currentInvestedCorpus: Double,
+        monthlySavings: Double,
+        safeWithdrawalRatePercent: Double = 3.5,
+        inflationRatePercent: Double = 6.0,
+        preRetirementReturnPercent: Double = 12.0
+    ): FireResult {
+        return com.example.data.FinanceCalculators.calculateFireEngine(
+            currentAge = currentAge,
+            targetFireAge = targetFireAge,
+            monthlyExpense = monthlyExpense,
+            currentInvestedCorpus = currentInvestedCorpus,
+            monthlySavings = monthlySavings,
+            safeWithdrawalRatePercent = safeWithdrawalRatePercent,
+            inflationRatePercent = inflationRatePercent,
+            preRetirementReturnPercent = preRetirementReturnPercent
+        )
+    }
+
+    fun calculateLoanSwitch(
+        outstandingPrincipal: Double,
+        remainingTenureMonths: Int,
+        currentRatePercent: Double,
+        newRatePercent: Double,
+        processingFeePercent: Double = 0.5,
+        legalAndStampCharges: Double = 5000.0,
+        foreclosureFeePercent: Double = 0.0,
+        includeGstOnProcessingFee: Boolean = true
+    ): LoanSwitchResult {
+        return com.example.data.FinanceCalculators.calculateLoanSwitch(
+            outstandingPrincipal = outstandingPrincipal,
+            remainingTenureMonths = remainingTenureMonths,
+            currentRatePercent = currentRatePercent,
+            newRatePercent = newRatePercent,
+            processingFeePercent = processingFeePercent,
+            legalAndStampCharges = legalAndStampCharges,
+            foreclosureFeePercent = foreclosureFeePercent,
+            includeGstOnProcessingFee = includeGstOnProcessingFee
+        )
+    }
 }
 
 
