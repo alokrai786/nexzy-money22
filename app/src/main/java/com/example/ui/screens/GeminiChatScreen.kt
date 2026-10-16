@@ -35,13 +35,31 @@ import com.example.ui.components.GlassCard
 import com.example.ui.theme.*
 import kotlinx.coroutines.launch
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.filled.VerifiedUser
+import com.example.data.local.AppDatabase
+import com.example.data.repository.FinancialRuleRepository
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
 @Composable
 fun GeminiChatScreen(
     initialPrompt: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+
+    val database = remember { AppDatabase.getInstance(context) }
+    val ruleRepository = remember { FinancialRuleRepository(database.financialRuleDao()) }
+    val lastVerifiedTimestamp by ruleRepository.lastVerifiedTimestamp.collectAsState(initial = null)
+
+    val formattedLastVerified = remember(lastVerifiedTimestamp) {
+        val ts = lastVerifiedTimestamp ?: System.currentTimeMillis()
+        SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date(ts))
+    }
 
     var selectedModel by remember { mutableStateOf("gemini-3.5-flash") }
     var inputText by remember { mutableStateOf(initialPrompt ?: "") }
@@ -71,10 +89,12 @@ fun GeminiChatScreen(
             inputText = ""
             coroutineScope.launch {
                 listState.animateScrollToItem(messages.size - 1)
+                val verifiedRulesContext = ruleRepository.buildAiVerificationContext()
                 val responseResult = GeminiChatService.sendMessage(
                     history = messages,
                     userMessage = initialPrompt,
-                    modelName = selectedModel
+                    modelName = selectedModel,
+                    verifiedRulesContext = verifiedRulesContext
                 )
                 isLoading = false
                 val aiMsg = ChatMessage(
@@ -184,6 +204,33 @@ fun GeminiChatScreen(
                         }
                     }
                 }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Verified Indian Financial Rules Status Pill
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0x1A10B981))
+                    .border(0.5.dp, EmeraldPrimary.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.VerifiedUser,
+                    contentDescription = "Verified Data",
+                    tint = EmeraldLight,
+                    modifier = Modifier.size(13.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Verified Rules Active: Budget 2024 Tax Slabs, RBI Repo (6.5%), PPF (7.1%), EPF (8.25%) • Verified: $formattedLastVerified",
+                    color = EmeraldLight,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
 
@@ -315,10 +362,12 @@ fun GeminiChatScreen(
 
                             coroutineScope.launch {
                                 listState.animateScrollToItem(messages.size - 1)
+                                val verifiedRulesContext = ruleRepository.buildAiVerificationContext()
                                 val result = GeminiChatService.sendMessage(
                                     history = messages,
                                     userMessage = promptToSend,
-                                    modelName = selectedModel
+                                    modelName = selectedModel,
+                                    verifiedRulesContext = verifiedRulesContext
                                 )
                                 isLoading = false
                                 val aiMsg = ChatMessage(

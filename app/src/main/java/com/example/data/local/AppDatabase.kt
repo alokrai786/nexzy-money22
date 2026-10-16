@@ -7,11 +7,13 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.local.dao.CachedExchangeRateDao
 import com.example.data.local.dao.CurrencyConversionDao
+import com.example.data.local.dao.FinancialRuleDao
 import com.example.data.local.dao.GoalContributionDao
 import com.example.data.local.dao.SavedCalculationPlanDao
 import com.example.data.local.dao.SavingsGoalDao
 import com.example.data.local.entity.CachedExchangeRateEntity
 import com.example.data.local.entity.CurrencyConversionEntity
+import com.example.data.local.entity.FinancialRuleEntity
 import com.example.data.local.entity.GoalContributionEntity
 import com.example.data.local.entity.SavedCalculationPlanEntity
 import com.example.data.local.entity.SavingsGoalEntity
@@ -23,7 +25,8 @@ import kotlinx.coroutines.launch
 
 /**
  * NexzyMoney Core Room Database for offline-first financial calculations,
- * currency conversion logging, user savings goal tracking, and saved calculation plans.
+ * currency conversion logging, user savings goal tracking, saved calculation plans,
+ * and versioned, verified Indian financial rules (tax slabs, interest rates, regulations).
  */
 @Database(
     entities = [
@@ -31,9 +34,10 @@ import kotlinx.coroutines.launch
         SavingsGoalEntity::class,
         GoalContributionEntity::class,
         CachedExchangeRateEntity::class,
-        SavedCalculationPlanEntity::class
+        SavedCalculationPlanEntity::class,
+        FinancialRuleEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -43,6 +47,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun goalContributionDao(): GoalContributionDao
     abstract fun cachedExchangeRateDao(): CachedExchangeRateDao
     abstract fun savedCalculationPlanDao(): SavedCalculationPlanDao
+    abstract fun financialRuleDao(): FinancialRuleDao
 
     companion object {
         private const val DATABASE_NAME = "nexzymoney_offline.db"
@@ -68,13 +73,34 @@ abstract class AppDatabase : RoomDatabase() {
         private class DatabasePrepopulateCallback : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 super.onCreate(db)
-                // Seed initial exchange rates and default starter goals asynchronously
+                // Seed initial exchange rates, default starter goals, and verified financial rules asynchronously
                 INSTANCE?.let { database ->
                     CoroutineScope(Dispatchers.IO).launch {
                         seedDefaultExchangeRates(database.cachedExchangeRateDao())
                         seedDefaultGoals(database.savingsGoalDao())
+                        seedDefaultRules(database.financialRuleDao())
                     }
                 }
+            }
+
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                super.onOpen(db)
+                // Ensure verified rules are seeded if the table is empty
+                INSTANCE?.let { database ->
+                    CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            if (database.financialRuleDao().getRuleCount() == 0) {
+                                seedDefaultRules(database.financialRuleDao())
+                            }
+                        } catch (e: Exception) {
+                            // Ignored during early migration
+                        }
+                    }
+                }
+            }
+
+            private suspend fun seedDefaultRules(ruleDao: FinancialRuleDao) {
+                ruleDao.insertRules(FinancialRuleSeedData.getInitialVerifiedRules())
             }
 
             private suspend fun seedDefaultExchangeRates(rateDao: CachedExchangeRateDao) {
