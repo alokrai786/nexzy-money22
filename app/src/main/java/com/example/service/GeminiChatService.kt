@@ -62,9 +62,10 @@ object GeminiChatService {
         try {
             val effectiveSystemInstruction = if (!verifiedRulesContext.isNullOrBlank()) {
                 "$SYSTEM_INSTRUCTION\n\nOFFICIALLY VERIFIED INDIAN FINANCIAL DATA:\n$verifiedRulesContext\n" +
-                "Always adhere strictly to these verified rules, tax rates, standard deductions, and interest figures."
+                "Always adhere strictly to these verified rules, tax rates, standard deductions, and interest figures. " +
+                "CRITICAL UNCERTAINTY MANDATE: If a rule is marked [STALE], [UNVERIFIED], or if the user asks for a financial value that cannot be verified from the active database records above, you MUST explicitly disclose the uncertainty to the user rather than guessing, estimating, or inventing a figure."
             } else {
-                SYSTEM_INSTRUCTION
+                "$SYSTEM_INSTRUCTION\n\nCRITICAL UNCERTAINTY MANDATE: If any tax rate, slab, or financial figure cannot be verified from official government sources, you MUST explicitly disclose the uncertainty to the user rather than inventing a value."
             }
 
             val url = "$BASE_URL$modelName:generateContent?key=$apiKey"

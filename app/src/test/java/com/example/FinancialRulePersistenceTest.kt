@@ -58,16 +58,22 @@ class FinancialRulePersistenceTest {
         assertEquals("ENACTED", taxRule?.verificationStatus)
         assertTrue(taxRule!!.contentPayload.contains("standardDeduction"))
         assertTrue(taxRule.contentPayload.contains("75000"))
+        assertEquals("FY 2024-25", taxRule.financialYear)
+        assertEquals("AY 2025-26", taxRule.assessmentYear)
+        assertEquals("2024-08-16", taxRule.publishedDate)
+        assertEquals(FinancialRuleSeedData.EPOCH_BUDGET_2024_VERIFIED, taxRule.lastVerifiedEpochMs)
 
         val repoRule = ruleRepository.getActiveRule("INTEREST_RBI_POLICY_REPO")
         assertNotNull("RBI repo rule should exist", repoRule)
         assertEquals("INTEREST_RATE", repoRule?.category)
         assertTrue(repoRule!!.contentPayload.contains("6.5"))
+        assertEquals(FinancialRuleSeedData.EPOCH_RBI_MPC_OCT_2024, repoRule.lastVerifiedEpochMs)
 
         val epfoRule = ruleRepository.getActiveRule("REGULATION_EPFO_RULES")
         assertNotNull("EPFO rule should exist", epfoRule)
         assertEquals("REGULATION", epfoRule?.category)
         assertTrue(epfoRule!!.contentPayload.contains("8.25"))
+        assertEquals(FinancialRuleSeedData.EPOCH_EPFO_RATIFIED, epfoRule.lastVerifiedEpochMs)
     }
 
     @Test
@@ -82,6 +88,8 @@ class FinancialRulePersistenceTest {
             sourceUrl = "https://dea.gov.in",
             sourceAuthority = "Department of Economic Affairs",
             contentPayload = "{\"ratePercent\": 7.1}",
+            lastVerifiedEpochMs = 1727700000000L,
+            publishedDate = "2024-03-31",
             isActive = true
         )
         database.financialRuleDao().insertRule(initialRule)
@@ -97,6 +105,7 @@ class FinancialRulePersistenceTest {
             id = "test_rule_v2",
             effectiveDate = "2025-01-01",
             contentPayload = "{\"ratePercent\": 7.2}",
+            lastVerifiedEpochMs = 1735689600000L,
             changeNotes = "Q4 review slight increase"
         )
         ruleRepository.updateRulePreservingHistory(updatedRule)
@@ -107,6 +116,7 @@ class FinancialRulePersistenceTest {
         assertEquals(2, v2Active?.version)
         assertTrue(v2Active!!.isActive)
         assertTrue(v2Active.contentPayload.contains("7.2"))
+        assertEquals(1735689600000L, v2Active.lastVerifiedEpochMs)
 
         // History check: both v1 and v2 should exist in database!
         val history = ruleRepository.getRuleHistory("TEST_PPF_RATE").first()
@@ -123,15 +133,88 @@ class FinancialRulePersistenceTest {
     }
 
     @Test
-    fun `test AI verification context generation contains essential rules`() = runBlocking {
+    fun `test AI verification context generation dynamically formats active database records`() = runBlocking {
         database.financialRuleDao().insertRules(FinancialRuleSeedData.getInitialVerifiedRules())
 
         val contextStr = ruleRepository.buildAiVerificationContext()
         assertTrue(contextStr.contains("VERIFIED INDIAN FINANCIAL KNOWLEDGE BASE"))
-        assertTrue(contextStr.contains("Standard Deduction ₹75,000"))
-        assertTrue(contextStr.contains("RBI Policy Repo Rate: 6.50%"))
-        assertTrue(contextStr.contains("PPF 7.10%"))
-        assertTrue(contextStr.contains("EPFO Statutory Rate: 8.25%"))
+        assertTrue(contextStr.contains("Finance (No. 2) Act 2024"))
+        assertTrue(contextStr.contains("FY 2024-25"))
+        assertTrue(contextStr.contains("AY 2025-26"))
+        assertTrue(contextStr.contains("Reserve Bank of India Monetary Policy Committee"))
+        assertTrue(contextStr.contains("MANDATORY CITATION RULES FOR AI ASSISTANT"))
+    }
+
+    @Test
+    fun `test stale rules are not represented as current in AI context`() = runBlocking {
+        val expiredRule = FinancialRuleEntity(
+            id = "test_expired_rate",
+            ruleKey = "TEST_EXPIRED_SMALL_SAVINGS",
+            category = "INTEREST_RATE",
+            title = "Expired Quarterly Small Savings Rate",
+            version = 1,
+            effectiveDate = "2023-01-01",
+            effectiveUntil = "2023-03-31",
+            sourceUrl = "https://dea.gov.in",
+            sourceAuthority = "DEA Ministry of Finance",
+            contentPayload = "{\"ratePercent\": 7.0}",
+            lastVerifiedEpochMs = 1672531200000L,
+            publishedDate = "2022-12-31",
+            isStale = true,
+            verificationStatus = "STALE",
+            isActive = true
+        )
+        database.financialRuleDao().insertRule(expiredRule)
+
+        val context = ruleRepository.buildAiVerificationContext()
+        assertTrue("AI context must flag stale rules explicitly", context.contains("⚠️ [STALE / UNVERIFIED RECORD]"))
+        assertTrue("AI context must disclose uncertainty for stale rule", context.contains("Do NOT state this as definitely current"))
+    }
+
+    @Test
+    fun `test filtering rules by financial year for historical reproducibility`() = runBlocking {
+        val ruleFy23 = FinancialRuleEntity(
+            id = "rule_tax_fy23_24",
+            ruleKey = "TAX_INCOME_NEW_REGIME",
+            category = "TAX_SLAB",
+            title = "Income Tax Slabs — New Tax Regime",
+            version = 1,
+            effectiveDate = "2023-04-01",
+            effectiveUntil = "2024-03-31",
+            financialYear = "FY 2023-24",
+            assessmentYear = "AY 2024-25",
+            sourceUrl = "https://incometaxindia.gov.in",
+            sourceAuthority = "CBDT / Finance Act 2023",
+            contentPayload = "{\"standardDeduction\": 50000}",
+            lastVerifiedEpochMs = 1680307200000L,
+            isActive = true
+        )
+        val ruleFy24 = FinancialRuleEntity(
+            id = "rule_tax_fy24_25",
+            ruleKey = "TAX_INCOME_NEW_REGIME_V2",
+            category = "TAX_SLAB",
+            title = "Income Tax Slabs — New Tax Regime",
+            version = 2,
+            effectiveDate = "2024-04-01",
+            effectiveUntil = "2025-03-31",
+            financialYear = "FY 2024-25",
+            assessmentYear = "AY 2025-26",
+            sourceUrl = "https://incometaxindia.gov.in",
+            sourceAuthority = "CBDT / Finance Act 2024",
+            contentPayload = "{\"standardDeduction\": 75000}",
+            lastVerifiedEpochMs = 1729000000000L,
+            isActive = true
+        )
+        database.financialRuleDao().insertRule(ruleFy23)
+        database.financialRuleDao().insertRule(ruleFy24)
+
+        val rules23 = ruleRepository.getRulesByFinancialYear("FY 2023-24")
+        assertEquals(1, rules23.size)
+        assertTrue(rules23[0].contentPayload.contains("50000"))
+
+        val rules24 = ruleRepository.getRulesByFinancialYear("FY 2024-25")
+        assertEquals(1, rules24.size)
+        assertTrue(rules24[0].contentPayload.contains("75000"))
     }
 
     @Test

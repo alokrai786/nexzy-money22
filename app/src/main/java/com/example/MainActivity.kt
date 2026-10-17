@@ -52,6 +52,10 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         initialCalculatorId = intent?.getStringExtra("OPEN_CALCULATOR_ID")
         enableEdgeToEdge()
+
+        // Schedule daily background sync for verified financial rules and rates
+        com.example.worker.FinancialDataSyncScheduler.scheduleDailySync(this)
+
         setContent {
             NexzyMoneyTheme {
                 NexzyMoneyApp(initialCalculatorId = initialCalculatorId)

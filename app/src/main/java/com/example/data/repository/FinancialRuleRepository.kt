@@ -3,6 +3,7 @@ package com.example.data.repository
 import com.example.data.local.dao.FinancialRuleDao
 import com.example.data.local.entity.FinancialRuleEntity
 import kotlinx.coroutines.flow.Flow
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -20,12 +21,20 @@ class FinancialRuleRepository(
         return dao.getActiveRuleSync(ruleKey)
     }
 
+    suspend fun getAllActiveRulesSync(): List<FinancialRuleEntity> {
+        return dao.getAllActiveRulesSync()
+    }
+
     suspend fun getRuleHistory(ruleKey: String): Flow<List<FinancialRuleEntity>> {
         return dao.getAllVersionsForRule(ruleKey)
     }
 
     suspend fun getHistoricalVersion(ruleKey: String, version: Int): FinancialRuleEntity? {
         return dao.getRuleByVersion(ruleKey, version)
+    }
+
+    suspend fun getRulesByFinancialYear(financialYear: String): List<FinancialRuleEntity> {
+        return dao.getRulesByFinancialYear(financialYear)
     }
 
     suspend fun updateRulePreservingHistory(rule: FinancialRuleEntity) {
@@ -36,33 +45,95 @@ class FinancialRuleRepository(
         dao.batchUpdateRulesPreservingHistory(rules)
     }
 
-    suspend fun getLastVerifiedEpochMs(): Long {
-        return dao.getLastVerifiedTimestampSync() ?: System.currentTimeMillis()
+    suspend fun markRuleAsStale(ruleKey: String) {
+        dao.markRuleAsStale(ruleKey)
+    }
+
+    suspend fun markExpiredRulesAsStale(currentDateStr: String) {
+        dao.markExpiredRulesAsStale(currentDateStr)
+    }
+
+    suspend fun getLastVerifiedEpochMs(): Long? {
+        return dao.getLastVerifiedTimestampSync()
     }
 
     /**
-     * Generates a lightweight, concise, verified context string to inject into the AI financial assistant.
-     * Keeps tokens minimal while ensuring 100% adherence to verified Indian tax and regulatory rules.
+     * Dynamically builds an AI verification context derived strictly from active database records.
+     * Includes source authority, source URL, effective financial/assessment year, and applicable dates.
+     *
+     * If any active record is marked stale or unverified, it explicitly discloses this uncertainty
+     * so that the AI assistant never invents or presents outdated data as current.
      */
     suspend fun buildAiVerificationContext(): String {
-        val lastVerified = getLastVerifiedEpochMs()
-        val dateStr = SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date(lastVerified))
+        val activeRules = dao.getAllActiveRulesSync()
+        if (activeRules.isEmpty()) {
+            return "[UNVERIFIED KNOWLEDGE BASE]: No active verified financial rules exist in the local database. " +
+                    "All financial figures, tax slabs, and interest rates must be explicitly disclosed as unverified estimates."
+        }
 
-        val newRegime = dao.getActiveRuleSync("TAX_INCOME_NEW_REGIME")
-        val repoRate = dao.getActiveRuleSync("INTEREST_RBI_POLICY_REPO")
-        val smallSavings = dao.getActiveRuleSync("INTEREST_GOVT_SMALL_SAVINGS")
-        val epfo = dao.getActiveRuleSync("REGULATION_EPFO_RULES")
-        val capitalGains = dao.getActiveRuleSync("TAX_CAPITAL_GAINS_RATES")
+        val lastVerified = dao.getLastVerifiedTimestampSync()
+        val verifiedDateStr = if (lastVerified != null && lastVerified > 0) {
+            SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date(lastVerified))
+        } else {
+            "Verification pending"
+        }
 
         val sb = StringBuilder()
-        sb.append("VERIFIED INDIAN FINANCIAL KNOWLEDGE BASE (Last Verified: $dateStr):\n")
-        sb.append("- Income Tax New Regime FY 2024-25: Standard Deduction ₹75,000, 87A rebate zero tax up to ₹7.75 Lakhs, 3-7L: 5%, 7-10L: 10%, 10-12L: 15%, 12-15L: 20%, >15L: 30% + 4% cess.\n")
-        sb.append("- Capital Gains (Budget 2024): Equity STCG 20%, Equity LTCG 12.5% (annual exemption ₹1.25 Lakhs).\n")
-        sb.append("- RBI Policy Repo Rate: 6.50% (SDF 6.25%, MSF 6.75%), Stance: Neutral.\n")
-        sb.append("- Small Savings: PPF 7.10% p.a., Sukanya Samriddhi 8.20%, Senior Citizen Savings Scheme 8.20%, NSC 7.70%.\n")
-        sb.append("- EPFO Statutory Rate: 8.25% p.a., statutory wage ceiling ₹15,000/mo, employee 12%, employer 3.67% EPF + 8.33% EPS.\n")
-        sb.append("- Home Loans: Floating loans 8.40%-9.15% (EBLR linked to Repo), Prepayment penalty strictly 0% per RBI rules.\n")
-        sb.append("- Crypto / VDA: Flat 30% tax on gains (Sec 115BBH), 1% TDS (Sec 194S), no loss offset.\n")
-        return sb.toString()
+        sb.append("VERIFIED INDIAN FINANCIAL KNOWLEDGE BASE (Source Check: $verifiedDateStr):\n")
+        sb.append("MANDATORY CITATION RULES FOR AI ASSISTANT:\n")
+        sb.append("1. Always cite the exact source authority, applicable Financial Year (FY), and Assessment Year (AY).\n")
+        sb.append("2. If a rule is tagged [STALE] or [UNVERIFIED], or if a rate requested by the user is missing below, you MUST explicitly disclose the uncertainty rather than guessing, assuming, or inventing a figure.\n\n")
+
+        for (rule in activeRules) {
+            val isVerified = rule.isEligibleAndActive()
+            val ruleVerifiedDate = if (rule.lastVerifiedEpochMs > 0) {
+                SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date(rule.lastVerifiedEpochMs))
+            } else {
+                "Undated"
+            }
+
+            if (!isVerified) {
+                sb.append("⚠️ [STALE / UNVERIFIED RECORD]: ${rule.title} (v${rule.version})\n")
+                sb.append("   - Status: ${rule.verificationStatus} (Marked Stale/Pending Official Notification)\n")
+                sb.append("   - Last Verified: $ruleVerifiedDate from ${rule.sourceAuthority}\n")
+                sb.append("   - Effective Period: ${rule.effectiveDate} to ${rule.effectiveUntil ?: "Open-ended"}\n")
+                sb.append("   - AI Action: Do NOT state this as definitely current. Disclose that rates are subject to upcoming official notifications.\n\n")
+            } else {
+                sb.append("• ${rule.title} (v${rule.version}) [Status: ${rule.verificationStatus}]\n")
+                sb.append("   - Authority: ${rule.sourceAuthority} | Source: ${rule.sourceUrl}\n")
+                sb.append("   - Applicable Period: ${rule.financialYear ?: "N/A"} (${rule.assessmentYear ?: "N/A"}) | Effective: ${rule.effectiveDate}${rule.effectiveUntil?.let { " to $it" } ?: ""}\n")
+                sb.append("   - Source Published: ${rule.publishedDate ?: "N/A"} | Last Source Check: $ruleVerifiedDate\n")
+                sb.append("   - Summary: ${rule.changeNotes ?: "Enacted provisions active."}\n")
+                sb.append("   - Parameters: ${formatPayloadSummary(rule.contentPayload)}\n\n")
+            }
+        }
+
+        return sb.toString().trim()
+    }
+
+    /**
+     * Extracts concise key-value parameter summaries from JSON content payloads without bloating prompt tokens.
+     */
+    private fun formatPayloadSummary(payloadJson: String): String {
+        return try {
+            val json = JSONObject(payloadJson)
+            val keys = json.keys()
+            val pairs = mutableListOf<String>()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                if (key != "slabs") {
+                    val value = json.opt(key)
+                    pairs.add("$key: $value")
+                } else {
+                    val slabs = json.optJSONArray("slabs")
+                    if (slabs != null) {
+                        pairs.add("slabs: ${slabs.length()} brackets")
+                    }
+                }
+            }
+            pairs.joinToString(", ")
+        } catch (e: Exception) {
+            payloadJson.replace("\n", " ").take(160)
+        }
     }
 }

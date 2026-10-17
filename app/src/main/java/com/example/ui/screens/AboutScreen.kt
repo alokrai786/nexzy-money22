@@ -27,14 +27,40 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.filled.BatterySaver
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+import com.example.data.local.AppDatabase
+import com.example.data.repository.FinancialRuleRepository
+import com.example.worker.FinancialDataSyncScheduler
 import com.example.ui.components.GlassCard
+import com.example.ui.components.VerifiedRulesDialog
 import com.example.ui.theme.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
 fun AboutScreen(
     onOpenSecuritySettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val database = remember { AppDatabase.getInstance(context) }
+    val ruleRepo = remember { FinancialRuleRepository(database.financialRuleDao()) }
+    val lastVerifiedTs by ruleRepo.lastVerifiedTimestamp.collectAsState(initial = null)
+    var isSyncing by remember { mutableStateOf(false) }
+    var showRulesDialog by remember { mutableStateOf(false) }
+
+    val formattedVerifiedDate = remember(lastVerifiedTs) {
+        val ts = lastVerifiedTs ?: System.currentTimeMillis()
+        SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.ENGLISH).format(Date(ts))
+    }
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -216,6 +242,158 @@ fun AboutScreen(
             }
         }
 
+        // Automatic Financial Data Refresh Card (WorkManager)
+        item {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0x2210B981)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.VerifiedUser,
+                                    contentDescription = null,
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "Daily Data Refresh & WorkManager",
+                                color = SageGreen,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "NexzyMoney automatically checks for official tax slab revisions, RBI repo rate notifications, PPF rates, and EPFO updates once every 24 hours.",
+                        color = TextPrimary,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(DarkSurfaceElevated)
+                            .padding(10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Last Verified", color = TextMuted, fontSize = 10.sp)
+                            Text(formattedVerifiedDate, color = EmeraldLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0x2210B981))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text("Active • 24h Interval", color = SageGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.BatterySaver,
+                            contentDescription = null,
+                            tint = EmeraldPrimary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Battery & Data Optimized: Checks lightweight manifest (~240 bytes); runs on healthy battery & connected network. Periodic schedule is inexact per Android battery policies.",
+                            color = TextSecondary,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                isSyncing = true
+                                coroutineScope.launch {
+                                    when (val result = FinancialDataSyncScheduler.performDirectSync(context)) {
+                                        is com.example.worker.SyncResult.Success -> {
+                                            Toast.makeText(context, "Sync complete: ${result.syncedCount} verified rules updated (${result.bytesDownloaded} bytes transferred)", Toast.LENGTH_SHORT).show()
+                                        }
+                                        is com.example.worker.SyncResult.AlreadyUpToDate -> {
+                                            Toast.makeText(context, "Verified rules up to date with official gazette (~${result.bytesDownloaded} bytes checked)", Toast.LENGTH_SHORT).show()
+                                        }
+                                        is com.example.worker.SyncResult.Failure -> {
+                                            Toast.makeText(context, "Sync failed: ${result.reason}", Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                    isSyncing = false
+                                }
+                            },
+                            enabled = !isSyncing,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = EmeraldLight),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("check_financial_updates_button")
+                        ) {
+                            if (isSyncing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = EmeraldLight
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Sync,
+                                    contentDescription = "Sync",
+                                    tint = EmeraldLight,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Check Updates", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        Button(
+                            onClick = { showRulesDialog = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = Color(0xFF022C22)),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("view_rules_registry_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.VerifiedUser,
+                                contentDescription = "Rules Registry",
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("View Registry", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -234,6 +412,12 @@ fun AboutScreen(
                 }
             }
         }
+    }
+
+    if (showRulesDialog) {
+        VerifiedRulesDialog(
+            onDismissRequest = { showRulesDialog = false }
+        )
     }
 }
 

@@ -19,6 +19,9 @@ interface FinancialRuleDao {
     @Query("SELECT * FROM financial_rules WHERE isActive = 1 ORDER BY category, title ASC")
     fun getAllActiveRules(): Flow<List<FinancialRuleEntity>>
 
+    @Query("SELECT * FROM financial_rules WHERE isActive = 1 ORDER BY category, title ASC")
+    suspend fun getAllActiveRulesSync(): List<FinancialRuleEntity>
+
     @Query("SELECT * FROM financial_rules WHERE category = :category AND isActive = 1 ORDER BY title ASC")
     fun getActiveRulesByCategory(category: String): Flow<List<FinancialRuleEntity>>
 
@@ -31,13 +34,19 @@ interface FinancialRuleDao {
     @Query("SELECT * FROM financial_rules WHERE ruleKey = :ruleKey ORDER BY version DESC")
     fun getAllVersionsForRule(ruleKey: String): Flow<List<FinancialRuleEntity>>
 
+    @Query("SELECT * FROM financial_rules WHERE ruleKey = :ruleKey ORDER BY version DESC")
+    suspend fun getAllVersionsForRuleSync(ruleKey: String): List<FinancialRuleEntity>
+
     @Query("SELECT * FROM financial_rules WHERE ruleKey = :ruleKey AND version = :version LIMIT 1")
     suspend fun getRuleByVersion(ruleKey: String, version: Int): FinancialRuleEntity?
 
-    @Query("SELECT MAX(lastVerifiedEpochMs) FROM financial_rules WHERE isActive = 1")
+    @Query("SELECT * FROM financial_rules WHERE financialYear = :financialYear AND isActive = 1")
+    suspend fun getRulesByFinancialYear(financialYear: String): List<FinancialRuleEntity>
+
+    @Query("SELECT MAX(lastVerifiedEpochMs) FROM financial_rules WHERE isActive = 1 AND isStale = 0")
     fun getLastVerifiedTimestamp(): Flow<Long?>
 
-    @Query("SELECT MAX(lastVerifiedEpochMs) FROM financial_rules WHERE isActive = 1")
+    @Query("SELECT MAX(lastVerifiedEpochMs) FROM financial_rules WHERE isActive = 1 AND isStale = 0")
     suspend fun getLastVerifiedTimestampSync(): Long?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -52,10 +61,18 @@ interface FinancialRuleDao {
     @Query("UPDATE financial_rules SET isActive = 0 WHERE ruleKey = :ruleKey AND isActive = 1")
     suspend fun archiveActiveRuleKey(ruleKey: String)
 
+    @Query("UPDATE financial_rules SET isStale = 1, verificationStatus = 'STALE' WHERE ruleKey = :ruleKey AND isActive = 1")
+    suspend fun markRuleAsStale(ruleKey: String)
+
+    @Query("UPDATE financial_rules SET isStale = 1, verificationStatus = 'STALE' WHERE effectiveUntil IS NOT NULL AND effectiveUntil < :currentDateStr AND isActive = 1")
+    suspend fun markExpiredRulesAsStale(currentDateStr: String)
+
     /**
      * Atomically updates a financial rule while preserving historical versions.
      * Looks up the currently active rule for the given ruleKey, archives it (isActive = 0),
      * computes the next version number, and inserts the new rule as active.
+     *
+     * IMPORTANT: Preserves authentic incoming lastVerifiedEpochMs instead of overwriting with device clock.
      */
     @Transaction
     suspend fun updateRulePreservingHistory(newRule: FinancialRuleEntity) {
@@ -68,8 +85,8 @@ interface FinancialRuleDao {
         }
         val ruleToInsert = newRule.copy(
             version = nextVersion,
-            isActive = true,
-            lastVerifiedEpochMs = System.currentTimeMillis()
+            isActive = true
+            // Preserves newRule.lastVerifiedEpochMs from the verified manifest!
         )
         insertRule(ruleToInsert)
     }

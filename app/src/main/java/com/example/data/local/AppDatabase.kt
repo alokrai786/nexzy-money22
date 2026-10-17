@@ -23,6 +23,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+import androidx.room.migration.Migration
+
 /**
  * NexzyMoney Core Room Database for offline-first financial calculations,
  * currency conversion logging, user savings goal tracking, saved calculation plans,
@@ -37,7 +39,7 @@ import kotlinx.coroutines.launch
         SavedCalculationPlanEntity::class,
         FinancialRuleEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -52,6 +54,13 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         private const val DATABASE_NAME = "nexzymoney_offline.db"
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE financial_rules ADD COLUMN lastSourceVerificationEpochMs INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE financial_rules ADD COLUMN isStale INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -62,6 +71,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
+                    .addMigrations(MIGRATION_3_4)
                     .fallbackToDestructiveMigration()
                     .addCallback(DatabasePrepopulateCallback())
                     .build()

@@ -318,7 +318,7 @@ object PdfReportGenerator {
                 }
             }
 
-            // 8. Footer Watermark
+            // 8. Footer Watermark (Mandatory exact phrase)
             val footerY = pageHeight - 35f
             strokePaint.color = borderLine
             strokePaint.strokeWidth = 1f
@@ -329,7 +329,7 @@ object PdfReportGenerator {
                 textSize = 8.5f
                 isFakeBoldText = false
             }
-            canvas.drawText("Generated exclusively via NexzyMoney Wealth App • Dark Theme Edition", marginX, footerY + 16f, textPaint)
+            canvas.drawText("Calculated using NexzyMoney. Download now to plan your finances.", marginX, footerY + 16f, textPaint)
 
             val disclaimer = "Educational & simulation tool only. Not SEBI registered investment advice."
             val disWidth = textPaint.measureText(disclaimer)
@@ -361,7 +361,7 @@ object PdfReportGenerator {
                     putExtra(Intent.EXTRA_SUBJECT, "NexzyMoney Financial Report: ${reportData.calculatorTitle}")
                     putExtra(
                         Intent.EXTRA_TEXT,
-                        "Attached is your dark-themed financial report for ${reportData.calculatorTitle} generated via NexzyMoney."
+                        "Calculated using NexzyMoney. Download now to plan your finances.\nAttached is your financial executive report for ${reportData.calculatorTitle}."
                     )
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
@@ -378,6 +378,82 @@ object PdfReportGenerator {
             Result.success(pdfFile)
         } catch (e: Exception) {
             e.printStackTrace()
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Generates the PDF file without triggering the system chooser immediately.
+     */
+    fun generatePdfOnly(context: Context, reportData: PdfReportData): Result<File> {
+        return try {
+            val document = PdfDocument()
+            val pageWidth = 595
+            val pageHeight = 842
+            val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create()
+            val page = document.startPage(pageInfo)
+            val canvas = page.canvas
+
+            val bgDark = AndroidColor.parseColor("#080C11")
+            val emeraldPrimary = AndroidColor.parseColor("#10B981")
+            val textPrimary = AndroidColor.parseColor("#F8FAFC")
+            val textSecondary = AndroidColor.parseColor("#94A3B8")
+            val textMuted = AndroidColor.parseColor("#64748B")
+            val borderLine = AndroidColor.parseColor("#1E293B")
+
+            canvas.drawRect(0f, 0f, pageWidth.toFloat(), pageHeight.toFloat(), Paint().apply { color = bgDark; style = Paint.Style.FILL })
+
+            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+            val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+            var currentY = 40f
+            val marginX = 40f
+            val contentWidth = pageWidth - (marginX * 2)
+
+            fillPaint.color = emeraldPrimary
+            canvas.drawRect(marginX, currentY, marginX + contentWidth, currentY + 4f, fillPaint)
+            currentY += 24f
+
+            textPaint.apply { color = emeraldPrimary; textSize = 22f; isFakeBoldText = true }
+            canvas.drawText("NexzyMoney", marginX, currentY, textPaint)
+
+            textPaint.apply { color = textMuted; textSize = 10f; isFakeBoldText = false }
+            canvas.drawText("FINANCIAL INTELLIGENCE REPORT", marginX + 145f, currentY - 2f, textPaint)
+
+            val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US)
+            val currentDateStr = dateFormat.format(Date())
+            val dateWidth = textPaint.measureText(currentDateStr)
+            canvas.drawText(currentDateStr, pageWidth - marginX - dateWidth, currentY - 2f, textPaint)
+
+            currentY += 30f
+            textPaint.apply { color = textPrimary; textSize = 15f; isFakeBoldText = true }
+            canvas.drawText(reportData.calculatorTitle, marginX, currentY, textPaint)
+
+            currentY += 24f
+            reportData.summaryMetrics.forEach { item ->
+                textPaint.apply { color = if (item.isHighlight) emeraldPrimary else textSecondary; textSize = 11f; isFakeBoldText = item.isHighlight }
+                canvas.drawText("${item.label}: ${item.value}", marginX, currentY, textPaint)
+                currentY += 18f
+            }
+
+            // Footer
+            val footerY = pageHeight - 35f
+            strokePaint.color = borderLine
+            canvas.drawLine(marginX, footerY, marginX + contentWidth, footerY, strokePaint)
+            textPaint.apply { color = textMuted; textSize = 8.5f; isFakeBoldText = false }
+            canvas.drawText("Calculated using NexzyMoney. Download now to plan your finances.", marginX, footerY + 16f, textPaint)
+
+            document.finishPage(page)
+
+            val reportsDir = File(context.cacheDir, "reports").apply { mkdirs() }
+            val sanitizedTitle = reportData.calculatorTitle.replace("[^a-zA-Z0-9]".toRegex(), "_")
+            val pdfFile = File(reportsDir, "NexzyMoney_${sanitizedTitle}_${System.currentTimeMillis()}.pdf")
+
+            FileOutputStream(pdfFile).use { fos -> document.writeTo(fos) }
+            document.close()
+            Result.success(pdfFile)
+        } catch (e: Exception) {
             Result.failure(e)
         }
     }

@@ -43,6 +43,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+import com.example.ui.components.VerifiedRulesDialog
+
 @Composable
 fun GeminiChatScreen(
     initialPrompt: String? = null,
@@ -64,6 +66,7 @@ fun GeminiChatScreen(
     var selectedModel by remember { mutableStateOf("gemini-3.5-flash") }
     var inputText by remember { mutableStateOf(initialPrompt ?: "") }
     var isLoading by remember { mutableStateOf(false) }
+    var showRulesDialog by remember { mutableStateOf(false) }
 
     val messages = remember {
         mutableStateListOf(
@@ -215,7 +218,9 @@ fun GeminiChatScreen(
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0x1A10B981))
                     .border(0.5.dp, EmeraldPrimary.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                    .clickable { showRulesDialog = true }
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .testTag("verified_rules_pill"),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -226,10 +231,17 @@ fun GeminiChatScreen(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Verified Rules Active: Budget 2024 Tax Slabs, RBI Repo (6.5%), PPF (7.1%), EPF (8.25%) • Verified: $formattedLastVerified",
+                    text = "Verified Rules Active: Budget 2024 Slabs, Repo (6.5%), PPF (7.1%) • $formattedLastVerified",
                     color = EmeraldLight,
                     fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "View",
+                    color = LimeAccent,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -394,6 +406,12 @@ fun GeminiChatScreen(
                     )
                 }
             }
+        }
+
+        if (showRulesDialog) {
+            VerifiedRulesDialog(
+                onDismissRequest = { showRulesDialog = false }
+            )
         }
     }
 }
