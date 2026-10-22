@@ -32,6 +32,7 @@ import com.example.ui.components.ChartSlice
 import com.example.ui.components.DonutChart
 import com.example.ui.components.DownloadReportButton
 import com.example.ui.components.DownloadReportDialog
+import com.example.ui.components.FinancialResultActionsRow
 import com.example.ui.components.GlassCard
 import com.example.ui.components.SavingsGrowthVisualization
 import com.example.ui.theme.*
@@ -662,6 +663,22 @@ fun RetirementPlanningCalculatorView(
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Prominent Financial Result Actions Row (PDF, WhatsApp, Milestone Card, Ask Gemini)
+        FinancialResultActionsRow(
+            calculatorTitle = "Retirement Planning & Corpus",
+            category = "Wealth Planning & Independence",
+            goalStatement = "My goal: Retire at age ${result.retirementAge} with ${CurrencyFormatter.formatInr(result.requiredCorpus)}.",
+            metrics = listOf(
+                "Current Age" to "${result.currentAge} Yrs",
+                "Retirement Age" to "${result.retirementAge} Yrs",
+                "Required Corpus" to CurrencyFormatter.formatInr(result.requiredCorpus),
+                "Projected Corpus" to CurrencyFormatter.formatInr(result.projectedAccumulatedCorpus)
+            ),
+            planSummaryText = "Current Age: ${result.currentAge}, Retire at: ${result.retirementAge}, Monthly Savings: ${CurrencyFormatter.formatInr(result.monthlySavings)}, Required Corpus: ${CurrencyFormatter.formatInr(result.requiredCorpus)}, Projected Corpus: ${CurrencyFormatter.formatInr(result.projectedAccumulatedCorpus)}, Status: ${if (result.isOnTrack) "On Track" else "Shortfall"}."
+        )
     }
 
     // PDF Export Dialog

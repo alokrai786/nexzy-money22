@@ -5,12 +5,14 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.data.local.dao.AIFeedbackDao
 import com.example.data.local.dao.CachedExchangeRateDao
 import com.example.data.local.dao.CurrencyConversionDao
 import com.example.data.local.dao.FinancialRuleDao
 import com.example.data.local.dao.GoalContributionDao
 import com.example.data.local.dao.SavedCalculationPlanDao
 import com.example.data.local.dao.SavingsGoalDao
+import com.example.data.local.entity.AIFeedbackEntity
 import com.example.data.local.entity.CachedExchangeRateEntity
 import com.example.data.local.entity.CurrencyConversionEntity
 import com.example.data.local.entity.FinancialRuleEntity
@@ -28,7 +30,7 @@ import androidx.room.migration.Migration
 /**
  * NexzyMoney Core Room Database for offline-first financial calculations,
  * currency conversion logging, user savings goal tracking, saved calculation plans,
- * and versioned, verified Indian financial rules (tax slabs, interest rates, regulations).
+ * versioned financial rules, and local AI quality feedback.
  */
 @Database(
     entities = [
@@ -37,9 +39,10 @@ import androidx.room.migration.Migration
         GoalContributionEntity::class,
         CachedExchangeRateEntity::class,
         SavedCalculationPlanEntity::class,
-        FinancialRuleEntity::class
+        FinancialRuleEntity::class,
+        AIFeedbackEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -50,6 +53,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun cachedExchangeRateDao(): CachedExchangeRateDao
     abstract fun savedCalculationPlanDao(): SavedCalculationPlanDao
     abstract fun financialRuleDao(): FinancialRuleDao
+    abstract fun aiFeedbackDao(): AIFeedbackDao
 
     companion object {
         private const val DATABASE_NAME = "nexzymoney_offline.db"
@@ -58,6 +62,28 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE financial_rules ADD COLUMN lastSourceVerificationEpochMs INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE financial_rules ADD COLUMN isStale INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS ai_feedback (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        aiResponseId TEXT NOT NULL,
+                        rating TEXT NOT NULL,
+                        selectedReasons TEXT NOT NULL,
+                        comment TEXT,
+                        responseCategory TEXT NOT NULL DEFAULT 'GENERAL_FINANCE',
+                        languageOrVoiceMode TEXT NOT NULL DEFAULT 'TEXT',
+                        appVersion TEXT NOT NULL DEFAULT '1.0',
+                        timestamp INTEGER NOT NULL,
+                        pseudonymousUserId TEXT,
+                        isSynced INTEGER NOT NULL DEFAULT 0
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_ai_feedback_aiResponseId ON ai_feedback (aiResponseId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_ai_feedback_timestamp ON ai_feedback (timestamp)")
             }
         }
 
@@ -71,7 +97,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_3_4)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
                     .fallbackToDestructiveMigration()
                     .addCallback(DatabasePrepopulateCallback())
                     .build()

@@ -70,6 +70,8 @@ fun RechartsAreaLineChart(
         val peak = points.maxOfOrNull { max(it.totalValue, it.investedAmount) } ?: 1.0
         peak * 1.15 // 15% headroom for aesthetic spacing
     }
+    val axisLabelColor = TextSecondary
+    val centerDotColor = DarkSurfaceElevated
 
     Box(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -236,7 +238,7 @@ fun RechartsAreaLineChart(
                         textMeasurer = textMeasurer,
                         text = "Y${pt.year}",
                         style = TextStyle(
-                            color = TextSecondary,
+                            color = axisLabelColor,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold
                         ),
@@ -268,7 +270,7 @@ fun RechartsAreaLineChart(
                         center = activeOffsetInvested
                     )
                     drawCircle(
-                        color = DarkSurfaceElevated,
+                        color = centerDotColor,
                         radius = 2.dp.toPx(),
                         center = activeOffsetInvested
                     )
@@ -340,6 +342,7 @@ fun RechartsBarChart(
         val peak = points.maxOfOrNull { it.principalPaidYear + it.interestPaidYear } ?: 1.0
         peak * 1.15
     }
+    val axisLabelColor = TextSecondary
 
     Box(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -484,7 +487,7 @@ fun RechartsBarChart(
                         textMeasurer = textMeasurer,
                         text = "Y${pt.year}",
                         style = TextStyle(
-                            color = if (isSelected) LimeAccent else TextSecondary,
+                            color = if (isSelected) LimeAccent else axisLabelColor,
                             fontSize = 10.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                         ),
@@ -536,6 +539,7 @@ fun RechartsLoanBalanceLineChart(
     val textMeasurer = rememberTextMeasurer()
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
     val maxLoan = initialPrincipal.coerceAtLeast(1.0) * 1.1
+    val axisLabelColor = TextSecondary
 
     Box(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -670,7 +674,7 @@ fun RechartsLoanBalanceLineChart(
                     drawText(
                         textMeasurer = textMeasurer,
                         text = "Y${pt.year}",
-                        style = TextStyle(color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                        style = TextStyle(color = axisLabelColor, fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
                         topLeft = Offset(x - 8.dp.toPx(), paddingTop + chartHeight + 8.dp.toPx())
                     )
                 }

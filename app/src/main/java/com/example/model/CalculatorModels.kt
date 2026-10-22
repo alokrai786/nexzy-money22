@@ -244,6 +244,22 @@ enum class CalculatorType(
         icon = Icons.Default.SwapHoriz,
         badge = "💡 Save Lakhs"
     ),
+    GST(
+        id = "gst",
+        title = "GST Calculator",
+        shortDesc = "Calculate Add/Remove GST, CGST, SGST, IGST and invoice breakdown for Goods & Services.",
+        category = CalculatorCategory.LOANS_TAX,
+        icon = Icons.Default.Receipt,
+        badge = "CBIC Compliant"
+    ),
+    DEBT_AVALANCHE_SNOWBALL(
+        id = "debt_avalanche_snowball",
+        title = "Debt Avalanche vs Snowball",
+        shortDesc = "Input multiple debts and compare repayment strategies to eliminate loans faster with interest savings.",
+        category = CalculatorCategory.LOANS_TAX,
+        icon = Icons.Default.PriceCheck,
+        badge = "⚡ Debt Free"
+    ),
     SAVED_PLANS(
         id = "saved_plans",
         title = "Saved Plans & Comparisons",
@@ -401,6 +417,15 @@ data class FdResult(
     val principal: Double,
     val interestEarned: Double,
     val maturityAmount: Double
+)
+
+data class CompoundInterestResult(
+    val principal: Double,
+    val annualRatePercent: Double,
+    val tenureYears: Double,
+    val compoundingFrequencyPerYear: Int,
+    val futureValue: Double,
+    val totalInterestEarned: Double
 )
 
 data class PpfResult(

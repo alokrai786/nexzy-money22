@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.FinanceCalculators
 import com.example.model.LoanSwitchResult
 import com.example.ui.components.DownloadReportDialog
+import com.example.ui.components.FinancialResultActionsRow
 import com.example.ui.components.GlassCard
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
@@ -974,6 +975,22 @@ fun LoanSwitchCalculatorView(
                 Text("Share Plan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Standardized Financial Result Actions (PDF, WhatsApp Share, Milestone Card, Ask Gemini)
+        FinancialResultActionsRow(
+            calculatorTitle = "Loan Switch & Balance Transfer",
+            category = "Loans & Taxes",
+            goalStatement = "My goal: Save ${CurrencyFormatter.formatInr(switchResult.netLifetimeSavings)} on loan balance transfer.",
+            metrics = listOf(
+                "Loan Balance" to CurrencyFormatter.formatInr(outstandingPrincipal),
+                "Rate Spread" to "${String.format("%.2f", currentRatePercent)}% ➔ ${String.format("%.2f", newRatePercent)}%",
+                "EMI Savings" to "${CurrencyFormatter.formatInr(switchResult.monthlyEmiSavings)}/mo",
+                "Net Savings" to CurrencyFormatter.formatInr(switchResult.netLifetimeSavings)
+            ),
+            planSummaryText = "Outstanding: ${CurrencyFormatter.formatInr(outstandingPrincipal)}, Current Rate: $currentRatePercent%, New Rate: $newRatePercent%, Monthly EMI Savings: ${CurrencyFormatter.formatInr(switchResult.monthlyEmiSavings)}, Net Lifetime Savings: ${CurrencyFormatter.formatInr(switchResult.netLifetimeSavings)}, Breakeven: ${switchResult.breakevenMonths} months."
+        )
     }
 
     // Save Scenario Dialog

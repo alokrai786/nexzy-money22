@@ -57,8 +57,18 @@ class MainActivity : FragmentActivity() {
         com.example.worker.FinancialDataSyncScheduler.scheduleDailySync(this)
 
         setContent {
-            NexzyMoneyTheme {
-                NexzyMoneyApp(initialCalculatorId = initialCalculatorId)
+            val context = LocalContext.current
+            var themeMode by remember { mutableStateOf(com.example.utils.ThemeManager.getThemeMode(context)) }
+
+            NexzyMoneyTheme(themeMode = themeMode) {
+                NexzyMoneyApp(
+                    initialCalculatorId = initialCalculatorId,
+                    themeMode = themeMode,
+                    onThemeModeChange = { newMode ->
+                        themeMode = newMode
+                        com.example.utils.ThemeManager.setThemeMode(context, newMode)
+                    }
+                )
             }
         }
     }
@@ -74,7 +84,11 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
-fun NexzyMoneyApp(initialCalculatorId: String? = null) {
+fun NexzyMoneyApp(
+    initialCalculatorId: String? = null,
+    themeMode: com.example.utils.ThemeMode = com.example.utils.ThemeMode.DARK,
+    onThemeModeChange: (com.example.utils.ThemeMode) -> Unit = {}
+) {
     val context = LocalContext.current
     var selectedTab by remember { mutableStateOf(AppNavTab.HOME) }
     var dashboardState by remember { mutableStateOf(FinancialDashboardState()) }
@@ -191,6 +205,14 @@ fun NexzyMoneyApp(initialCalculatorId: String? = null) {
                 },
                 onOpenCloudAccount = {
                     showCloudSyncDialog = true
+                },
+                themeMode = themeMode,
+                onThemeToggle = {
+                    val nextMode = themeMode.next()
+                    onThemeModeChange(nextMode)
+                },
+                onSelectThemeMode = { newMode ->
+                    onThemeModeChange(newMode)
                 }
             )
         },

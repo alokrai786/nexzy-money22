@@ -60,7 +60,7 @@ fun CalculatorDetailSheet(
         contentColor = TextPrimary,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = {
-            BottomSheetDefaults.DragHandle(color = Color(0x44FFFFFF))
+            BottomSheetDefaults.DragHandle(color = DividerColor)
         },
         modifier = modifier.testTag("calculator_detail_sheet_${calculatorType.id}")
     ) {
@@ -192,6 +192,8 @@ fun CalculatorDetailSheet(
                 CalculatorType.EMI_REMINDER -> EmiReminderView()
                 CalculatorType.FIRE_ENGINE -> FireEngineCalculatorView()
                 CalculatorType.LOAN_SWITCH -> LoanSwitchCalculatorView()
+                CalculatorType.GST -> GstCalculatorView()
+                CalculatorType.DEBT_AVALANCHE_SNOWBALL -> DebtPayoffCalculatorView()
                 CalculatorType.SAVED_PLANS -> SavedPlansView()
             }
         }
@@ -607,93 +609,8 @@ fun HraCalculatorView() {
 }
 
 // -------------------------------------------------------------
-// 5. NEW: CAPITAL GAINS TAX CALCULATOR
+// 5. CAPITAL GAINS TAX CALCULATOR -> See CapitalGainsCalculatorView.kt
 // -------------------------------------------------------------
-@Composable
-fun CapitalGainsCalculatorView() {
-    var selectedAsset by remember { mutableStateOf("Equity") }
-    var buyPrice by remember { mutableStateOf(500_000.0) }
-    var sellPrice by remember { mutableStateOf(850_000.0) }
-    var holdingMonths by remember { mutableStateOf(18) }
-
-    val result = remember(selectedAsset, buyPrice, sellPrice, holdingMonths) {
-        FinancialCalculators.calculateCapitalGains(
-            assetType = selectedAsset,
-            buyPrice = buyPrice,
-            sellPrice = sellPrice,
-            holdingPeriodMonths = holdingMonths
-        )
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        // Asset Selector
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf("Equity", "Real Estate", "Debt").forEach { asset ->
-                val isSelected = asset == selectedAsset
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (isSelected) EmeraldPrimary else Color(0x18FFFFFF))
-                        .clickable { selectedAsset = asset }
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = asset,
-                        color = if (isSelected) Color(0xFF022C22) else TextSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-
-        CalculatorSliderField(
-            label = "Purchase (Buy) Price",
-            valueText = CurrencyFormatter.formatInr(buyPrice),
-            currentValue = buyPrice.toFloat(),
-            valueRange = 50_000f..5_000_000f,
-            steps = 49,
-            onValueChange = { buyPrice = it.toDouble() }
-        )
-
-        CalculatorSliderField(
-            label = "Sale (Sell) Price",
-            valueText = CurrencyFormatter.formatInr(sellPrice),
-            currentValue = sellPrice.toFloat(),
-            valueRange = 50_000f..10_000_000f,
-            steps = 49,
-            onValueChange = { sellPrice = it.toDouble() }
-        )
-
-        CalculatorSliderField(
-            label = "Holding Period",
-            valueText = "$holdingMonths Months",
-            currentValue = holdingMonths.toFloat(),
-            valueRange = 1f..60f,
-            steps = 59,
-            onValueChange = { holdingMonths = it.roundToInt() }
-        )
-
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Budget 2024 Tax Computation", color = SageGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Gross Capital Gain", CurrencyFormatter.formatInr(result.totalGain), TextPrimary)
-                ResultMetricRow("Tax Rate Applied", "${result.taxRatePercent}% (+4% cess)", LimeAccent)
-                if (result.exemptionUsed > 0) {
-                    ResultMetricRow("Exemption (Sec 112A up to ₹1.25L)", CurrencyFormatter.formatInr(result.exemptionUsed), EmeraldLight)
-                }
-                ResultMetricRow("Tax Payable", CurrencyFormatter.formatInr(result.taxPayable), Color(0xFFFDA4AF), isBold = true)
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Net Post-Tax In-Hand", CurrencyFormatter.formatInr(result.netPostTaxInHand), EmeraldPrimary, isBold = true)
-            }
-        }
-    }
-}
 
 // -------------------------------------------------------------
 // 6. NEW: CRYPTO TAX CALCULATOR
@@ -1886,9 +1803,11 @@ fun CalculatorSliderField(
 fun ResultMetricRow(
     title: String,
     value: String,
-    valueColor: Color = TextPrimary,
+    valueColor: Color = Color.Unspecified,
     isBold: Boolean = false
 ) {
+    val resolvedColor = if (valueColor != Color.Unspecified) valueColor else TextPrimary
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1901,7 +1820,7 @@ fun ResultMetricRow(
         )
         Text(
             text = value,
-            color = valueColor,
+            color = resolvedColor,
             fontSize = if (isBold) 14.sp else 12.sp,
             fontWeight = if (isBold) FontWeight.ExtraBold else FontWeight.SemiBold
         )

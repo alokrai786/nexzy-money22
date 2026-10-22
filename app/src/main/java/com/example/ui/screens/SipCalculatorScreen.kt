@@ -30,6 +30,7 @@ import com.example.ui.components.AffiliateContextualCard
 import com.example.ui.components.ChartSlice
 import com.example.ui.components.DonutChart
 import com.example.ui.components.DownloadReportDialog
+import com.example.ui.components.FinancialResultActionsRow
 import com.example.ui.components.GlassCard
 import com.example.ui.components.SavingsGrowthVisualization
 import com.example.ui.theme.*
@@ -304,35 +305,19 @@ fun SipCalculatorScreen(
                         }
                     }
 
-                    // Quick AI Advisor Consult CTA
-                    Button(
-                        onClick = {
-                            val contextPrompt = "I am calculating an SIP of ${CurrencyFormatter.formatInr(monthlyInvestment)}/month for $timePeriodYears years at ${expectedReturnRate}% expected return. The projected corpus is ${CurrencyFormatter.formatInr(sipResult.totalValue)}. Can you review this asset allocation and advise how to optimize it?"
-                            onConsultAi(contextPrompt)
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0x3310B981),
-                            contentColor = EmeraldLight
+                    // Financial Result Actions Row (PDF, WhatsApp Share, Milestone Card, Ask Gemini)
+                    FinancialResultActionsRow(
+                        calculatorTitle = "SIP Wealth Planner",
+                        category = "Investing & Wealth",
+                        goalStatement = "My goal: Accumulate ${CurrencyFormatter.formatInr(sipResult.totalValue)} in $timePeriodYears years.",
+                        metrics = listOf(
+                            "Monthly SIP" to CurrencyFormatter.formatInr(monthlyInvestment),
+                            "Total Invested" to CurrencyFormatter.formatInr(sipResult.investedAmount),
+                            "Est. Wealth Gain" to CurrencyFormatter.formatInr(sipResult.estReturns),
+                            "Maturity Corpus" to CurrencyFormatter.formatInr(sipResult.totalValue)
                         ),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, GlassBorderEmerald, RoundedCornerShape(12.dp))
-                            .testTag("sip_consult_ai_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = null,
-                            tint = LimeAccent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Ask AI Advisor to Review This Plan",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                        planSummaryText = "Monthly SIP: ${CurrencyFormatter.formatInr(monthlyInvestment)}, Tenure: $timePeriodYears years, Return: ${expectedReturnRate}%, Invested: ${CurrencyFormatter.formatInr(sipResult.investedAmount)}, Wealth Gain: ${CurrencyFormatter.formatInr(sipResult.estReturns)}, Total Corpus: ${CurrencyFormatter.formatInr(sipResult.totalValue)}."
+                    )
                 }
             }
         }

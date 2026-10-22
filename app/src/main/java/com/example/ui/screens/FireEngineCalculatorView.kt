@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.FinanceCalculators
 import com.example.model.FireResult
 import com.example.ui.components.DownloadReportDialog
+import com.example.ui.components.FinancialResultActionsRow
 import com.example.ui.components.GlassCard
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
@@ -724,6 +725,22 @@ fun FireEngineCalculatorView(
                 Text("Share Plan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Standardized Financial Result Actions (PDF, WhatsApp Share, Milestone Card, Ask Gemini)
+        FinancialResultActionsRow(
+            calculatorTitle = "FIRE & Early Retirement Engine",
+            category = "Career & Financial Independence",
+            goalStatement = "My goal: Reach Financial Independence by age $effectiveTargetAge.",
+            metrics = listOf(
+                "Standard FIRE" to CurrencyFormatter.formatInr(fireResult.standardFireCorpus),
+                "Lean FIRE" to CurrencyFormatter.formatInr(fireResult.leanFireCorpus),
+                "Current Savings" to CurrencyFormatter.formatInr(currentNetWorth),
+                "Monthly Savings" to CurrencyFormatter.formatInr(monthlySavings)
+            ),
+            planSummaryText = "Current Age: $currentAge, Target Age: $effectiveTargetAge, Standard FIRE Corpus: ${CurrencyFormatter.formatInr(fireResult.standardFireCorpus)}, Current Savings: ${CurrencyFormatter.formatInr(currentNetWorth)}, Monthly Savings: ${CurrencyFormatter.formatInr(monthlySavings)}, Readiness: ${fireResult.readinessPercent}%."
+        )
     }
 
     // Save Scenario Dialog

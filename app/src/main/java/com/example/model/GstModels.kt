@@ -70,3 +70,19 @@ data class GstCalculationResult(
     val mode: GstCalculationMode,
     val supplyType: GstSupplyType
 )
+
+data class GstResult(
+    val amountInput: Double,
+    val isGstInclusive: Boolean,
+    val ratePercent: Double,
+    val taxableAmount: Double,
+    val totalGstAmount: Double,
+    val finalTotalAmount: Double,
+    val isInterState: Boolean,
+    val cgst: Double,
+    val sgst: Double,
+    val igst: Double,
+    val effectiveRateString: String,
+    val reverseChargeApplicable: Boolean = false,
+    val statutoryNotes: List<String> = emptyList()
+)

@@ -246,6 +246,84 @@ object FinancialCalculators {
     }
 
     // -------------------------------------------------------------
+    // PHASE 2: GOODS & SERVICES TAX (GST) ENGINE (CBIC STATUTORY)
+    // -------------------------------------------------------------
+    fun calculateGst(
+        amount: Double,
+        ratePercent: Double,
+        isGstInclusive: Boolean,
+        isInterState: Boolean = false,
+        reverseChargeApplicable: Boolean = false
+    ): GstResult {
+        return GstEngine.calculateGst(
+            amount = amount,
+            ratePercent = ratePercent,
+            isGstInclusive = isGstInclusive,
+            isInterState = isInterState,
+            reverseChargeApplicable = reverseChargeApplicable
+        )
+    }
+
+    // -------------------------------------------------------------
+    // PHASE 3: FY 2025–26 STATUTORY CAPITAL GAINS ENGINE
+    // -------------------------------------------------------------
+    fun calculateCapitalGainsFY2025(
+        assetClass: CapitalGainsAssetClass,
+        buyPrice: Double,
+        sellPrice: Double,
+        holdingPeriodMonths: Int,
+        transferDateBracket: TransferDateBracket = TransferDateBracket.ON_OR_AFTER_23_JULY_2024,
+        fmvAsOn31Jan2018: Double? = null,
+        propertyPurchaseYear: String? = null,
+        propertySaleYear: String = "2024-25",
+        isResidentIndividualOrHuf: Boolean = true,
+        applicableSlabRatePercent: Double = 30.0
+    ): CapitalGainsFY2025Result {
+        return CapitalGainsEngine.calculateCapitalGains(
+            assetClass = assetClass,
+            buyPrice = buyPrice,
+            sellPrice = sellPrice,
+            holdingPeriodMonths = holdingPeriodMonths,
+            transferDateBracket = transferDateBracket,
+            fmvAsOn31Jan2018 = fmvAsOn31Jan2018,
+            propertyPurchaseYear = propertyPurchaseYear,
+            propertySaleYear = propertySaleYear,
+            isResidentIndividualOrHuf = isResidentIndividualOrHuf,
+            applicableSlabRatePercent = applicableSlabRatePercent
+        )
+    }
+
+    fun compareRealEstateGrandfathering(
+        buyPrice: Double,
+        sellPrice: Double,
+        purchaseYear: String = "2015-16",
+        saleYear: String = "2024-25",
+        isResidentIndividualOrHuf: Boolean = true
+    ): RealEstateComparisonResult {
+        return CapitalGainsEngine.compareRealEstateGrandfathering(
+            buyPrice = buyPrice,
+            sellPrice = sellPrice,
+            purchaseYear = purchaseYear,
+            saleYear = saleYear,
+            isResidentIndividualOrHuf = isResidentIndividualOrHuf
+        )
+    }
+
+    fun calculateCapitalLossSetOff(
+        stcgGross: Double,
+        ltcgGross: Double,
+        stclAvailable: Double,
+        ltclAvailable: Double
+    ): CapitalGainsLossSetOffResult {
+        return CapitalGainsEngine.calculateLossSetOff(
+            stcgGross = stcgGross,
+            ltcgGross = ltcgGross,
+            stclAvailable = stclAvailable,
+            ltclAvailable = ltclAvailable
+        )
+    }
+
+    // -------------------------------------------------------------
     // NEW: CRYPTO TAX CALCULATOR (Section 115BBH)
     // -------------------------------------------------------------
     fun calculateCryptoTax(
@@ -643,6 +721,48 @@ object FinancialCalculators {
             principal = principal,
             interestEarned = interest,
             maturityAmount = maturity
+        )
+    }
+
+    /**
+     * Calculates compound interest according to standard periodic compounding formula:
+     * FV = P * (1 + r/freq)^(freq * t)
+     * Handles zero-interest, zero-principal, and extreme edge cases deterministically offline.
+     */
+    fun calculateCompoundInterest(
+        principal: Double,
+        annualRatePercent: Double,
+        tenureYears: Double,
+        compoundingFrequencyPerYear: Int = 1
+    ): CompoundInterestResult {
+        if (principal <= 0.0 || tenureYears <= 0.0) {
+            val safePrincipal = max(0.0, principal)
+            return CompoundInterestResult(
+                principal = safePrincipal,
+                annualRatePercent = annualRatePercent,
+                tenureYears = max(0.0, tenureYears),
+                compoundingFrequencyPerYear = max(1, compoundingFrequencyPerYear),
+                futureValue = safePrincipal,
+                totalInterestEarned = 0.0
+            )
+        }
+        val freq = max(1, compoundingFrequencyPerYear)
+        val r = (annualRatePercent / 100.0) / freq
+        val n = freq * tenureYears
+        val fv = if (r > 0.0) {
+            principal * (1.0 + r).pow(n)
+        } else {
+            principal
+        }
+        val interest = max(0.0, fv - principal)
+
+        return CompoundInterestResult(
+            principal = principal,
+            annualRatePercent = annualRatePercent,
+            tenureYears = tenureYears,
+            compoundingFrequencyPerYear = freq,
+            futureValue = fv,
+            totalInterestEarned = interest
         )
     }
 
