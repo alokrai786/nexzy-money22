@@ -1012,7 +1012,7 @@ fun CurrencyConverterView(
         var tempRateText by remember { mutableStateOf(currentRate.toString()) }
         AlertDialog(
             onDismissRequest = { showCustomRateDialog = false },
-            containerColor = Color(0xFF0F172A),
+            containerColor = DarkSurfaceElevated,
             title = {
                 Text(
                     text = "Adjust Rate for ${selectedCurrency.code}",

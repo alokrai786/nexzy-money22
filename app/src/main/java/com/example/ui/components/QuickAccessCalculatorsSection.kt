@@ -168,15 +168,16 @@ fun CalculatorCardItem(
                     )
 
                     if (calculator.badge != null) {
+                        val isDark = LocalIsDarkTheme.current
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0x33A3E635))
+                                .background(if (isDark) Color(0x33A3E635) else Color(0x22059669))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = calculator.badge,
-                                color = LimeAccent,
+                                color = if (isDark) LimeAccent else EmeraldDark,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold
                             )

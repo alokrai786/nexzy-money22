@@ -26,6 +26,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.model.CalculatorType
+import com.example.model.CampaignPack
 import com.example.model.FinancialDashboardState
 import com.example.security.BiometricAuthManager
 import com.example.security.GoogleAuthManager
@@ -150,6 +151,7 @@ fun NexzyMoneyApp(
     }
 
     var selectedGuideId by remember { mutableStateOf<String?>(null) }
+    var activeCampaign by remember { mutableStateOf<CampaignPack?>(null) }
 
     val toggleFavorite: (String) -> Unit = { id ->
         favoriteIds = FavoritesManager.toggleFavorite(context, id)
@@ -189,8 +191,12 @@ fun NexzyMoneyApp(
                     if (tab != AppNavTab.GUIDES) {
                         selectedGuideId = null
                     }
+                    if (tab != AppNavTab.CALCULATORS) {
+                        activeCampaign = null
+                    }
                 },
                 onExploreCalculatorsClick = {
+                    activeCampaign = null
                     selectedTab = AppNavTab.CALCULATORS
                 },
                 onOpenCalculator = { calc ->
@@ -215,10 +221,10 @@ fun NexzyMoneyApp(
                     onThemeModeChange(newMode)
                 }
             )
-        },
-        bottomBar = {
+
+            val isDark = LocalIsDarkTheme.current
             NavigationBar(
-                containerColor = DarkBg.copy(alpha = 0.96f),
+                containerColor = NavContainerBg,
                 contentColor = TextPrimary,
                 tonalElevation = 6.dp,
                 modifier = Modifier
@@ -232,7 +238,7 @@ fun NexzyMoneyApp(
                     label = { Text("Home", fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = EmeraldPrimary,
-                        selectedTextColor = EmeraldLight,
+                        selectedTextColor = if (isDark) EmeraldLight else EmeraldDark,
                         indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
                         unselectedIconColor = TextSecondary,
                         unselectedTextColor = TextSecondary
@@ -247,7 +253,7 @@ fun NexzyMoneyApp(
                     label = { Text("SIP Calc", fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = EmeraldPrimary,
-                        selectedTextColor = EmeraldLight,
+                        selectedTextColor = if (isDark) EmeraldLight else EmeraldDark,
                         indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
                         unselectedIconColor = TextSecondary,
                         unselectedTextColor = TextSecondary
@@ -257,12 +263,32 @@ fun NexzyMoneyApp(
 
                 NavigationBarItem(
                     selected = selectedTab == AppNavTab.CALCULATORS,
-                    onClick = { selectedTab = AppNavTab.CALCULATORS },
-                    icon = { Icon(Icons.Default.Calculate, contentDescription = "Calculators") },
+                    onClick = {
+                        activeCampaign = null
+                        selectedTab = AppNavTab.CALCULATORS
+                    },
+                    icon = {
+                        BadgedBox(
+                            badge = {
+                                Badge(
+                                    containerColor = if (isDark) Color(0xFFFF2E93) else GenZPink,
+                                    contentColor = Color.White
+                                ) {
+                                    Text(
+                                        text = "${CalculatorType.entries.size}",
+                                        fontSize = 9.sp,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                    )
+                                }
+                            }
+                        ) {
+                            Icon(Icons.Default.Calculate, contentDescription = "Calculators")
+                        }
+                    },
                     label = { Text("All Tools", fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = EmeraldPrimary,
-                        selectedTextColor = EmeraldLight,
+                        selectedTextColor = if (isDark) EmeraldLight else EmeraldDark,
                         indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
                         unselectedIconColor = TextSecondary,
                         unselectedTextColor = TextSecondary
@@ -277,7 +303,7 @@ fun NexzyMoneyApp(
                     label = { Text("AI Advisor", fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = EmeraldPrimary,
-                        selectedTextColor = EmeraldLight,
+                        selectedTextColor = if (isDark) EmeraldLight else EmeraldDark,
                         indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
                         unselectedIconColor = TextSecondary,
                         unselectedTextColor = TextSecondary
@@ -295,7 +321,7 @@ fun NexzyMoneyApp(
                     label = { Text("Guides", fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = EmeraldPrimary,
-                        selectedTextColor = EmeraldLight,
+                        selectedTextColor = if (isDark) EmeraldLight else EmeraldDark,
                         indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
                         unselectedIconColor = TextSecondary,
                         unselectedTextColor = TextSecondary
@@ -322,13 +348,20 @@ fun NexzyMoneyApp(
                                 activeCalculator = calc
                             }
                         },
-                        onViewAllCalculators = { selectedTab = AppNavTab.CALCULATORS },
+                        onViewAllCalculators = {
+                            activeCampaign = null
+                            selectedTab = AppNavTab.CALCULATORS
+                        },
                         onOpenGuides = { guideId ->
                             selectedGuideId = guideId
                             selectedTab = AppNavTab.GUIDES
                         },
                         favoriteIds = favoriteIds,
-                        onToggleFavorite = toggleFavorite
+                        onToggleFavorite = toggleFavorite,
+                        onExploreCampaign = { campaign ->
+                            activeCampaign = campaign
+                            selectedTab = AppNavTab.CALCULATORS
+                        }
                     )
                 }
                 AppNavTab.SIP_CALC -> {
@@ -349,7 +382,8 @@ fun NexzyMoneyApp(
                             }
                         },
                         favoriteIds = favoriteIds,
-                        onToggleFavorite = toggleFavorite
+                        onToggleFavorite = toggleFavorite,
+                        initialCampaign = activeCampaign
                     )
                 }
                 AppNavTab.AI_ADVISOR -> {

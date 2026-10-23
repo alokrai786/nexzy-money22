@@ -47,15 +47,16 @@ fun HeroSection(
             contentScale = ContentScale.Crop
         )
 
-        // Refined Dark Overlay with subtle emerald glow gradient
+        // Refined Dark/Light Overlay with subtle emerald glow gradient
+        val isDark = LocalIsDarkTheme.current
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            DarkBg.copy(alpha = 0.75f),
-                            Color(0xDD080C11),
+                            DarkBg.copy(alpha = if (isDark) 0.75f else 0.85f),
+                            DarkBg.copy(alpha = if (isDark) 0.88f else 0.92f),
                             DarkBg
                         )
                     )
@@ -69,7 +70,7 @@ fun HeroSection(
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            EmeraldPrimary.copy(alpha = 0.12f),
+                            EmeraldPrimary.copy(alpha = if (isDark) 0.12f else 0.08f),
                             Color.Transparent
                         ),
                         radius = 800f
@@ -87,21 +88,21 @@ fun HeroSection(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0x3310B981))
-                    .border(1.dp, GlassBorderEmerald, RoundedCornerShape(16.dp))
+                    .background(if (isDark) Color(0x3300F2FE) else Color(0x1F0891B2))
+                    .border(1.dp, if (isDark) GlassBorderEmerald else GlassBorderPink, RoundedCornerShape(16.dp))
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.Default.AutoAwesome,
                     contentDescription = null,
-                    tint = LimeAccent,
+                    tint = if (isDark) Color(0xFFFF2E93) else Color(0xFFEC4899),
                     modifier = Modifier.size(14.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "NEXT-GEN WEALTH SUITE • 100% FREE",
-                    color = SageGreen,
+                    text = "GEN-Z WEALTH SUITE • 100% FREE ✨",
+                    color = if (isDark) Color(0xFF00F2FE) else Color(0xFF0891B2),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp
@@ -112,7 +113,7 @@ fun HeroSection(
 
             // Headline
             Text(
-                text = "Your Money.\nYour Goals.\nYour Future.",
+                text = "Stack Cash.\nCrush Debt.\nRetire Early.",
                 color = TextPrimary,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Black,
@@ -123,7 +124,7 @@ fun HeroSection(
 
             // Supporting text
             Text(
-                text = "Make smarter financial decisions with free calculators for investing, taxes, loans, retirement and wealth planning.",
+                text = "Next-gen financial calculators for FIRE, side hustles, crypto tax, home loans, and compounding like a beast.",
                 color = TextSecondary,
                 fontSize = 14.sp,
                 lineHeight = 20.sp
@@ -140,7 +141,7 @@ fun HeroSection(
                     onClick = onExploreCalculatorsClick,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = EmeraldPrimary,
-                        contentColor = Color(0xFF032219)
+                        contentColor = if (isDark) Color(0xFF022C22) else Color.White
                     ),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier

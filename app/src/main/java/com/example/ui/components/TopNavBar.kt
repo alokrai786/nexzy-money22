@@ -246,15 +246,15 @@ fun TopNavBar(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (isDark) Color(0x2E10B981) else Color(0x22059669))
+                        .background(if (isDark) Color(0x2200F2FE) else Color(0x1F0891B2))
                         .border(1.dp, GlassBorderEmerald, RoundedCornerShape(10.dp))
                         .testTag("explore_calculators_cta_top")
                 ) {
                     BadgedBox(
                         badge = {
                             Badge(
-                                containerColor = if (isDark) EmeraldPrimary else EmeraldDark,
-                                contentColor = if (isDark) Color(0xFF022C22) else Color.White,
+                                containerColor = if (isDark) Color(0xFFFF2E93) else GenZPink,
+                                contentColor = Color.White,
                                 modifier = Modifier.offset(x = (-4).dp, y = 4.dp)
                             ) {
                                 Text(
@@ -268,7 +268,7 @@ fun TopNavBar(
                         Icon(
                             imageVector = Icons.Default.Calculate,
                             contentDescription = "All Tools (${CalculatorType.entries.size})",
-                            tint = if (isDark) LimeAccent else EmeraldDark,
+                            tint = if (isDark) Color(0xFF00F2FE) else FiroziPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -295,16 +295,16 @@ fun TopNavBar(
                         .clip(RoundedCornerShape(20.dp))
                         .background(
                             when {
-                                isSelected -> if (isDark) EmeraldPrimary.copy(alpha = 0.2f) else Color(0xFFDCFCE7)
-                                isToolsTab -> if (isDark) Color(0x1F10B981) else Color(0x18059669)
+                                isSelected -> if (isDark) Color(0x3300F2FE) else Color(0xFFE0F2FE) // Firozi ice
+                                isToolsTab -> if (isDark) Color(0x26FF2E93) else Color(0xFFFCE7F3) // Gen-Z Pink soft
                                 else -> ChipUnselectedBg
                             }
                         )
                         .border(
                             width = if (isSelected || isToolsTab) 1.2.dp else 1.dp,
                             color = when {
-                                isSelected -> if (isDark) EmeraldPrimary else EmeraldDark
-                                isToolsTab -> GlassBorderEmerald
+                                isSelected -> if (isDark) Color(0xFF00F2FE) else FiroziPrimary
+                                isToolsTab -> if (isDark) Color(0x66FF2E93) else GenZPink.copy(alpha = 0.5f)
                                 else -> ChipUnselectedBorder
                             },
                             shape = RoundedCornerShape(20.dp)
@@ -322,22 +322,22 @@ fun TopNavBar(
                             Icon(
                                 imageVector = Icons.Default.Calculate,
                                 contentDescription = null,
-                                tint = if (isSelected) (if (isDark) LimeAccent else EmeraldDark) else (if (isDark) EmeraldPrimary else EmeraldDark),
+                                tint = if (isDark) Color(0xFFFF2E93) else GenZPink,
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
                                 text = "All Tools",
-                                color = if (isSelected) (if (isDark) EmeraldLight else EmeraldDark) else TextPrimary,
+                                color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
                                 fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold
                             )
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = if (isSelected) (if (isDark) EmeraldPrimary else EmeraldDark) else (if (isDark) Color(0x3310B981) else Color(0x22059669))
+                                color = if (isDark) Color(0xFFFF2E93) else GenZPink
                             ) {
                                 Text(
                                     text = "${CalculatorType.entries.size}",
-                                    color = if (isSelected) (if (isDark) Color(0xFF022C22) else Color.White) else (if (isDark) LimeAccent else EmeraldDark),
+                                    color = Color.White,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
@@ -347,7 +347,7 @@ fun TopNavBar(
                     } else {
                         Text(
                             text = tab.title,
-                            color = if (isSelected) (if (isDark) EmeraldLight else EmeraldDark) else TextSecondary,
+                            color = if (isSelected) (if (isDark) Color(0xFF00F2FE) else FiroziPrimary) else TextSecondary,
                             fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                         )

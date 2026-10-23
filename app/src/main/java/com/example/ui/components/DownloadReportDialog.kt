@@ -115,7 +115,7 @@ fun DownloadReportDialog(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = EmeraldPrimary,
-                            unfocusedBorderColor = Color(0x33FFFFFF),
+                            unfocusedBorderColor = DividerColor,
                             focusedLabelColor = EmeraldPrimary,
                             unfocusedLabelColor = TextSecondary,
                             focusedTextColor = TextPrimary,
@@ -151,7 +151,7 @@ fun DownloadReportDialog(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = EmeraldPrimary,
-                            unfocusedBorderColor = Color(0x33FFFFFF),
+                            unfocusedBorderColor = DividerColor,
                             focusedLabelColor = EmeraldPrimary,
                             unfocusedLabelColor = TextSecondary,
                             focusedTextColor = TextPrimary,

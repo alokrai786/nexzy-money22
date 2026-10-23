@@ -1970,7 +1970,7 @@ fun EmiReminderPreviewCard(
                             text = "EMI Payment Reminders",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = TextPrimary
                         )
                         Text(
                             text = "Automated Alerts & Due Date Calendar",
@@ -2048,7 +2048,7 @@ fun EmiReminderPreviewCard(
                                 text = nextDue.loanName,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = TextPrimary
                             )
                             Text(
                                 text = "${nextDue.lenderBank} • ${if (nextDue.isAutoDebit) "NACH Auto Debit" else "Manual Payment"}",
@@ -2074,17 +2074,19 @@ fun EmiReminderPreviewCard(
             ) {
                 Card(
                     modifier = Modifier.weight(1f),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                    colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, DividerColor),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text("Total Monthly EMIs", fontSize = 10.sp, color = TextSecondary)
-                        Text(format.format(totalMonthlyLiability), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(format.format(totalMonthlyLiability), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                     }
                 }
                 Card(
                     modifier = Modifier.weight(1f),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                    colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, DividerColor),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
@@ -2117,7 +2119,7 @@ fun EmiReminderPreviewCard(
                     text = "Open EMI Calendar & Notification Scheduler →",
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp,
-                    color = Color.White
+                    color = TextPrimary
                 )
             }
         }
@@ -2445,7 +2447,7 @@ fun RetirementPlanningPreviewCard(
                     text = "View Full Retirement Roadmap & Asset Allocation →",
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp,
-                    color = Color.White
+                    color = TextPrimary
                 )
             }
         }

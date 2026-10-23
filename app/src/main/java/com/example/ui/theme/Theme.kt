@@ -9,63 +9,65 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import com.example.utils.ThemeMode
 
+// Gen-Z Dark Cyberpunk Scheme (Electric Firozi Cyan & Neon Pink over Cyber Obsidian)
 private val NexzyMoneyDarkColorScheme = darkColorScheme(
-    primary = Color(0xFF10B981),
-    onPrimary = Color(0xFF022C22),
-    primaryContainer = Color(0xFF064E3B),
-    onPrimaryContainer = Color(0xFFA7F3D0),
+    primary = Color(0xFF00F2FE), // Electric Neon Cyan Firozi
+    onPrimary = Color(0xFF041922),
+    primaryContainer = Color(0xFF083344),
+    onPrimaryContainer = Color(0xFF67E8F9),
 
-    secondary = Color(0xFFA3E635),
-    onSecondary = Color(0xFF14532D),
-    secondaryContainer = Color(0xFF1E3A2F),
-    onSecondaryContainer = Color(0xFFD9F99D),
+    secondary = Color(0xFFFF2E93), // Cyber Neon Hot Pink
+    onSecondary = Color(0xFF2E0016),
+    secondaryContainer = Color(0xFF4C0519),
+    onSecondaryContainer = Color(0xFFFBCFE8),
 
-    tertiary = Color(0xFF6EE7B7),
-    onTertiary = Color(0xFF064E3B),
-    tertiaryContainer = Color(0xFF042F2C),
-    onTertiaryContainer = Color(0xFFA7F3D0),
+    tertiary = Color(0xFFA3E635), // Neon Lime Punch
+    onTertiary = Color(0xFF14532D),
+    tertiaryContainer = Color(0xFF1E3A2F),
+    onTertiaryContainer = Color(0xFFD9F99D),
 
-    background = Color(0xFF080C11),
+    background = Color(0xFF0A0F1D), // Deep Cyber Midnight
     onBackground = Color(0xFFF8FAFC),
 
-    surface = Color(0xFF0E1622),
+    surface = Color(0xFF10172A), // Cyber Slate Surface
     onSurface = Color(0xFFF8FAFC),
-    surfaceVariant = Color(0xFF141E2D),
+    surfaceVariant = Color(0xFF162238),
     onSurfaceVariant = Color(0xFF94A3B8),
 
-    outline = Color(0x3310B981),
-    outlineVariant = Color(0x1FFFFFFF),
+    outline = Color(0x4400F2FE),
+    outlineVariant = Color(0x33FF2E93),
 
-    error = Color(0xFFF43F5E),
+    error = Color(0xFFFF3366),
     onError = Color.White
 )
 
+// Gen-Z Light Scheme (Firozi / Electric Turquoise & Vibrant Pink over Pure Crisp White)
 private val NexzyMoneyLightColorScheme = lightColorScheme(
-    primary = Color(0xFF059669), // Executive Emerald
+    primary = Color(0xFF0891B2), // Rich Firozi (Electric Turquoise)
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFD1FAE5),
-    onPrimaryContainer = Color(0xFF064E3B),
+    primaryContainer = Color(0xFFE0F2FE), // Soft Ice Firozi
+    onPrimaryContainer = Color(0xFF0C4A6E),
 
-    secondary = Color(0xFF15803D), // Forest Green
+    secondary = Color(0xFFEC4899), // Gen-Z Vibrant Hot Pink
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDCFCE7),
-    onSecondaryContainer = Color(0xFF14532D),
+    secondaryContainer = Color(0xFFFCE7F3), // Soft Pastel Pink
+    onSecondaryContainer = Color(0xFF831843),
 
-    tertiary = Color(0xFF0D9488), // Deep Teal
+    tertiary = Color(0xFF8B5CF6), // Electric Violet Accent
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFCCFBF1),
-    onTertiaryContainer = Color(0xFF115E59),
+    tertiaryContainer = Color(0xFFEDE9FE),
+    onTertiaryContainer = Color(0xFF4C1D95),
 
-    background = Color(0xFFF8FAFC), // Slate 50
-    onBackground = Color(0xFF0F172A), // Slate 900
+    background = Color(0xFFF8FAFC), // Crisp Canvas
+    onBackground = Color(0xFF0F172A),
 
-    surface = Color(0xFFFFFFFF), // Pure White
+    surface = Color(0xFFFFFFFF), // Pure White Elevated Cards
     onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFF1F5F9), // Slate 100
-    onSurfaceVariant = Color(0xFF475569), // Slate 600
+    surfaceVariant = Color(0xFFF1F5F9),
+    onSurfaceVariant = Color(0xFF475569),
 
-    outline = Color(0xFFCBD5E1), // Slate 300
-    outlineVariant = Color(0xFFE2E8F0), // Slate 200
+    outline = Color(0x440891B2), // Firozi outline
+    outlineVariant = Color(0x33EC4899), // Pink subtle outline
 
     error = Color(0xFFE11D48),
     onError = Color.White

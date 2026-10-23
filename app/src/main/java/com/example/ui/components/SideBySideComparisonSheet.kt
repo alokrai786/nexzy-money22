@@ -42,7 +42,7 @@ fun SideBySideComparisonSheet(
         dragHandle = {
             Surface(
                 modifier = Modifier.padding(vertical = 10.dp),
-                color = Color(0x33FFFFFF),
+                color = DividerColor,
                 shape = RoundedCornerShape(2.dp)
             ) {
                 Box(modifier = Modifier.size(width = 36.dp, height = 4.dp))
@@ -104,7 +104,7 @@ fun SideBySideComparisonSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0x33000000))
+                    .background(ChipUnselectedBg)
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -226,7 +226,7 @@ fun SideBySideComparisonSheet(
                                     steps = 29,
                                     onValueChange = { tenureA = it.roundToInt() }
                                 )
-                                HorizontalDivider(color = Color(0x22FFFFFF))
+                                HorizontalDivider(color = DividerColor)
                                 Text("EMI: ${CurrencyFormatter.formatInr(emiA.monthlyEmi)}/mo", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 Text("Interest: ${CurrencyFormatter.formatCompactInr(emiA.totalInterest)}", color = TextSecondary, fontSize = 11.sp)
                             }
@@ -259,7 +259,7 @@ fun SideBySideComparisonSheet(
                                     steps = 29,
                                     onValueChange = { tenureB = it.roundToInt() }
                                 )
-                                HorizontalDivider(color = Color(0x22FFFFFF))
+                                HorizontalDivider(color = DividerColor)
                                 Text("EMI: ${CurrencyFormatter.formatInr(emiB.monthlyEmi)}/mo", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 Text("Interest: ${CurrencyFormatter.formatCompactInr(emiB.totalInterest)}", color = TextSecondary, fontSize = 11.sp)
                             }
@@ -344,7 +344,7 @@ fun SideBySideComparisonSheet(
                                     steps = 16,
                                     onValueChange = { returnRateA = it.toDouble() }
                                 )
-                                HorizontalDivider(color = Color(0x22FFFFFF))
+                                HorizontalDivider(color = DividerColor)
                                 Text("Invested: ${CurrencyFormatter.formatCompactInr(invA.investedAmount)}", color = TextSecondary, fontSize = 11.sp)
                                 Text("Corpus: ${CurrencyFormatter.formatCompactInr(invA.totalValue)}", color = EmeraldPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)
                             }
@@ -369,7 +369,7 @@ fun SideBySideComparisonSheet(
                                     steps = 16,
                                     onValueChange = { returnRateB = it.toDouble() }
                                 )
-                                HorizontalDivider(color = Color(0x22FFFFFF))
+                                HorizontalDivider(color = DividerColor)
                                 Text("Invested: ${CurrencyFormatter.formatCompactInr(invB.investedAmount)}", color = TextSecondary, fontSize = 11.sp)
                                 Text("Corpus: ${CurrencyFormatter.formatCompactInr(invB.totalValue)}", color = Color(0xFFFBBF24), fontSize = 13.sp, fontWeight = FontWeight.Black)
                             }

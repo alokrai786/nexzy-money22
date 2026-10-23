@@ -27,7 +27,10 @@ import com.example.ui.components.FavoriteCalculatorsSection
 import com.example.ui.components.FinancialInsightsSection
 import com.example.ui.components.GlassCard
 import com.example.ui.components.HeroSection
+import com.example.model.CampaignPack
+import com.example.ui.components.InteractiveCalculatorsDemoSection
 import com.example.ui.components.QuickAccessCalculatorsSection
+import com.example.ui.components.TrendingCampaignPacksSection
 import com.example.ui.theme.*
 
 @Composable
@@ -39,6 +42,7 @@ fun HomeScreen(
     onOpenGuides: (String?) -> Unit,
     favoriteIds: Set<String> = emptySet(),
     onToggleFavorite: (String) -> Unit = {},
+    onExploreCampaign: (CampaignPack) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -51,6 +55,21 @@ fun HomeScreen(
             HeroSection(
                 onExploreCalculatorsClick = onViewAllCalculators,
                 onPlanFutureClick = { onOpenCalculator(CalculatorType.HEALTH_SCORE) }
+            )
+        }
+
+        // Live Interactive Previews of Top 3 Most Popular Calculators (SIP, Home Loan EMI, Financial Health Score)
+        item {
+            InteractiveCalculatorsDemoSection(
+                onOpenCalculator = onOpenCalculator
+            )
+        }
+
+        // Thematic Cultural Campaigns Showcase Section
+        item {
+            TrendingCampaignPacksSection(
+                onOpenCalculator = onOpenCalculator,
+                onExploreCampaign = onExploreCampaign
             )
         }
 

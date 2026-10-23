@@ -426,7 +426,7 @@ fun PortfolioSnapshotCard(
                         .fillMaxWidth()
                         .height(14.dp)
                         .clip(RoundedCornerShape(7.dp))
-                        .background(Color(0xFF1E293B))
+                        .background(ChipUnselectedBg)
                         .testTag("asset_distribution_bar")
                 ) {
                     Row(modifier = Modifier.fillMaxSize()) {
@@ -602,13 +602,15 @@ fun PortfolioSnapshotCard(
 
                 // Interactive Growth Curve Canvas Chart
                 val points = trendPoints
+                val isChartDark = LocalIsDarkTheme.current
+                val chartGridColor = DividerColor
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(130.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF090E17))
-                        .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(12.dp))
+                        .background(if (isChartDark) Color(0xFF090E17) else Color(0xFFF1F5F9))
+                        .border(1.dp, DividerColor, RoundedCornerShape(12.dp))
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                         .testTag("growth_trend_chart")
                 ) {
@@ -657,13 +659,13 @@ fun PortfolioSnapshotCard(
 
                         // Draw subtle grid lines
                         drawLine(
-                            color = Color(0x1AFFFFFF),
+                            color = chartGridColor,
                             start = Offset(0f, height * 0.25f),
                             end = Offset(width, height * 0.25f),
                             strokeWidth = 1f
                         )
                         drawLine(
-                            color = Color(0x1AFFFFFF),
+                            color = chartGridColor,
                             start = Offset(0f, height * 0.75f),
                             end = Offset(width, height * 0.75f),
                             strokeWidth = 1f
@@ -715,7 +717,8 @@ fun PortfolioSnapshotCard(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xCC000000))
+                            .background(if (isChartDark) Color(0xCC000000) else Color(0xEEFFFFFF))
+                            .border(1.dp, DividerColor, RoundedCornerShape(6.dp))
                             .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -726,7 +729,7 @@ fun PortfolioSnapshotCard(
                         )
                         Text(
                             text = CurrencyFormatter.formatInr(activePoint.value),
-                            color = LimeAccent,
+                            color = if (isChartDark) LimeAccent else EmeraldDark,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )

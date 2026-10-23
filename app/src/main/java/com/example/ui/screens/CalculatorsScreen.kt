@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -16,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -23,7 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.CalculatorCategory
 import com.example.model.CalculatorType
+import com.example.model.CampaignPack
 import com.example.ui.components.CalculatorCardItem
+import com.example.ui.components.GlassCard
 import com.example.ui.components.SideBySideComparisonSheet
 import com.example.ui.theme.*
 
@@ -32,23 +37,28 @@ fun CalculatorsScreen(
     onSelectCalculator: (CalculatorType) -> Unit,
     favoriteIds: Set<String> = emptySet(),
     onToggleFavorite: (String) -> Unit = {},
+    initialCampaign: CampaignPack? = null,
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf(CalculatorCategory.ALL) }
+    var selectedCategory by remember { mutableStateOf<CalculatorCategory?>(null) }
+    var selectedCampaign by remember(initialCampaign) { mutableStateOf(initialCampaign) }
     var showComparisonSheet by remember { mutableStateOf(false) }
+    val isDark = LocalIsDarkTheme.current
 
-    val filteredList = remember(searchQuery, selectedCategory, favoriteIds) {
+    val filteredList = remember(searchQuery, selectedCategory, selectedCampaign, favoriteIds) {
         CalculatorType.entries.filter { calc ->
-            val matchesCategory = when (selectedCategory) {
-                CalculatorCategory.ALL -> true
-                CalculatorCategory.FAVORITES -> favoriteIds.contains(calc.id)
+            val matchesCampaign = selectedCampaign == null || selectedCampaign!!.allCalculators.contains(calc)
+            val matchesCategory = when {
+                selectedCategory == null -> true
+                selectedCategory == CalculatorCategory.ALL -> true
+                selectedCategory == CalculatorCategory.FAVORITES -> favoriteIds.contains(calc.id)
                 else -> calc.category == selectedCategory
             }
             val matchesSearch = searchQuery.isBlank() ||
                     calc.title.contains(searchQuery, ignoreCase = true) ||
                     calc.shortDesc.contains(searchQuery, ignoreCase = true)
-            matchesCategory && matchesSearch
+            matchesCampaign && matchesCategory && matchesSearch
         }
     }
 
@@ -56,26 +66,29 @@ fun CalculatorsScreen(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 48.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 80.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "ALL CALCULATORS",
-                    color = LimeAccent,
+                    text = "FINANCIAL CALCULATION SUITE",
+                    color = if (isDark) LimeAccent else EmeraldDark,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
                 )
                 Text(
-                    text = "Financial Calculation Suite",
+                    text = if (selectedCampaign != null) selectedCampaign!!.title else "All Financial Tools",
                     color = TextPrimary,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Black
                 )
                 Text(
-                    text = "Choose from ${CalculatorType.entries.size} specialized tools covering investments, loans, taxes, and retirement.",
+                    text = if (selectedCampaign != null)
+                        selectedCampaign!!.headline
+                    else
+                        "Grouped into thematic cultural packs or searchable across all ${CalculatorType.entries.size} calculators.",
                     color = TextSecondary,
                     fontSize = 13.sp
                 )
@@ -87,7 +100,7 @@ fun CalculatorsScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search calculators (e.g. SIP, Tax, EMI)", color = TextMuted, fontSize = 13.sp) },
+                placeholder = { Text("Search calculators (e.g. FIRE, Rent vs Buy, Snowball)", color = TextMuted, fontSize = 13.sp) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = EmeraldPrimary)
                 },
@@ -101,7 +114,7 @@ fun CalculatorsScreen(
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = EmeraldPrimary,
-                    unfocusedBorderColor = GlassBorderSubtle,
+                    unfocusedBorderColor = DividerColor,
                     focusedContainerColor = DarkSurfaceElevated,
                     unfocusedContainerColor = DarkSurfaceElevated,
                     focusedTextColor = TextPrimary,
@@ -114,51 +127,205 @@ fun CalculatorsScreen(
             )
         }
 
-        // Category Filter Chips
+        // Thematic Campaign Packs Filter Bar (Horizontal)
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CalculatorCategory.entries.forEach { category ->
-                    val isSelected = category == selectedCategory
-                    val chipTitle = if (category == CalculatorCategory.FAVORITES) {
-                        "★ Favorites (${favoriteIds.size})"
-                    } else category.title
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "THEMATIC CAMPAIGNS",
+                    color = TextSecondary,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp
+                )
 
-                    Box(
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // "All 32 Tools" pill
+                    val isAllSelected = selectedCampaign == null && selectedCategory == null
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (isAllSelected) {
+                            if (isDark) EmeraldPrimary.copy(alpha = 0.22f) else Color(0xFFDCFCE7)
+                        } else ChipUnselectedBg,
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = if (isAllSelected) 1.5.dp else 1.dp,
+                            color = if (isAllSelected) (if (isDark) EmeraldPrimary else EmeraldDark) else ChipUnselectedBorder
+                        ),
                         modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(
-                                if (isSelected) {
-                                    if (category == CalculatorCategory.FAVORITES) Color(0x33FBBF24)
-                                    else EmeraldPrimary.copy(alpha = 0.2f)
-                                } else Color(0x14FFFFFF)
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = if (isSelected) {
-                                    if (category == CalculatorCategory.FAVORITES) Color(0xFFFBBF24)
-                                    else EmeraldPrimary
-                                } else Color(0x1AFFFFFF),
-                                shape = RoundedCornerShape(20.dp)
-                            )
-                            .clickable { selectedCategory = category }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                            .testTag("filter_chip_${category.name.lowercase()}"),
-                        contentAlignment = Alignment.Center
+                            .clickable {
+                                selectedCampaign = null
+                                selectedCategory = null
+                            }
+                            .testTag("campaign_chip_all")
                     ) {
                         Text(
-                            text = chipTitle,
-                            color = if (isSelected) {
-                                if (category == CalculatorCategory.FAVORITES) Color(0xFFFBBF24)
-                                else EmeraldLight
-                            } else TextSecondary,
+                            text = "All Tools (${CalculatorType.entries.size})",
+                            color = if (isAllSelected) (if (isDark) EmeraldLight else EmeraldDark) else TextSecondary,
                             fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            fontWeight = if (isAllSelected) FontWeight.Bold else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                         )
+                    }
+
+                    // 4 Campaign Packs
+                    CampaignPack.entries.forEach { pack ->
+                        val isPackSelected = selectedCampaign == pack
+                        val packColor = pack.accentColor
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (isPackSelected) {
+                                if (isDark) packColor.copy(alpha = 0.22f) else packColor.copy(alpha = 0.15f)
+                            } else ChipUnselectedBg,
+                            border = androidx.compose.foundation.BorderStroke(
+                                width = if (isPackSelected) 1.5.dp else 1.dp,
+                                color = if (isPackSelected) packColor else ChipUnselectedBorder
+                            ),
+                            modifier = Modifier
+                                .clickable {
+                                    selectedCampaign = pack
+                                    selectedCategory = null
+                                }
+                                .testTag("campaign_chip_${pack.id}")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = pack.icon,
+                                    contentDescription = null,
+                                    tint = if (isPackSelected) packColor else TextSecondary,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = pack.title,
+                                    color = if (isPackSelected) TextPrimary else TextSecondary,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isPackSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+
+                    // Favorites Pill
+                    val isFavSelected = selectedCategory == CalculatorCategory.FAVORITES
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (isFavSelected) Color(0x33FBBF24) else ChipUnselectedBg,
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = if (isFavSelected) 1.5.dp else 1.dp,
+                            color = if (isFavSelected) Color(0xFFFBBF24) else ChipUnselectedBorder
+                        ),
+                        modifier = Modifier
+                            .clickable {
+                                selectedCategory = CalculatorCategory.FAVORITES
+                                selectedCampaign = null
+                            }
+                            .testTag("campaign_chip_favorites")
+                    ) {
+                        Text(
+                            text = "★ Favorites (${favoriteIds.size})",
+                            color = if (isFavSelected) Color(0xFFFBBF24) else TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = if (isFavSelected) FontWeight.Bold else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Active Campaign Banner (if one is selected)
+        if (selectedCampaign != null) {
+            val pack = selectedCampaign!!
+            item {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth().testTag("active_campaign_banner"),
+                    cornerRadius = 16.dp,
+                    borderBrush = Brush.linearGradient(
+                        listOf(pack.accentColor.copy(alpha = 0.6f), GlassBorderSubtle)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = pack.accentColor.copy(alpha = if (isDark) 0.2f else 0.15f),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, pack.accentColor.copy(alpha = 0.5f))
+                            ) {
+                                Text(
+                                    text = pack.culturalHook,
+                                    color = if (isDark) pack.accentColor else Color(0xFF0F172A),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+
+                            TextButton(
+                                onClick = { selectedCampaign = null },
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text("Clear Filter ✕", fontSize = 11.sp, color = TextSecondary)
+                            }
+                        }
+
+                        Text(
+                            text = pack.promotionalChannels,
+                            color = TextSecondary,
+                            fontSize = 11.sp
+                        )
+
+                        // Highlight the 3 flagship calculators in this pack
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            pack.featuredCalculators.forEach { featuredCalc ->
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (isDark) DarkSurfaceElevated else Color(0xFFF1F5F9),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, pack.accentColor.copy(alpha = 0.35f)),
+                                    modifier = Modifier
+                                        .clickable { onSelectCalculator(featuredCalc) }
+                                        .testTag("featured_pill_${featuredCalc.id}")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = featuredCalc.icon,
+                                            contentDescription = null,
+                                            tint = if (isDark) pack.accentColor else EmeraldDark,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = featuredCalc.title,
+                                            color = TextPrimary,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -172,8 +339,8 @@ fun CalculatorsScreen(
                     .fillMaxWidth()
                     .testTag("open_side_by_side_comparison_banner"),
                 shape = RoundedCornerShape(14.dp),
-                color = Color(0x1F10B981),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x4410B981))
+                color = if (isDark) Color(0x1F10B981) else Color(0x14059669),
+                border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald)
             ) {
                 Row(
                     modifier = Modifier
@@ -196,7 +363,7 @@ fun CalculatorsScreen(
                             Icon(
                                 imageVector = Icons.Default.CompareArrows,
                                 contentDescription = null,
-                                tint = LimeAccent,
+                                tint = if (isDark) LimeAccent else EmeraldDark,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -219,18 +386,29 @@ fun CalculatorsScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0x33A3E635))
+                            .background(if (isDark) Color(0x33A3E635) else Color(0x22059669))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "Compare",
-                            color = LimeAccent,
+                            color = if (isDark) LimeAccent else EmeraldDark,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
                 }
             }
+        }
+
+        // Calculators List Header
+        item {
+            Text(
+                text = "${filteredList.size} TOOLS AVAILABLE",
+                color = TextSecondary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.5.sp
+            )
         }
 
         // Calculators List
