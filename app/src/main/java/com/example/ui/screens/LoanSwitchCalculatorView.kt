@@ -30,9 +30,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.FinanceCalculators
 import com.example.model.LoanSwitchResult
+import com.example.ui.components.ChartSlice
 import com.example.ui.components.DownloadReportDialog
 import com.example.ui.components.FinancialResultActionsRow
 import com.example.ui.components.GlassCard
+import com.example.ui.components.ResultBreakdownItem
+import com.example.ui.components.ResultMetricChip
+import com.example.ui.components.StandardCalculatorResultCard
+import com.example.ui.components.StandardResultData
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
 import com.example.utils.PdfReportData
@@ -538,184 +543,60 @@ fun LoanSwitchCalculatorView(
         }
 
         // =========================================================
-        // PRIMARY DECISION ENGINE BANNER
+        // PRIMARY DECISION ENGINE HERO (Standardized Results Card)
         // =========================================================
-        val recommendationColor = when {
-            switchResult.isSwitchRecommended && switchResult.netLifetimeSavings > 1_00_000.0 -> EmeraldPrimary
-            switchResult.isSwitchRecommended -> SageGreen
-            switchResult.netLifetimeSavings > 0.0 -> AmberAccent
-            else -> Color(0xFFEF4444)
-        }
+        val standardResultData = StandardResultData(
+            calculatorTitle = "Loan Switch & Balance Transfer",
+            category = "Loans & Debt",
+            badgeTitle = "BALANCE TRANSFER ENGINE",
+            badgeIcon = Icons.Default.SwapHoriz,
+            highlightBadgeText = if (switchResult.breakevenMonths < 999) "Breakeven: ${switchResult.breakevenMonths} Mo" else "Review Spread",
+            primaryResultLabel = "Net Lifetime Interest Saved (Post-Switching Costs)",
+            primaryResultValue = CurrencyFormatter.formatInr(switchResult.netLifetimeSavings),
+            primaryResultSubValue = "Save ${CurrencyFormatter.formatInr(switchResult.monthlyEmiSavings)}/mo EMI • Rate Spread: ${String.format("%.2f", currentRatePercent)}% ➔ ${String.format("%.2f", newRatePercent)}%",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Current Monthly EMI", CurrencyFormatter.formatInr(switchResult.currentMonthlyEmi), Color(0xFFF87171)),
+                ResultBreakdownItem("New Monthly EMI", CurrencyFormatter.formatInr(switchResult.newMonthlyEmi), EmeraldPrimary),
+                ResultBreakdownItem("Monthly EMI Savings", "+${CurrencyFormatter.formatInr(switchResult.monthlyEmiSavings)}/mo", LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total Switching Costs", CurrencyFormatter.formatInr(switchResult.totalSwitchingCost), AmberAccent),
+                ResultBreakdownItem("Net Lifetime Wealth Saved", CurrencyFormatter.formatInr(switchResult.netLifetimeSavings), EmeraldLight, isPrimaryHighlight = true)
+            ),
+            chartSlices = listOf(
+                ChartSlice("New Interest", switchResult.newTotalInterestRemaining, EmeraldPrimary),
+                ChartSlice("Net Savings", max(0.0, switchResult.netLifetimeSavings), LimeAccent),
+                ChartSlice("Switching Costs", switchResult.totalSwitchingCost, AmberAccent)
+            ),
+            chartCenterTitle = CurrencyFormatter.formatCompactInr(switchResult.netLifetimeSavings),
+            chartCenterSubtitle = "Net Saved",
+            metricChips = listOf(
+                ResultMetricChip("Rate Spread", "▼ ${String.format("%.2f", currentRatePercent - newRatePercent)}%", Icons.Default.TrendingDown, EmeraldPrimary),
+                ResultMetricChip("Breakeven", "${switchResult.breakevenMonths} Mo", Icons.Default.Timer, LimeAccent),
+                ResultMetricChip("Tenure Saved", "${switchResult.tenureMonthsSaved} EMIs", Icons.Default.FastForward, AmberAccent),
+                ResultMetricChip("Loan Principal", CurrencyFormatter.formatCompactInr(outstandingPrincipal), Icons.Default.AccountBalance, FiroziElectric)
+            ),
+            goalStatement = "My goal: Save ${CurrencyFormatter.formatInr(switchResult.netLifetimeSavings)} on loan balance transfer.",
+            planSummaryText = """
+                🏦 Loan Switch & Balance Transfer Analysis (NexzyMoney):
+                • Loan Balance: ${CurrencyFormatter.formatInr(outstandingPrincipal)}
+                • Rate Spread: ${String.format("%.2f", currentRatePercent)}% ➔ ${String.format("%.2f", newRatePercent)}%
+                • Monthly EMI Savings: ${CurrencyFormatter.formatInr(switchResult.monthlyEmiSavings)}/mo
+                • Net Lifetime Savings: ${CurrencyFormatter.formatInr(switchResult.netLifetimeSavings)}
+                • Breakeven Horizon: ${switchResult.breakevenMonths} months
+                • Verdict: ${switchResult.recommendationSummary}
+            """.trimIndent(),
+            additionalNotes = listOf(
+                switchResult.recommendationSummary,
+                "Request an 'Internal Conversion / Concessional Rate' from your current lender first to eliminate valuation and MODTD stamp charges.",
+                "Verify if your loan has zero foreclosure penalties under floating interest rate guidelines."
+            )
+        )
 
-        Card(
+        StandardCalculatorResultCard(
+            data = standardResultData,
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("loan_switch_recommendation_banner"),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
-            border = BorderStroke(1.5.dp, recommendationColor.copy(alpha = 0.6f))
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(recommendationColor.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (switchResult.isSwitchRecommended) Icons.Default.CheckCircle else Icons.Default.Info,
-                                contentDescription = null,
-                                tint = recommendationColor,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Text(
-                            text = if (switchResult.isSwitchRecommended) "SWITCH RECOMMENDED" else "SWITCH WITH CAUTION",
-                            color = recommendationColor,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 13.sp
-                        )
-                    }
-
-                    // Breakeven Pill
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0x3310B981),
-                        border = BorderStroke(1.dp, GlassBorderEmerald)
-                    ) {
-                        Text(
-                            text = if (switchResult.breakevenMonths < 999) "Breakeven: ${switchResult.breakevenMonths} Mo" else "No Breakeven",
-                            color = TextPrimary,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-
-                Text(
-                    text = switchResult.recommendationSummary,
-                    color = TextPrimary,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    lineHeight = 19.sp
-                )
-            }
-        }
-
-        // 4 KEY METRIC CARDS
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            // Net Lifetime Savings
-            Card(
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
-                border = BorderStroke(1.dp, GlassBorderEmerald)
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text("Net Lifetime Savings", color = SageGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        text = CurrencyFormatter.formatCompactInr(switchResult.netLifetimeSavings),
-                        color = if (switchResult.netLifetimeSavings >= 0) EmeraldPrimary else Color(0xFFEF4444),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                    Text("After upfront fees", color = TextMuted, fontSize = 10.sp)
-                }
-            }
-
-            // Monthly EMI Savings
-            Card(
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
-                border = BorderStroke(1.dp, Color(0x33A3E635))
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text("Monthly EMI Saved", color = LimeAccent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        text = CurrencyFormatter.formatInr(switchResult.monthlyEmiSavings) + "/mo",
-                        color = TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                    Text("Immediate cash relief", color = TextMuted, fontSize = 10.sp)
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            // Gross Interest Savings
-            Card(
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
-                border = BorderStroke(1.dp, Color(0x33FFFFFF))
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text("Gross Interest Cut", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        text = CurrencyFormatter.formatCompactInr(switchResult.grossInterestSavings),
-                        color = TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text("Pure interest avoided", color = TextMuted, fontSize = 10.sp)
-                }
-            }
-
-            // Upfront Switching Cost
-            Card(
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
-                border = BorderStroke(1.dp, Color(0x33F59E0B))
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text("Total Switching Cost", color = AmberAccent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        text = CurrencyFormatter.formatInr(switchResult.totalSwitchingCost),
-                        color = TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text("Fees + MOD + GST", color = TextMuted, fontSize = 10.sp)
-                }
-            }
-        }
+                .testTag("loan_switch_standard_result_card")
+        )
 
         // =========================================================
         // REFINANCING STRATEGY TOGGLE: OPTION A vs. OPTION B
@@ -902,95 +783,26 @@ fun LoanSwitchCalculatorView(
             }
         }
 
-        // ACTION BUTTONS: SHARE & EXPORT PDF
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            // PDF Export
-            Button(
-                onClick = { showPdfReportDialog = true },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("loan_switch_export_pdf_btn"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0x2210B981),
-                    contentColor = EmeraldLight
-                ),
-                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.5f))
-            ) {
-                Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Export PDF", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-
-            // Save Scenario to Room
-            Button(
-                onClick = {
-                    planTitleInput = "Loan Switch (${String.format("%.2f", currentRatePercent)}% ➔ ${String.format("%.2f", newRatePercent)}%)"
-                    showSavePlanDialog = true
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("loan_switch_save_scenario_btn"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0x33F59E0B),
-                    contentColor = AmberAccent
-                ),
-                border = BorderStroke(1.dp, AmberAccent.copy(alpha = 0.5f))
-            ) {
-                Icon(Icons.Default.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Save Plan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-
-            // Share Action
-            Button(
-                onClick = {
-                    val shareText = """
-                        🏦 Loan Switch & Balance Transfer Analysis (NexzyMoney):
-                        • Loan Balance: ${CurrencyFormatter.formatInr(outstandingPrincipal)}
-                        • Rate Spread: ${String.format("%.2f", currentRatePercent)}% ➔ ${String.format("%.2f", newRatePercent)}%
-                        • Monthly EMI Savings: ${CurrencyFormatter.formatInr(switchResult.monthlyEmiSavings)}/mo
-                        • Net Lifetime Savings: ${CurrencyFormatter.formatInr(switchResult.netLifetimeSavings)}
-                        • Breakeven Horizon: ${switchResult.breakevenMonths} months
-                        • Verdict: ${switchResult.recommendationSummary}
-                    """.trimIndent()
-                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                        putExtra(Intent.EXTRA_TEXT, shareText)
-                        type = "text/plain"
-                    }
-                    context.startActivity(Intent.createChooser(sendIntent, "Share Balance Transfer Analysis"))
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("loan_switch_share_plan_btn"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = EmeraldPrimary,
-                    contentColor = Color(0xFF032219)
-                )
-            ) {
-                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Share Plan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Standardized Financial Result Actions (PDF, WhatsApp Share, Milestone Card, Ask Gemini)
-        FinancialResultActionsRow(
-            calculatorTitle = "Loan Switch & Balance Transfer",
-            category = "Loans & Taxes",
-            goalStatement = "My goal: Save ${CurrencyFormatter.formatInr(switchResult.netLifetimeSavings)} on loan balance transfer.",
-            metrics = listOf(
-                "Loan Balance" to CurrencyFormatter.formatInr(outstandingPrincipal),
-                "Rate Spread" to "${String.format("%.2f", currentRatePercent)}% ➔ ${String.format("%.2f", newRatePercent)}%",
-                "EMI Savings" to "${CurrencyFormatter.formatInr(switchResult.monthlyEmiSavings)}/mo",
-                "Net Savings" to CurrencyFormatter.formatInr(switchResult.netLifetimeSavings)
+        // Save Scenario to Local Portfolio
+        Button(
+            onClick = {
+                planTitleInput = "Loan Switch (${String.format("%.2f", currentRatePercent)}% ➔ ${String.format("%.2f", newRatePercent)}%)"
+                showSavePlanDialog = true
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("loan_switch_save_scenario_btn"),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0x33F59E0B),
+                contentColor = AmberAccent
             ),
-            planSummaryText = "Outstanding: ${CurrencyFormatter.formatInr(outstandingPrincipal)}, Current Rate: $currentRatePercent%, New Rate: $newRatePercent%, Monthly EMI Savings: ${CurrencyFormatter.formatInr(switchResult.monthlyEmiSavings)}, Net Lifetime Savings: ${CurrencyFormatter.formatInr(switchResult.netLifetimeSavings)}, Breakeven: ${switchResult.breakevenMonths} months."
-        )
+            border = BorderStroke(1.dp, AmberAccent.copy(alpha = 0.5f)),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Icon(Icons.Default.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Save Balance Transfer Scenario to Portfolio", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
     }
 
     // Save Scenario Dialog

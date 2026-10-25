@@ -108,6 +108,26 @@ object WhatsAppShareHelper {
         }
     }
 
+    const val OFFICIAL_APP_LINK = "https://nexzymoney.app"
+
+    /**
+     * Generates a concise, calculator-specific WhatsApp message with primary results,
+     * key supporting metrics, and the official NexzyMoney link.
+     */
+    fun shareCalculationToWhatsApp(
+        context: Context,
+        calculatorTitle: String,
+        primaryResultText: String,
+        supportingMetrics: List<Pair<String, String>> = emptyList(),
+        appLink: String = OFFICIAL_APP_LINK
+    ) {
+        val metricsFormatted = if (supportingMetrics.isNotEmpty()) {
+            "\n" + supportingMetrics.take(3).joinToString("\n") { "• ${it.first}: ${it.second}" }
+        } else ""
+        val message = "Calculated with NexzyMoney: My $calculatorTitle is $primaryResultText.$metricsFormatted\n\nTry the NexzyMoney financial calculators: $appLink"
+        shareText(context, message, targetWhatsApp = true)
+    }
+
     /**
      * Shares text via WhatsApp or Android Sharesheet.
      */

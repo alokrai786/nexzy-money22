@@ -25,8 +25,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.ui.components.ChartSlice
 import com.example.ui.components.FinancialResultActionsRow
 import com.example.ui.components.GlassCard
+import com.example.ui.components.ResultBreakdownItem
+import com.example.ui.components.ResultMetricChip
+import com.example.ui.components.StandardCalculatorResultCard
+import com.example.ui.components.StandardResultData
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
 import com.example.utils.DebtComparisonResult
@@ -323,20 +328,6 @@ fun DebtPayoffCalculatorView(
             }
         }
 
-        // Main Strategy View based on selected tab
-        when (selectedTab) {
-            PayoffDisplayTab.COMPARISON -> {
-                SideBySideComparisonCard(comparison = comparisonResult)
-            }
-            PayoffDisplayTab.AVALANCHE -> {
-                StrategyDetailCard(result = comparisonResult.avalanche)
-            }
-            PayoffDisplayTab.SNOWBALL -> {
-                StrategyDetailCard(result = comparisonResult.snowball)
-            }
-        }
-
-        // Standardized Financial Result Actions (PDF report, WhatsApp share, Milestone card, Gemini AI advice)
         val shareSummary = """
             ⚡ NexzyMoney Debt Freedom Strategy:
             • Total Outstanding Debt: ${CurrencyFormatter.formatInr(comparisonResult.initialTotalDebt)}
@@ -354,24 +345,61 @@ fun DebtPayoffCalculatorView(
             ${comparisonResult.recommendationSummary}
         """.trimIndent()
 
-        val metricsList = listOf(
-            "Initial Total Debt" to CurrencyFormatter.formatInr(comparisonResult.initialTotalDebt),
-            "Total Monthly Budget" to CurrencyFormatter.formatInr(comparisonResult.totalMonthlyBudget),
-            "Avalanche Timeline" to "${comparisonResult.avalanche.totalMonths} Months (${String.format("%.1f", comparisonResult.avalanche.totalYears)} yrs)",
-            "Avalanche Total Interest" to CurrencyFormatter.formatInr(comparisonResult.avalanche.totalInterestPaid),
-            "Snowball Timeline" to "${comparisonResult.snowball.totalMonths} Months (${String.format("%.1f", comparisonResult.snowball.totalYears)} yrs)",
-            "Snowball Total Interest" to CurrencyFormatter.formatInr(comparisonResult.snowball.totalInterestPaid),
-            "Interest Saved by Avalanche" to CurrencyFormatter.formatInr(comparisonResult.interestSavingsWithAvalanche)
-        )
-
-        FinancialResultActionsRow(
+        // Standardized Calculator Result Card
+        val debtResultData = StandardResultData(
             calculatorTitle = "Debt Avalanche vs Snowball",
             category = "Loans & Debt",
+            badgeTitle = "DEBT FREEDOM ENGINE",
+            badgeIcon = Icons.Default.Bolt,
+            highlightBadgeText = "${comparisonResult.avalanche.totalMonths} Mos to Free",
+            primaryResultLabel = "Interest Saved by Avalanche Method",
+            primaryResultValue = CurrencyFormatter.formatInr(comparisonResult.interestSavingsWithAvalanche),
+            primaryResultSubValue = "Debt Free in ${comparisonResult.avalanche.totalMonths} months (${String.format("%.1f", comparisonResult.avalanche.totalYears)} yrs)",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Total Debt Principal", CurrencyFormatter.formatInr(comparisonResult.initialTotalDebt), EmeraldPrimary),
+                ResultBreakdownItem("Avalanche Interest", CurrencyFormatter.formatInr(comparisonResult.avalanche.totalInterestPaid), AmberAccent),
+                ResultBreakdownItem("Snowball Interest", CurrencyFormatter.formatInr(comparisonResult.snowball.totalInterestPaid), Color(0xFF38BDF8)),
+                ResultBreakdownItem("Net Interest Saved", CurrencyFormatter.formatInr(comparisonResult.interestSavingsWithAvalanche), LimeAccent, isPrimaryHighlight = true)
+            ),
+            chartSlices = listOf(
+                ChartSlice("Principal Debt", comparisonResult.initialTotalDebt, EmeraldPrimary),
+                ChartSlice("Avalanche Interest", comparisonResult.avalanche.totalInterestPaid, AmberAccent),
+                ChartSlice("Snowball Extra Cost", kotlin.math.max(0.0, comparisonResult.snowball.totalInterestPaid - comparisonResult.avalanche.totalInterestPaid), Color(0xFFF43F5E))
+            ),
+            chartCenterTitle = CurrencyFormatter.formatCompactInr(comparisonResult.initialTotalDebt),
+            chartCenterSubtitle = "Total Debt",
+            metricChips = listOf(
+                ResultMetricChip("Avalanche Tenure", "${comparisonResult.avalanche.totalMonths} Mos", Icons.Default.Timer, EmeraldPrimary),
+                ResultMetricChip("Snowball Tenure", "${comparisonResult.snowball.totalMonths} Mos", Icons.Default.Schedule, Color(0xFF38BDF8)),
+                ResultMetricChip("Monthly Budget", CurrencyFormatter.formatCompactInr(comparisonResult.totalMonthlyBudget), Icons.Default.Payments, LimeAccent),
+                ResultMetricChip("First Debt Win", "Mo ${comparisonResult.firstSnowballWinMonth ?: 1}", Icons.Default.EmojiEvents, AmberAccent)
+            ),
             goalStatement = "Eliminate ${CurrencyFormatter.formatInr(comparisonResult.initialTotalDebt)} in debt and save ${CurrencyFormatter.formatInr(comparisonResult.interestSavingsWithAvalanche)} in interest",
-            metrics = metricsList,
             planSummaryText = shareSummary,
-            modifier = Modifier.padding(top = 8.dp)
+            additionalNotes = listOf(
+                comparisonResult.recommendationSummary,
+                "Avalanche mathematically minimizes total interest by targeting highest APR debts first.",
+                "Snowball clears smallest balance debts first for psychological momentum."
+            )
         )
+
+        StandardCalculatorResultCard(
+            data = debtResultData,
+            modifier = Modifier.fillMaxWidth().testTag("debt_standard_result_card")
+        )
+
+        // Detailed Tab Comparisons
+        when (selectedTab) {
+            PayoffDisplayTab.COMPARISON -> {
+                SideBySideComparisonCard(comparison = comparisonResult)
+            }
+            PayoffDisplayTab.AVALANCHE -> {
+                StrategyDetailCard(result = comparisonResult.avalanche)
+            }
+            PayoffDisplayTab.SNOWBALL -> {
+                StrategyDetailCard(result = comparisonResult.snowball)
+            }
+        }
     }
 
     // Add / Edit Debt Dialog

@@ -35,6 +35,10 @@ import com.example.ui.components.GlassCard
 import com.example.ui.components.LoanAmortizationVisualization
 import com.example.ui.components.SaveLoanReminderSection
 import com.example.ui.components.SavingsGrowthVisualization
+import com.example.ui.components.StandardCalculatorResultCard
+import com.example.ui.components.StandardResultData
+import com.example.ui.components.ResultBreakdownItem
+import com.example.ui.components.ResultMetricChip
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
 import com.example.utils.EmiReminderManager
@@ -267,71 +271,54 @@ fun SipCalculatorView() {
             onValueChange = { tenureYears = it.roundToInt() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(text = "Wealth Projection", color = SageGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val slices = listOf(
-                        ChartSlice("Invested", result.investedAmount, Color(0xFF64748B)),
-                        ChartSlice("Gains", result.estReturns, EmeraldPrimary)
-                    )
-                    DonutChart(
-                        slices = slices,
-                        modifier = Modifier.size(110.dp),
-                        strokeWidth = 16.dp,
-                        centerTitle = CurrencyFormatter.formatCompactInr(result.totalValue)
-                    )
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ResultMetricRow("Invested Amount", CurrencyFormatter.formatInr(result.investedAmount), TextSecondary)
-                        ResultMetricRow("Estimated Returns", CurrencyFormatter.formatInr(result.estReturns), EmeraldPrimary)
-                        HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                        ResultMetricRow("Total Future Value", CurrencyFormatter.formatInr(result.totalValue), TextPrimary, isBold = true)
-                    }
-                }
-            }
-        }
-
-        // Recharts-Style Growth Visualization
         val growthSchedule = remember(monthlySip, expectedReturn, tenureYears) {
             FinancialCalculators.generateSipGrowthSchedule(monthlySip, expectedReturn, tenureYears)
         }
-        SavingsGrowthVisualization(points = growthSchedule)
 
-        DownloadReportButton(
-            calculatorTitle = "SIP Wealth Projection",
-            category = "Investment",
-            modifier = Modifier.fillMaxWidth()
-        ) { email, mobile ->
-            PdfReportData(
-                calculatorTitle = "Systematic Investment Plan (SIP)",
-                category = "Mutual Funds & Equities",
-                userEmail = email,
-                userMobile = mobile,
-                summaryMetrics = listOf(
-                    PdfReportItem("Monthly Investment", CurrencyFormatter.formatInr(monthlySip)),
-                    PdfReportItem("Expected Return", "${expectedReturn.roundToInt()}% p.a."),
-                    PdfReportItem("Tenure", "$tenureYears Years"),
-                    PdfReportItem("Total Invested", CurrencyFormatter.formatInr(result.investedAmount)),
-                    PdfReportItem("Estimated Returns", CurrencyFormatter.formatInr(result.estReturns)),
-                    PdfReportItem("Future Corpus", CurrencyFormatter.formatInr(result.totalValue), isHighlight = true)
-                ),
-                tableHeaders = listOf("Year", "Invested", "Returns", "Total Corpus"),
-                tableRows = growthSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == tenureYears }.map {
-                    listOf("${it.year} Yrs", CurrencyFormatter.formatCompactInr(it.investedAmount), CurrencyFormatter.formatCompactInr(it.returnsEarned), CurrencyFormatter.formatCompactInr(it.totalValue))
-                },
-                additionalNotes = listOf(
-                    "Disciplined monthly contributions benefit exponentially from compounding.",
-                    "Review asset allocation periodically based on market cycles."
-                )
-            )
-        }
+        val multiplier = if (result.investedAmount > 0) result.totalValue / result.investedAmount else 1.0
+
+        val standardData = StandardResultData(
+            calculatorTitle = "SIP Wealth Planner",
+            category = "Investing & Wealth",
+            badgeTitle = "PROJECTED WEALTH",
+            badgeIcon = Icons.Default.TrendingUp,
+            highlightBadgeText = "${String.format(java.util.Locale.US, "%.1f", multiplier)}x Growth",
+            primaryResultLabel = "Estimated Total Maturity Corpus",
+            primaryResultValue = CurrencyFormatter.formatInr(result.totalValue),
+            primaryResultSubValue = "Wealth Gained: +${CurrencyFormatter.formatInr(result.estReturns)}",
+            chartSlices = listOf(
+                ChartSlice("Invested", result.investedAmount, Color(0xFF64748B)),
+                ChartSlice("Returns", result.estReturns, EmeraldPrimary)
+            ),
+            chartCenterTitle = CurrencyFormatter.formatCompactInr(result.totalValue),
+            breakdownItems = listOf(
+                ResultBreakdownItem("Total Invested", CurrencyFormatter.formatInr(result.investedAmount), Color(0xFF64748B)),
+                ResultBreakdownItem("Wealth Gain (Returns)", "+${CurrencyFormatter.formatInr(result.estReturns)}", EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Maturity Corpus", CurrencyFormatter.formatInr(result.totalValue), LimeAccent, isPrimaryHighlight = true)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Monthly SIP", CurrencyFormatter.formatInr(monthlySip), Icons.Default.Payments),
+                ResultMetricChip("Return Rate", "${expectedReturn.roundToInt()}% p.a.", Icons.Default.TrendingUp),
+                ResultMetricChip("Time Horizon", "$tenureYears Years", Icons.Default.Schedule)
+            ),
+            goalStatement = "Goal: Accumulate ${CurrencyFormatter.formatInr(result.totalValue)} in $tenureYears years with regular monthly SIP.",
+            planSummaryText = "Monthly SIP: ${CurrencyFormatter.formatInr(monthlySip)}, Return: ${expectedReturn}%, Tenure: $tenureYears years, Invested: ${CurrencyFormatter.formatInr(result.investedAmount)}, Wealth Gain: ${CurrencyFormatter.formatInr(result.estReturns)}, Total: ${CurrencyFormatter.formatInr(result.totalValue)}.",
+            additionalNotes = listOf(
+                "Disciplined monthly contributions benefit exponentially from compounding.",
+                "Review asset allocation periodically based on market cycles."
+            ),
+            progressionHeaders = listOf("Year", "Invested", "Returns", "Total Corpus"),
+            progressionRows = growthSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == tenureYears }.map {
+                listOf("${it.year} Yrs", CurrencyFormatter.formatCompactInr(it.investedAmount), CurrencyFormatter.formatCompactInr(it.returnsEarned), CurrencyFormatter.formatCompactInr(it.totalValue))
+            }
+        )
+
+        StandardCalculatorResultCard(
+            data = standardData,
+            customChart = {
+                SavingsGrowthVisualization(points = growthSchedule)
+            }
+        )
     }
 }
 
@@ -377,52 +364,55 @@ fun StepUpSipCalculatorView() {
             onValueChange = { tenureYears = it.roundToInt() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Step-Up Compounding Effect", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Total Amount Invested", CurrencyFormatter.formatInr(result.totalInvested), TextSecondary)
-                ResultMetricRow("Wealth Generated (Returns)", CurrencyFormatter.formatInr(result.estReturns), EmeraldPrimary)
-                ResultMetricRow("Final Year Monthly SIP", CurrencyFormatter.formatInr(result.finalMonthlySip), SageGreen)
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Maturity Corpus", CurrencyFormatter.formatInr(result.maturityValue), TextPrimary, isBold = true)
-            }
-        }
-
-        // Recharts-Style Growth Visualization
         val stepUpSchedule = remember(initialMonthly, annualStepUp, expectedReturn, tenureYears) {
             FinancialCalculators.generateStepUpSipGrowthSchedule(initialMonthly, annualStepUp, expectedReturn, tenureYears)
         }
-        SavingsGrowthVisualization(points = stepUpSchedule, title = "Step-Up Wealth Timeline")
 
-        DownloadReportButton(
-            calculatorTitle = "Step-Up SIP Projection",
-            category = "Investment",
-            modifier = Modifier.fillMaxWidth()
-        ) { email, mobile ->
-            PdfReportData(
-                calculatorTitle = "Step-Up SIP Calculator",
-                category = "Mutual Funds & Equities",
-                userEmail = email,
-                userMobile = mobile,
-                summaryMetrics = listOf(
-                    PdfReportItem("Starting Monthly SIP", CurrencyFormatter.formatInr(initialMonthly)),
-                    PdfReportItem("Annual Step-Up", "${annualStepUp.roundToInt()}%"),
-                    PdfReportItem("Expected Return", "${expectedReturn.roundToInt()}% p.a."),
-                    PdfReportItem("Total Invested", CurrencyFormatter.formatInr(result.totalInvested)),
-                    PdfReportItem("Wealth Generated", CurrencyFormatter.formatInr(result.estReturns)),
-                    PdfReportItem("Final Year SIP", CurrencyFormatter.formatInr(result.finalMonthlySip) + "/mo"),
-                    PdfReportItem("Maturity Corpus", CurrencyFormatter.formatInr(result.maturityValue), isHighlight = true)
-                ),
-                tableHeaders = listOf("Year", "Invested", "Returns", "Total Value"),
-                tableRows = stepUpSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == tenureYears }.map {
-                    listOf("${it.year} Yrs", CurrencyFormatter.formatCompactInr(it.investedAmount), CurrencyFormatter.formatCompactInr(it.returnsEarned), CurrencyFormatter.formatCompactInr(it.totalValue))
-                },
-                additionalNotes = listOf(
-                    "Stepping up your monthly SIP with annual salary increments creates multi-crore wealth significantly earlier.",
-                    "Even an incremental 10% annual bump can double your ultimate retirement corpus."
-                )
-            )
-        }
+        val multiplier = if (result.totalInvested > 0) result.maturityValue / result.totalInvested else 1.0
+
+        val standardData = StandardResultData(
+            calculatorTitle = "Step-Up SIP Calculator",
+            category = "Investing & Wealth",
+            badgeTitle = "STEP-UP WEALTH",
+            badgeIcon = Icons.Default.Timeline,
+            highlightBadgeText = "+${annualStepUp.roundToInt()}% Yearly Step-Up (${String.format(java.util.Locale.US, "%.1f", multiplier)}x)",
+            primaryResultLabel = "Projected Maturity Corpus",
+            primaryResultValue = CurrencyFormatter.formatInr(result.maturityValue),
+            primaryResultSubValue = "Final Year SIP: ${CurrencyFormatter.formatInr(result.finalMonthlySip)}/mo",
+            chartSlices = listOf(
+                ChartSlice("Invested", result.totalInvested, Color(0xFF64748B)),
+                ChartSlice("Wealth Gain", result.estReturns, EmeraldPrimary)
+            ),
+            chartCenterTitle = CurrencyFormatter.formatCompactInr(result.maturityValue),
+            breakdownItems = listOf(
+                ResultBreakdownItem("Total Amount Invested", CurrencyFormatter.formatInr(result.totalInvested), Color(0xFF64748B)),
+                ResultBreakdownItem("Wealth Gain (Returns)", "+${CurrencyFormatter.formatInr(result.estReturns)}", EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Final Year Monthly SIP", "${CurrencyFormatter.formatInr(result.finalMonthlySip)}/mo", SageGreen),
+                ResultBreakdownItem("Maturity Corpus", CurrencyFormatter.formatInr(result.maturityValue), LimeAccent, isPrimaryHighlight = true)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Starting SIP", CurrencyFormatter.formatInr(initialMonthly), Icons.Default.Payments),
+                ResultMetricChip("Annual Step-Up", "${annualStepUp.roundToInt()}%", Icons.Default.NorthEast),
+                ResultMetricChip("Tenure", "$tenureYears Years", Icons.Default.Schedule)
+            ),
+            goalStatement = "Goal: Accumulate ${CurrencyFormatter.formatInr(result.maturityValue)} with Step-Up SIP.",
+            planSummaryText = "Starting SIP: ${CurrencyFormatter.formatInr(initialMonthly)}, Step-Up: ${annualStepUp}%, Tenure: $tenureYears years, Invested: ${CurrencyFormatter.formatInr(result.totalInvested)}, Returns: ${CurrencyFormatter.formatInr(result.estReturns)}, Total: ${CurrencyFormatter.formatInr(result.maturityValue)}.",
+            additionalNotes = listOf(
+                "Stepping up your monthly SIP with annual salary increments creates multi-crore wealth significantly earlier.",
+                "Even an incremental 10% annual bump can double your ultimate retirement corpus."
+            ),
+            progressionHeaders = listOf("Year", "Invested", "Returns", "Total Value"),
+            progressionRows = stepUpSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == tenureYears }.map {
+                listOf("${it.year} Yrs", CurrencyFormatter.formatCompactInr(it.investedAmount), CurrencyFormatter.formatCompactInr(it.returnsEarned), CurrencyFormatter.formatCompactInr(it.totalValue))
+            }
+        )
+
+        StandardCalculatorResultCard(
+            data = standardData,
+            customChart = {
+                SavingsGrowthVisualization(points = stepUpSchedule, title = "Step-Up Compounding Schedule")
+            }
+        )
     }
 }
 
@@ -473,58 +463,51 @@ fun IncomeTaxCalculatorView() {
             onValueChange = { hra = it.toDouble() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "FY 2024-25 / 2025-26 Tax Comparison",
-                    color = LimeAccent,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
+        val bestTax = kotlin.math.min(result.newRegimeTax, result.oldRegimeTax)
+        val inHand = salary - bestTax
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text(text = "New Regime Tax", color = TextSecondary, fontSize = 11.sp)
-                        Text(
-                            text = CurrencyFormatter.formatInr(result.newRegimeTax),
-                            color = if (result.newRegimeTax <= result.oldRegimeTax) EmeraldPrimary else TextPrimary,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(text = "Standard Ded: ₹75,000", color = TextMuted, fontSize = 10.sp)
-                    }
+        val standardData = StandardResultData(
+            calculatorTitle = "Income Tax Calculator",
+            category = "Loans & Taxes",
+            badgeTitle = "TAX OPTIMIZATION",
+            badgeIcon = Icons.Default.ReceiptLong,
+            highlightBadgeText = if (result.taxSaved > 0) "Save ${CurrencyFormatter.formatCompactInr(result.taxSaved)}" else "FY 2025-26 Slabs",
+            primaryResultLabel = "Recommended Tax Payable (${if (result.newRegimeTax <= result.oldRegimeTax) "New Regime" else "Old Regime"})",
+            primaryResultValue = CurrencyFormatter.formatInr(bestTax),
+            primaryResultSubValue = "Net Take-Home Annual: ${CurrencyFormatter.formatInr(inHand)} (${CurrencyFormatter.formatInr(inHand / 12.0)}/mo)",
+            chartSlices = listOf(
+                ChartSlice("Net Take-Home", inHand, EmeraldPrimary),
+                ChartSlice("Tax Payable", bestTax.coerceAtLeast(1.0), Color(0xFFF43F5E)),
+                ChartSlice("Deductions/Exemptions", (deductions80C + health80D + hra).coerceAtLeast(1.0), Color(0xFF38BDF8))
+            ),
+            chartCenterTitle = CurrencyFormatter.formatCompactInr(bestTax),
+            breakdownItems = listOf(
+                ResultBreakdownItem("New Regime Tax (₹75k Standard Ded)", CurrencyFormatter.formatInr(result.newRegimeTax), if (result.newRegimeTax <= result.oldRegimeTax) EmeraldPrimary else TextSecondary, isPrimaryHighlight = result.newRegimeTax <= result.oldRegimeTax),
+                ResultBreakdownItem("Old Regime Tax (With 80C, 80D, HRA)", CurrencyFormatter.formatInr(result.oldRegimeTax), if (result.oldRegimeTax < result.newRegimeTax) EmeraldPrimary else TextSecondary, isPrimaryHighlight = result.oldRegimeTax < result.newRegimeTax),
+                ResultBreakdownItem("Tax Saved by Optimal Regime", CurrencyFormatter.formatInr(result.taxSaved), LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("Recommendation", result.recommendation, SageGreen)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Gross CTC", CurrencyFormatter.formatInr(salary), Icons.Default.Payments),
+                ResultMetricChip("Std Deduction", "₹75,000", Icons.Default.Shield),
+                ResultMetricChip("80C Claimed", CurrencyFormatter.formatInr(deductions80C), Icons.Default.Savings),
+                ResultMetricChip("HRA Claimed", CurrencyFormatter.formatInr(hra), Icons.Default.Home)
+            ),
+            goalStatement = "Income Tax: Recommended ${result.recommendation} with ${CurrencyFormatter.formatInr(bestTax)} tax payable.",
+            planSummaryText = "CTC: ${CurrencyFormatter.formatInr(salary)}, New Regime Tax: ${CurrencyFormatter.formatInr(result.newRegimeTax)}, Old Regime Tax: ${CurrencyFormatter.formatInr(result.oldRegimeTax)}, Recommended: ${result.recommendation}, Tax Saved: ${CurrencyFormatter.formatInr(result.taxSaved)}.",
+            additionalNotes = listOf(
+                "New Regime offers standard deduction of ₹75,000 for salaried employees and zero tax up to ₹7.75 Lakhs under rebate.",
+                "Old Regime is advantageous if you claim significant HRA, Section 80C, 80D, and home loan interest."
+            ),
+            progressionHeaders = listOf("Component", "Old Regime", "New Regime", "Delta"),
+            progressionRows = listOf(
+                listOf("Standard Deduction", "₹50,000", "₹75,000", "+₹25,000"),
+                listOf("80C + 80D Deductions", CurrencyFormatter.formatCompactInr(deductions80C + health80D), "N/A", "Old Only"),
+                listOf("Total Tax Payable", CurrencyFormatter.formatCompactInr(result.oldRegimeTax), CurrencyFormatter.formatCompactInr(result.newRegimeTax), CurrencyFormatter.formatCompactInr(result.taxSaved))
+            )
+        )
 
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(text = "Old Regime Tax", color = TextSecondary, fontSize = 11.sp)
-                        Text(
-                            text = CurrencyFormatter.formatInr(result.oldRegimeTax),
-                            color = if (result.oldRegimeTax < result.newRegimeTax) EmeraldPrimary else TextPrimary,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(text = "With 80C, 80D & HRA", color = TextMuted, fontSize = 10.sp)
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0x3310B981))
-                        .padding(10.dp)
-                ) {
-                    Text(
-                        text = "Recommendation: ${result.recommendation}",
-                        color = LimeAccent,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -595,16 +578,40 @@ fun HraCalculatorView() {
             )
         }
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Section 10(13A) Exemption Result", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Tax-Exempt HRA", CurrencyFormatter.formatInr(result.exemptHra), EmeraldPrimary, isBold = true)
-                ResultMetricRow("Taxable HRA Added to Income", CurrencyFormatter.formatInr(result.taxableHra), TextSecondary)
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Approx. Tax Saved (at 30% slab)", CurrencyFormatter.formatInr(result.approxTaxSaved), LimeAccent, isBold = true)
-                Text(text = "Basis: ${result.calculationCondition}", color = TextMuted, fontSize = 10.sp)
-            }
-        }
+        val standardData = StandardResultData(
+            calculatorTitle = "HRA Exemption Calculator",
+            category = "Loans & Taxes",
+            badgeTitle = "HRA TAX EXEMPTION",
+            badgeIcon = Icons.Default.Apartment,
+            highlightBadgeText = if (isMetro) "Metro (50% Basic)" else "Non-Metro (40% Basic)",
+            primaryResultLabel = "Section 10(13A) Tax-Exempt HRA",
+            primaryResultValue = CurrencyFormatter.formatInr(result.exemptHra),
+            primaryResultSubValue = "Estimated Tax Saved (~30% slab): ${CurrencyFormatter.formatInr(result.approxTaxSaved)}",
+            chartSlices = listOf(
+                ChartSlice("Tax-Exempt HRA", result.exemptHra, EmeraldPrimary),
+                ChartSlice("Taxable HRA", result.taxableHra.coerceAtLeast(1.0), Color(0xFFF43F5E))
+            ),
+            chartCenterTitle = CurrencyFormatter.formatCompactInr(result.exemptHra),
+            breakdownItems = listOf(
+                ResultBreakdownItem("Tax-Exempt HRA", CurrencyFormatter.formatInr(result.exemptHra), EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Taxable HRA Added to Income", CurrencyFormatter.formatInr(result.taxableHra), Color(0xFFFDA4AF)),
+                ResultBreakdownItem("Approx Tax Saved (30% slab)", CurrencyFormatter.formatInr(result.approxTaxSaved), LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("Limiting Rule", result.calculationCondition, TextMuted)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Basic Salary", CurrencyFormatter.formatInr(basicSalary), Icons.Default.Payments),
+                ResultMetricChip("HRA Received", CurrencyFormatter.formatInr(hraReceived), Icons.Default.AccountBalance),
+                ResultMetricChip("Rent Paid", CurrencyFormatter.formatInr(rentPaid), Icons.Default.Home)
+            ),
+            goalStatement = "HRA Exemption: Save approx ${CurrencyFormatter.formatInr(result.approxTaxSaved)} in taxes with ${CurrencyFormatter.formatInr(result.exemptHra)} exemption.",
+            planSummaryText = "Basic: ${CurrencyFormatter.formatInr(basicSalary)}, HRA: ${CurrencyFormatter.formatInr(hraReceived)}, Rent: ${CurrencyFormatter.formatInr(rentPaid)}, Metro: $isMetro, Exempt HRA: ${CurrencyFormatter.formatInr(result.exemptHra)}, Tax Saved: ${CurrencyFormatter.formatInr(result.approxTaxSaved)}.",
+            additionalNotes = listOf(
+                "Section 10(13A) exemption is lowest of: 1) Actual HRA, 2) 50% basic (metro) / 40% (non-metro), 3) Rent paid minus 10% basic salary.",
+                "HRA exemption is only applicable under the Old Tax Regime."
+            )
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -643,17 +650,45 @@ fun CryptoTaxCalculatorView() {
             onValueChange = { sellValue = it.toDouble() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Section 115BBH Crypto Rules", color = Color(0xFFFBBF24), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Net Crypto Profit", CurrencyFormatter.formatInr(result.profit), TextPrimary)
-                ResultMetricRow("Flat 30% Tax + 4% Cess (31.2%)", CurrencyFormatter.formatInr(result.totalTaxPayable), Color(0xFFFDA4AF), isBold = true)
-                ResultMetricRow("1% TDS Deducted on Sell (Sec 194S)", CurrencyFormatter.formatInr(result.tds1Percent), TextSecondary)
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Net In-Hand Realization", CurrencyFormatter.formatInr(result.netInHand), EmeraldPrimary, isBold = true)
-                Text(text = "Note: No deductions for electricity/gadgets. No loss set-off against other crypto.", color = TextMuted, fontSize = 10.sp)
-            }
+        val cryptoSlices = remember(result) {
+            listOf(
+                ChartSlice("Net In-Hand", result.netInHand, EmeraldPrimary),
+                ChartSlice("Tax (31.2%)", result.totalTaxPayable, Color(0xFFF43F5E)),
+                ChartSlice("TDS 1%", result.tds1Percent, Color(0xFFFBBF24))
+            )
         }
+
+        val standardData = StandardResultData(
+            calculatorTitle = "Crypto Tax (Section 115BBH)",
+            calculatorCategory = "Taxation & Compliance",
+            description = "Flat 30% tax on Virtual Digital Assets (VDAs) + 4% cess with 1% TDS under Section 194S.",
+            primaryResultLabel = "Net Realization In-Hand",
+            primaryResultValue = CurrencyFormatter.formatInr(result.netInHand),
+            donutSlices = cryptoSlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.netInHand),
+            donutCenterSubtitle = "Net Proceeds",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Net In-Hand Proceeds", CurrencyFormatter.formatInr(result.netInHand), EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Flat 30% Tax + 4% Cess (31.2%)", CurrencyFormatter.formatInr(result.totalTaxPayable), Color(0xFFFDA4AF), isPrimaryHighlight = true),
+                ResultBreakdownItem("1% TDS Withheld (Sec 194S)", CurrencyFormatter.formatInr(result.tds1Percent), Color(0xFFFBBF24)),
+                ResultBreakdownItem("Net Crypto Capital Profit", CurrencyFormatter.formatInr(result.profit), TextPrimary)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Acquisition Cost", CurrencyFormatter.formatCompactInr(buyCost), Icons.Default.Payments),
+                ResultMetricChip("Sale Value", CurrencyFormatter.formatCompactInr(sellValue), Icons.Default.TrendingUp),
+                ResultMetricChip("Gross Profit", CurrencyFormatter.formatCompactInr(result.profit), Icons.Default.CurrencyBitcoin),
+                ResultMetricChip("Tax Rate", "31.2% Flat", Icons.Default.Shield)
+            ),
+            goalStatement = "Net realization from crypto sale: ${CurrencyFormatter.formatInr(result.netInHand)} after paying ${CurrencyFormatter.formatInr(result.totalTaxPayable)} tax.",
+            planSummaryText = "Buy: ${CurrencyFormatter.formatInr(buyCost)}, Sell: ${CurrencyFormatter.formatInr(sellValue)}, Profit: ${CurrencyFormatter.formatInr(result.profit)}, Tax: ${CurrencyFormatter.formatInr(result.totalTaxPayable)}, Net In-Hand: ${CurrencyFormatter.formatInr(result.netInHand)}.",
+            additionalNotes = listOf(
+                "Section 115BBH does not allow deduction of any expenses (such as internet, mining rigs, electricity) except acquisition cost.",
+                "Losses in one crypto cannot be set off against gains in another crypto or any other income head.",
+                "TDS under Section 194S can be claimed as a credit when filing your Annual ITR-2 / ITR-3."
+            )
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -668,6 +703,10 @@ fun PersonalLoanCalculatorView() {
 
     val result = remember(principal, rate, years) {
         FinancialCalculators.calculatePersonalLoan(principal, rate, years)
+    }
+
+    val amortizationSchedule = remember(principal, rate, years) {
+        FinancialCalculators.generateAmortizationSchedule(principal, rate, years)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -698,27 +737,55 @@ fun PersonalLoanCalculatorView() {
             onValueChange = { years = it.roundToInt() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Repayment Overview", color = SageGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Monthly EMI", CurrencyFormatter.formatInr(result.emi) + "/mo", EmeraldPrimary, isBold = true)
-                ResultMetricRow("Total Interest Payable", CurrencyFormatter.formatInr(result.totalInterest), Color(0xFFFDA4AF))
-                ResultMetricRow("Estimated Processing Fee (~1.5%)", CurrencyFormatter.formatInr(result.processingFeeApprox), TextMuted)
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Total Payment (Principal + Interest)", CurrencyFormatter.formatInr(result.totalPayment), TextPrimary)
-            }
+        val loanSlices = remember(principal, result.totalInterest) {
+            listOf(
+                ChartSlice("Principal", principal, Color(0xFF38BDF8)),
+                ChartSlice("Interest", result.totalInterest, Color(0xFFF43F5E))
+            )
         }
 
-        // Recharts Amortization Schedule
-        val amortizationSchedule = remember(principal, rate, years) {
-            FinancialCalculators.generateAmortizationSchedule(principal, rate, years)
-        }
-        LoanAmortizationVisualization(
-            points = amortizationSchedule,
-            initialPrincipal = principal,
-            title = "Personal Loan Repayment Schedule",
-            subtitle = "Yearly Principal vs. Interest breakdown and debt reduction"
+        val standardData = StandardResultData(
+            calculatorTitle = "Personal Loan EMI Calculator",
+            calculatorCategory = "Loans & Borrowing",
+            description = "Accurate monthly reducing balance EMI with total interest and amortization schedule.",
+            primaryResultLabel = "Monthly EMI",
+            primaryResultValue = CurrencyFormatter.formatInr(result.emi) + "/mo",
+            donutSlices = loanSlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.emi),
+            donutCenterSubtitle = "EMI / mo",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Monthly EMI", CurrencyFormatter.formatInr(result.emi) + "/mo", EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total Interest Payable", CurrencyFormatter.formatInr(result.totalInterest), Color(0xFFFDA4AF)),
+                ResultBreakdownItem("Total Repayment Amount", CurrencyFormatter.formatInr(result.totalPayment), TextPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Approx Processing Fee (~1.5%)", CurrencyFormatter.formatInr(result.processingFeeApprox), TextMuted)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Loan Principal", CurrencyFormatter.formatCompactInr(principal), Icons.Default.Payments),
+                ResultMetricChip("Interest Rate", "${String.format(java.util.Locale.US, "%.1f", rate)}% p.a.", Icons.Default.TrendingUp),
+                ResultMetricChip("Tenure", "$years Yrs", Icons.Default.Schedule),
+                ResultMetricChip("Total Interest", CurrencyFormatter.formatCompactInr(result.totalInterest), Icons.Default.AccountBalance)
+            ),
+            goalStatement = "Repay ${CurrencyFormatter.formatInr(principal)} loan at ${CurrencyFormatter.formatInr(result.emi)}/mo with total interest of ${CurrencyFormatter.formatInr(result.totalInterest)}.",
+            planSummaryText = "Principal: ${CurrencyFormatter.formatInr(principal)}, Interest Rate: $rate%, Tenure: $years yrs, Monthly EMI: ${CurrencyFormatter.formatInr(result.emi)}, Total Repayment: ${CurrencyFormatter.formatInr(result.totalPayment)}.",
+            additionalNotes = listOf(
+                "Personal loan interest is charged on a reducing balance basis.",
+                "Prepaying even 1 extra EMI every year can save substantial interest expenses."
+            ),
+            progressionHeaders = listOf("Year", "Principal Paid", "Interest Paid", "Balance"),
+            progressionRows = amortizationSchedule.map {
+                listOf("${it.year} Yr", CurrencyFormatter.formatCompactInr(it.principalPaidYear), CurrencyFormatter.formatCompactInr(it.interestPaidYear), CurrencyFormatter.formatCompactInr(it.remainingBalance))
+            },
+            customChart = {
+                LoanAmortizationVisualization(
+                    points = amortizationSchedule,
+                    initialPrincipal = principal,
+                    title = "Personal Loan Repayment Schedule",
+                    subtitle = "Yearly Principal vs. Interest breakdown and debt reduction"
+                )
+            }
         )
+
+        StandardCalculatorResultCard(data = standardData)
 
         // Save Loan to EMI Payment Reminders
         SaveLoanReminderSection(
@@ -728,35 +795,6 @@ fun PersonalLoanCalculatorView() {
             tenureMonths = years * 12,
             defaultBank = "HDFC / ICICI"
         )
-
-        DownloadReportButton(
-            calculatorTitle = "Personal Loan Amortization Plan",
-            category = "Loans & Debt",
-            modifier = Modifier.fillMaxWidth()
-        ) { email, mobile ->
-            PdfReportData(
-                calculatorTitle = "Personal Loan EMI & Repayment",
-                category = "Loans & Borrowing",
-                userEmail = email,
-                userMobile = mobile,
-                summaryMetrics = listOf(
-                    PdfReportItem("Loan Principal", CurrencyFormatter.formatInr(principal)),
-                    PdfReportItem("Interest Rate", "${String.format(java.util.Locale.US, "%.1f", rate)}% p.a."),
-                    PdfReportItem("Loan Tenure", "$years Years"),
-                    PdfReportItem("Monthly EMI", CurrencyFormatter.formatInr(result.emi) + "/mo", isHighlight = true),
-                    PdfReportItem("Total Interest", CurrencyFormatter.formatInr(result.totalInterest)),
-                    PdfReportItem("Total Repayment", CurrencyFormatter.formatInr(result.totalPayment))
-                ),
-                tableHeaders = listOf("Year", "Principal Paid", "Interest Paid", "Balance"),
-                tableRows = amortizationSchedule.map {
-                    listOf("${it.year} Yr", CurrencyFormatter.formatCompactInr(it.principalPaidYear), CurrencyFormatter.formatCompactInr(it.interestPaidYear), CurrencyFormatter.formatCompactInr(it.remainingBalance))
-                },
-                additionalNotes = listOf(
-                    "Personal loan interest is charged on a reducing balance basis.",
-                    "Prepaying even 1 extra EMI every year can save substantial interest expenses."
-                )
-            )
-        }
     }
 }
 
@@ -772,6 +810,10 @@ fun CarLoanCalculatorView() {
 
     val result = remember(onRoadPrice, downPayment, rate, tenure) {
         FinancialCalculators.calculateCarLoan(onRoadPrice, downPayment, rate, tenure)
+    }
+
+    val carAmortization = remember(result.loanAmount, rate, tenure) {
+        FinancialCalculators.generateAmortizationSchedule(result.loanAmount, rate, tenure)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -811,27 +853,56 @@ fun CarLoanCalculatorView() {
             onValueChange = { tenure = it.roundToInt() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Car Financing Cost", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Loan Amount Financed", CurrencyFormatter.formatInr(result.loanAmount), TextSecondary)
-                ResultMetricRow("Monthly Car EMI", CurrencyFormatter.formatInr(result.emi) + "/mo", EmeraldPrimary, isBold = true)
-                ResultMetricRow("Total Financing Interest", CurrencyFormatter.formatInr(result.totalInterest), Color(0xFFFDA4AF))
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Total Cost of Ownership", CurrencyFormatter.formatInr(result.totalCostOfCar), TextPrimary)
-            }
+        val carSlices = remember(result.loanAmount, result.totalInterest) {
+            listOf(
+                ChartSlice("Loan Financed", result.loanAmount, Color(0xFF38BDF8)),
+                ChartSlice("Interest Cost", result.totalInterest, Color(0xFFF43F5E))
+            )
         }
 
-        // Recharts Amortization Schedule
-        val carAmortization = remember(result.loanAmount, rate, tenure) {
-            FinancialCalculators.generateAmortizationSchedule(result.loanAmount, rate, tenure)
-        }
-        LoanAmortizationVisualization(
-            points = carAmortization,
-            initialPrincipal = result.loanAmount,
-            title = "Car Loan Amortization Schedule",
-            subtitle = "Yearly Principal vs. Interest payoff breakdown"
+        val standardData = StandardResultData(
+            calculatorTitle = "Car Loan EMI & Financing",
+            calculatorCategory = "Auto Financing",
+            description = "Calculate vehicle monthly EMI, total interest, and total cost of ownership.",
+            primaryResultLabel = "Monthly Car EMI",
+            primaryResultValue = CurrencyFormatter.formatInr(result.emi) + "/mo",
+            donutSlices = carSlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.emi),
+            donutCenterSubtitle = "EMI / mo",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Monthly Car EMI", CurrencyFormatter.formatInr(result.emi) + "/mo", EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Loan Amount Financed", CurrencyFormatter.formatInr(result.loanAmount), TextSecondary),
+                ResultBreakdownItem("Total Financing Interest", CurrencyFormatter.formatInr(result.totalInterest), Color(0xFFFDA4AF)),
+                ResultBreakdownItem("Down Payment", CurrencyFormatter.formatInr(downPayment), Color(0xFF38BDF8)),
+                ResultBreakdownItem("Total Cost of Ownership", CurrencyFormatter.formatInr(result.totalCostOfCar), TextPrimary, isPrimaryHighlight = true)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("On-Road Price", CurrencyFormatter.formatCompactInr(onRoadPrice), Icons.Default.DirectionsCar),
+                ResultMetricChip("Down Payment", CurrencyFormatter.formatCompactInr(downPayment), Icons.Default.Payments),
+                ResultMetricChip("Loan Financed", CurrencyFormatter.formatCompactInr(result.loanAmount), Icons.Default.AccountBalance),
+                ResultMetricChip("Total Interest", CurrencyFormatter.formatCompactInr(result.totalInterest), Icons.Default.TrendingUp)
+            ),
+            goalStatement = "Own a ${CurrencyFormatter.formatInr(onRoadPrice)} car with EMI of ${CurrencyFormatter.formatInr(result.emi)}/mo across $tenure years.",
+            planSummaryText = "Vehicle: ${CurrencyFormatter.formatInr(onRoadPrice)}, Down Payment: ${CurrencyFormatter.formatInr(downPayment)}, Loan: ${CurrencyFormatter.formatInr(result.loanAmount)}, Rate: $rate%, EMI: ${CurrencyFormatter.formatInr(result.emi)}/mo, Total Cost: ${CurrencyFormatter.formatInr(result.totalCostOfCar)}.",
+            additionalNotes = listOf(
+                "Consider budgeting for insurance renewals, maintenance, and fuel when planning vehicle affordability.",
+                "Higher upfront down payment reduces the total interest paid and lowers negative equity risk."
+            ),
+            progressionHeaders = listOf("Year", "Principal Paid", "Interest Paid", "Balance"),
+            progressionRows = carAmortization.map {
+                listOf("${it.year} Yr", CurrencyFormatter.formatCompactInr(it.principalPaidYear), CurrencyFormatter.formatCompactInr(it.interestPaidYear), CurrencyFormatter.formatCompactInr(it.remainingBalance))
+            },
+            customChart = {
+                LoanAmortizationVisualization(
+                    points = carAmortization,
+                    initialPrincipal = result.loanAmount,
+                    title = "Car Loan Amortization Schedule",
+                    subtitle = "Yearly Principal vs. Interest payoff breakdown"
+                )
+            }
         )
+
+        StandardCalculatorResultCard(data = standardData)
 
         // Save Car Loan to EMI Payment Reminders
         SaveLoanReminderSection(
@@ -839,37 +910,8 @@ fun CarLoanCalculatorView() {
             monthlyEmi = result.emi,
             category = EmiLoanCategory.CAR,
             tenureMonths = tenure * 12,
-            defaultBank = "SBI Auto Loan"
+            defaultBank = "SBI / HDFC Auto"
         )
-
-        DownloadReportButton(
-            calculatorTitle = "Auto Loan Amortization Plan",
-            category = "Vehicle Financing",
-            modifier = Modifier.fillMaxWidth()
-        ) { email, mobile ->
-            PdfReportData(
-                calculatorTitle = "Car Loan EMI & Financing Report",
-                category = "Auto Financing",
-                userEmail = email,
-                userMobile = mobile,
-                summaryMetrics = listOf(
-                    PdfReportItem("Vehicle On-Road Price", CurrencyFormatter.formatInr(onRoadPrice)),
-                    PdfReportItem("Down Payment", CurrencyFormatter.formatInr(downPayment)),
-                    PdfReportItem("Loan Amount Financed", CurrencyFormatter.formatInr(result.loanAmount)),
-                    PdfReportItem("Monthly EMI", CurrencyFormatter.formatInr(result.emi) + "/mo", isHighlight = true),
-                    PdfReportItem("Total Interest", CurrencyFormatter.formatInr(result.totalInterest)),
-                    PdfReportItem("Total Cost of Car", CurrencyFormatter.formatInr(result.totalCostOfCar))
-                ),
-                tableHeaders = listOf("Year", "Principal", "Interest", "Loan Balance"),
-                tableRows = carAmortization.map {
-                    listOf("${it.year} Yr", CurrencyFormatter.formatCompactInr(it.principalPaidYear), CurrencyFormatter.formatCompactInr(it.interestPaidYear), CurrencyFormatter.formatCompactInr(it.remainingBalance))
-                },
-                additionalNotes = listOf(
-                    "Consider budgeting for insurance, road tax renewals, and maintenance costs.",
-                    "Higher upfront down payments reduce interest burden and keep your loan-to-value ratio healthy."
-                )
-            )
-        }
     }
 }
 
@@ -922,30 +964,44 @@ fun RentVsBuyCalculatorView() {
             onValueChange = { horizonYears = it.roundToInt() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0x3310B981))
-                        .padding(10.dp)
-                ) {
-                    Text(
-                        text = "Result: ${result.betterOption} creates ₹${CurrencyFormatter.formatCompactInr(result.wealthDifference)} more net wealth over $horizonYears years!",
-                        color = LimeAccent,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                ResultMetricRow("Wealth from Buying (Property value - loan)", CurrencyFormatter.formatInr(result.buyingWealth), if (result.betterOption.startsWith("Buy")) EmeraldPrimary else TextSecondary)
-                ResultMetricRow("Wealth from Renting (Downpayment + EMI savings SIP)", CurrencyFormatter.formatInr(result.rentingWealth), if (result.betterOption.startsWith("Rent")) EmeraldPrimary else TextSecondary)
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Monthly Home EMI if Bought", CurrencyFormatter.formatInr(result.monthlyEmi), Color(0xFFFDA4AF))
-                ResultMetricRow("Total Rent Paid over $horizonYears Years", CurrencyFormatter.formatInr(result.totalRentPaid), TextMuted)
-            }
+        val rentVsBuySlices = remember(result.buyingWealth, result.rentingWealth) {
+            listOf(
+                ChartSlice("Buying Wealth", result.buyingWealth, if (result.betterOption.startsWith("Buy")) EmeraldPrimary else Color(0xFF64748B)),
+                ChartSlice("Renting Wealth", result.rentingWealth, if (result.betterOption.startsWith("Rent")) EmeraldPrimary else Color(0xFF38BDF8))
+            )
         }
+
+        val standardData = StandardResultData(
+            calculatorTitle = "Rent vs Buy Decision Engine",
+            calculatorCategory = "Real Estate & Housing",
+            description = "Comprehensive net wealth comparison between buying a home vs renting and investing the difference.",
+            primaryResultLabel = "Better Financial Choice",
+            primaryResultValue = "${result.betterOption} (+${CurrencyFormatter.formatCompactInr(result.wealthDifference)})",
+            donutSlices = rentVsBuySlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.wealthDifference),
+            donutCenterSubtitle = "Net Advantage",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Wealth from Buying (Asset - Loan)", CurrencyFormatter.formatInr(result.buyingWealth), if (result.betterOption.startsWith("Buy")) EmeraldPrimary else TextSecondary, isPrimaryHighlight = result.betterOption.startsWith("Buy")),
+                ResultBreakdownItem("Wealth from Renting + SIP", CurrencyFormatter.formatInr(result.rentingWealth), if (result.betterOption.startsWith("Rent")) EmeraldPrimary else TextSecondary, isPrimaryHighlight = result.betterOption.startsWith("Rent")),
+                ResultBreakdownItem("Monthly EMI if Bought", CurrencyFormatter.formatInr(result.monthlyEmi), Color(0xFFFDA4AF)),
+                ResultBreakdownItem("Total Rent Paid Over $horizonYears Years", CurrencyFormatter.formatInr(result.totalRentPaid), TextMuted)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Horizon", "$horizonYears Yrs", Icons.Default.Schedule),
+                ResultMetricChip("Difference", "+${CurrencyFormatter.formatCompactInr(result.wealthDifference)}", Icons.Default.TrendingUp),
+                ResultMetricChip("Home Price", CurrencyFormatter.formatCompactInr(propertyPrice), Icons.Default.Home),
+                ResultMetricChip("Monthly Rent", CurrencyFormatter.formatCompactInr(monthlyRent), Icons.Default.Payments)
+            ),
+            goalStatement = "${result.betterOption} generates ₹${CurrencyFormatter.formatCompactInr(result.wealthDifference)} more net wealth over $horizonYears years.",
+            planSummaryText = "Property: ${CurrencyFormatter.formatInr(propertyPrice)}, Rent: ${CurrencyFormatter.formatInr(monthlyRent)}/mo, Horizon: $horizonYears yrs, Recommendation: ${result.betterOption}, Buying Wealth: ${CurrencyFormatter.formatInr(result.buyingWealth)}, Renting Wealth: ${CurrencyFormatter.formatInr(result.rentingWealth)}.",
+            additionalNotes = listOf(
+                "Renting allows investing the upfront down payment and monthly EMI surplus into equity index funds.",
+                "Buying builds forced real estate equity and protects against rental inflation.",
+                "Assumes $propertyAppreciation% property appreciation and $equityReturn% equity market return."
+            )
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -970,35 +1026,45 @@ fun Rule72CalculatorView() {
             onValueChange = { rate = it.toDouble() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(text = "Mental Math Compounding Milestones", color = LimeAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "2X (Double)", color = TextSecondary, fontSize = 11.sp)
-                        Text(text = "${String.format(java.util.Locale.US, "%.1f", result.yearsToDouble)} Yrs", color = EmeraldPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                        Text(text = "Rule of 72", color = TextMuted, fontSize = 10.sp)
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "3X (Triple)", color = TextSecondary, fontSize = 11.sp)
-                        Text(text = "${String.format(java.util.Locale.US, "%.1f", result.yearsToTriple)} Yrs", color = LimeAccent, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                        Text(text = "Rule of 114", color = TextMuted, fontSize = 10.sp)
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "4X (Quadruple)", color = TextSecondary, fontSize = 11.sp)
-                        Text(text = "${String.format(java.util.Locale.US, "%.1f", result.yearsToQuadruple)} Yrs", color = SageGreen, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                        Text(text = "Rule of 144", color = TextMuted, fontSize = 10.sp)
-                    }
-                }
-
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                Text(text = "Asset Class Benchmark: ${result.benchmarkInfo}", color = TextSecondary, fontSize = 11.sp)
-            }
+        val milestoneSlices = remember(result) {
+            listOf(
+                ChartSlice("Double (2X)", result.yearsToDouble, EmeraldPrimary),
+                ChartSlice("Triple (3X)", result.yearsToTriple, LimeAccent),
+                ChartSlice("Quadruple (4X)", result.yearsToQuadruple, Color(0xFF38BDF8))
+            )
         }
+
+        val standardData = StandardResultData(
+            calculatorTitle = "Mental Compounding (Rule of 72 / 114 / 144)",
+            calculatorCategory = "Investing Insights",
+            description = "Determine how rapidly your investments double, triple, and quadruple at your current rate of return.",
+            primaryResultLabel = "Years to Double (2X)",
+            primaryResultValue = "${String.format(java.util.Locale.US, "%.1f", result.yearsToDouble)} Years",
+            donutSlices = milestoneSlices,
+            donutCenterTitle = "${String.format(java.util.Locale.US, "%.1f", result.yearsToDouble)}y",
+            donutCenterSubtitle = "To Double",
+            breakdownItems = listOf(
+                ResultBreakdownItem("2X Money (Rule of 72)", "${String.format(java.util.Locale.US, "%.1f", result.yearsToDouble)} Years", EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("3X Money (Rule of 114)", "${String.format(java.util.Locale.US, "%.1f", result.yearsToTriple)} Years", LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("4X Money (Rule of 144)", "${String.format(java.util.Locale.US, "%.1f", result.yearsToQuadruple)} Years", Color(0xFF38BDF8)),
+                ResultBreakdownItem("Benchmark Asset Class", result.benchmarkInfo, TextSecondary)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Return Rate", "${String.format(java.util.Locale.US, "%.1f", rate)}% p.a.", Icons.Default.TrendingUp),
+                ResultMetricChip("Double In", "${String.format(java.util.Locale.US, "%.1f", result.yearsToDouble)} Yrs", Icons.Default.FlashOn),
+                ResultMetricChip("Triple In", "${String.format(java.util.Locale.US, "%.1f", result.yearsToTriple)} Yrs", Icons.Default.Schedule),
+                ResultMetricChip("Quadruple In", "${String.format(java.util.Locale.US, "%.1f", result.yearsToQuadruple)} Yrs", Icons.Default.Stars)
+            ),
+            goalStatement = "At ${String.format(java.util.Locale.US, "%.1f", rate)}% CAGR, your portfolio doubles every ${String.format(java.util.Locale.US, "%.1f", result.yearsToDouble)} years.",
+            planSummaryText = "Rate: $rate%, Double (2X): ${String.format(java.util.Locale.US, "%.1f", result.yearsToDouble)} yrs, Triple (3X): ${String.format(java.util.Locale.US, "%.1f", result.yearsToTriple)} yrs, Quadruple (4X): ${String.format(java.util.Locale.US, "%.1f", result.yearsToQuadruple)} yrs.",
+            additionalNotes = listOf(
+                "Rule of 72: 72 divided by annual return rate gives the approximate years to double capital.",
+                "Rule of 114 gives years to triple; Rule of 144 gives years to quadruple.",
+                "Compounding accelerates exponentially after the second doubling cycle."
+            )
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -1021,6 +1087,10 @@ fun NpsCalculatorView() {
             expectedReturnRate = expectedReturn,
             annuityPercent = annuityPercent
         )
+    }
+
+    val npsSchedule = remember(monthlySip, age, retireAge, expectedReturn) {
+        FinancialCalculators.generateNpsGrowthSchedule(monthlySip, age, retireAge, expectedReturn)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -1051,22 +1121,51 @@ fun NpsCalculatorView() {
             onValueChange = { annuityPercent = it.toDouble() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "NPS Corpus & Pension Forecast", color = SageGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Total Corpus at Age 60", CurrencyFormatter.formatInr(result.totalCorpusAt60), EmeraldPrimary, isBold = true)
-                ResultMetricRow("Tax-Free Lump Sum (up to 60%)", CurrencyFormatter.formatInr(result.lumpSumWithdrawal), LimeAccent)
-                ResultMetricRow("Annuity Corpus (${annuityPercent.roundToInt()}%)", CurrencyFormatter.formatInr(result.annuityInvested), TextSecondary)
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Estimated Monthly Pension for Life", "${CurrencyFormatter.formatInr(result.expectedMonthlyPension)}/mo", EmeraldLight, isBold = true)
-            }
+        val npsSlices = remember(result.lumpSumWithdrawal, result.annuityInvested) {
+            listOf(
+                ChartSlice("Tax-Free Lump Sum", result.lumpSumWithdrawal, EmeraldPrimary),
+                ChartSlice("Annuity Corpus", result.annuityInvested, Color(0xFF38BDF8))
+            )
         }
 
-        // Recharts NPS Growth Schedule
-        val npsSchedule = remember(monthlySip, age, retireAge, expectedReturn) {
-            FinancialCalculators.generateNpsGrowthSchedule(monthlySip, age, retireAge, expectedReturn)
-        }
-        SavingsGrowthVisualization(points = npsSchedule, title = "NPS Pension Corpus Accumulation")
+        val standardData = StandardResultData(
+            calculatorTitle = "National Pension System (NPS)",
+            calculatorCategory = "Retirement & Pensions",
+            description = "Government-backed retirement scheme with dual Tier-I tax benefits and lifetime monthly annuity pension.",
+            primaryResultLabel = "Total Corpus at Age 60",
+            primaryResultValue = CurrencyFormatter.formatInr(result.totalCorpusAt60),
+            donutSlices = npsSlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.totalCorpusAt60),
+            donutCenterSubtitle = "At 60 Yrs",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Tax-Free Lump Sum (${(100 - annuityPercent).roundToInt()}%)", CurrencyFormatter.formatInr(result.lumpSumWithdrawal), EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Annuity Corpus (${annuityPercent.roundToInt()}%)", CurrencyFormatter.formatInr(result.annuityInvested), Color(0xFF38BDF8)),
+                ResultBreakdownItem("Estimated Monthly Pension for Life", "${CurrencyFormatter.formatInr(result.expectedMonthlyPension)}/mo", LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total Contribution Over ${retireAge - age} Yrs", CurrencyFormatter.formatInr(monthlySip * (retireAge - age) * 12), TextSecondary)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Monthly Pension", "${CurrencyFormatter.formatCompactInr(result.expectedMonthlyPension)}/mo", Icons.Default.Payments),
+                ResultMetricChip("Lump Sum 60%", CurrencyFormatter.formatCompactInr(result.lumpSumWithdrawal), Icons.Default.AccountBalance),
+                ResultMetricChip("Annuity 40%", CurrencyFormatter.formatCompactInr(result.annuityInvested), Icons.Default.Security),
+                ResultMetricChip("Tenure", "${retireAge - age} Yrs", Icons.Default.Schedule)
+            ),
+            goalStatement = "NPS pension: Accumulate ${CurrencyFormatter.formatInr(result.totalCorpusAt60)} at 60 with ${CurrencyFormatter.formatInr(result.expectedMonthlyPension)}/mo pension.",
+            planSummaryText = "Monthly Contribution: ${CurrencyFormatter.formatInr(monthlySip)}, Age: $age to 60, Corpus: ${CurrencyFormatter.formatInr(result.totalCorpusAt60)}, Tax-Free Lump Sum: ${CurrencyFormatter.formatInr(result.lumpSumWithdrawal)}, Monthly Pension: ${CurrencyFormatter.formatInr(result.expectedMonthlyPension)}/mo.",
+            additionalNotes = listOf(
+                "NPS offers exclusive ₹50,000 extra tax deduction under Section 80CCD(1B) beyond the ₹1.5L 80C limit.",
+                "60% lump sum at age 60 is 100% tax-free under current Indian tax laws.",
+                "The remaining 40% mandatory annuity provides a guaranteed monthly pension stream."
+            ),
+            progressionHeaders = listOf("Year", "Invested", "Gains", "Total Corpus"),
+            progressionRows = npsSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == npsSchedule.size }.map {
+                listOf("${it.year} Yr", CurrencyFormatter.formatCompactInr(it.investedAmount), CurrencyFormatter.formatCompactInr(it.returnsEarned), CurrencyFormatter.formatCompactInr(it.totalValue))
+            },
+            customChart = {
+                SavingsGrowthVisualization(points = npsSchedule, title = "NPS Pension Corpus Accumulation")
+            }
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -1087,6 +1186,10 @@ fun EpfCalculatorView() {
             currentBalance = currentBalance,
             annualHikePercent = annualHike
         )
+    }
+
+    val epfSchedule = remember(basicSalary, age, currentBalance, annualHike) {
+        FinancialCalculators.generateEpfGrowthSchedule(basicSalary, age, currentBalance, annualHike)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -1117,22 +1220,52 @@ fun EpfCalculatorView() {
             onValueChange = { currentBalance = it.toDouble() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "EPF Retirement Accumulation (8.25% p.a.)", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Total Employee Contribution (12%)", CurrencyFormatter.formatInr(result.employeeContribution), TextSecondary)
-                ResultMetricRow("Total Employer Contribution (3.67% to EPF)", CurrencyFormatter.formatInr(result.employerContribution), TextSecondary)
-                ResultMetricRow("Total Tax-Free Interest Earned", CurrencyFormatter.formatInr(result.totalInterestEarned), EmeraldLight)
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Final Maturity Corpus at Age 58", CurrencyFormatter.formatInr(result.finalMaturityCorpus), EmeraldPrimary, isBold = true)
-            }
+        val epfSlices = remember(result) {
+            listOf(
+                ChartSlice("Employee (12%)", result.employeeContribution, Color(0xFF38BDF8)),
+                ChartSlice("Employer (3.67%)", result.employerContribution, Color(0xFF818CF8)),
+                ChartSlice("Tax-Free Interest", result.totalInterestEarned, EmeraldPrimary)
+            )
         }
 
-        // Recharts EPF Growth Schedule
-        val epfSchedule = remember(basicSalary, age, currentBalance, annualHike) {
-            FinancialCalculators.generateEpfGrowthSchedule(basicSalary, age, currentBalance, annualHike)
-        }
-        SavingsGrowthVisualization(points = epfSchedule, title = "EPF Retirement Accumulation Curve")
+        val standardData = StandardResultData(
+            calculatorTitle = "Employees' Provident Fund (EPF)",
+            calculatorCategory = "Retirement & Savings",
+            description = "Statutory provident fund accumulation with employer matching and annual compound interest (8.25% p.a.).",
+            primaryResultLabel = "Maturity Corpus at Age 58",
+            primaryResultValue = CurrencyFormatter.formatInr(result.finalMaturityCorpus),
+            donutSlices = epfSlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.finalMaturityCorpus),
+            donutCenterSubtitle = "At 58 Yrs",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Final Maturity Corpus at Age 58", CurrencyFormatter.formatInr(result.finalMaturityCorpus), EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total Tax-Free Interest Earned", CurrencyFormatter.formatInr(result.totalInterestEarned), LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total Employee Contribution (12%)", CurrencyFormatter.formatInr(result.employeeContribution), Color(0xFF38BDF8)),
+                ResultBreakdownItem("Total Employer Contribution (3.67%)", CurrencyFormatter.formatInr(result.employerContribution), Color(0xFF818CF8))
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Maturity at 58", CurrencyFormatter.formatCompactInr(result.finalMaturityCorpus), Icons.Default.Savings),
+                ResultMetricChip("Interest Earned", CurrencyFormatter.formatCompactInr(result.totalInterestEarned), Icons.Default.TrendingUp),
+                ResultMetricChip("EPF Interest Rate", "8.25% p.a.", Icons.Default.AccountBalance),
+                ResultMetricChip("Years to 58", "${58 - age} Yrs", Icons.Default.Schedule)
+            ),
+            goalStatement = "EPF retirement corpus: Accumulate ${CurrencyFormatter.formatInr(result.finalMaturityCorpus)} tax-free by age 58.",
+            planSummaryText = "Basic: ${CurrencyFormatter.formatInr(basicSalary)}, Age: $age, EPF Balance: ${CurrencyFormatter.formatInr(currentBalance)}, Final Corpus: ${CurrencyFormatter.formatInr(result.finalMaturityCorpus)}, Total Interest: ${CurrencyFormatter.formatInr(result.totalInterestEarned)}.",
+            additionalNotes = listOf(
+                "EPF interest is credited annually based on the EPFO declared rate (currently 8.25% p.a.).",
+                "Employee contributions qualify for Section 80C deductions up to ₹1.5 Lakh per financial year.",
+                "Withdrawals after 5 years of continuous service are entirely tax-free."
+            ),
+            progressionHeaders = listOf("Year", "Invested", "Interest", "Balance"),
+            progressionRows = epfSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == epfSchedule.size }.map {
+                listOf("${it.year} Yr", CurrencyFormatter.formatCompactInr(it.investedAmount), CurrencyFormatter.formatCompactInr(it.returnsEarned), CurrencyFormatter.formatCompactInr(it.totalValue))
+            },
+            customChart = {
+                SavingsGrowthVisualization(points = epfSchedule, title = "EPF Retirement Accumulation Curve")
+            }
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -1177,15 +1310,44 @@ fun CagrCalculatorView() {
             onValueChange = { years = it.toDouble() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Compounded Annual Growth Rate", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("CAGR (% per annum)", "${String.format(java.util.Locale.US, "%.2f", result.cagrPercent)}%", EmeraldPrimary, isBold = true)
-                ResultMetricRow("Absolute Return", "${String.format(java.util.Locale.US, "%.1f", result.absoluteReturnPercent)}%", SageGreen)
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Wealth Multiplier", "${String.format(java.util.Locale.US, "%.2f", result.wealthMultiplier)}x your investment", TextPrimary)
-            }
+        val cagrSlices = remember(initial, finalVal) {
+            val gains = (finalVal - initial).coerceAtLeast(0.0)
+            listOf(
+                ChartSlice("Principal", initial, Color(0xFF64748B)),
+                ChartSlice("Gains", gains, EmeraldPrimary)
+            )
         }
+
+        val standardData = StandardResultData(
+            calculatorTitle = "CAGR (Compounded Annual Growth Rate)",
+            calculatorCategory = "Investment Metrics",
+            description = "Calculate the smoothed annual return rate of an investment over multiple years.",
+            primaryResultLabel = "CAGR (% per annum)",
+            primaryResultValue = "${String.format(java.util.Locale.US, "%.2f", result.cagrPercent)}%",
+            donutSlices = cagrSlices,
+            donutCenterTitle = "${String.format(java.util.Locale.US, "%.1f", result.cagrPercent)}%",
+            donutCenterSubtitle = "CAGR",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Compounded Annual Return (CAGR)", "${String.format(java.util.Locale.US, "%.2f", result.cagrPercent)}%", EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Absolute Return", "${String.format(java.util.Locale.US, "%.1f", result.absoluteReturnPercent)}%", LimeAccent),
+                ResultBreakdownItem("Wealth Multiplier", "${String.format(java.util.Locale.US, "%.2f", result.wealthMultiplier)}x your investment", TextPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Net Gains", CurrencyFormatter.formatInr((finalVal - initial).coerceAtLeast(0.0)), SageGreen)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("CAGR", "${String.format(java.util.Locale.US, "%.2f", result.cagrPercent)}% p.a.", Icons.Default.TrendingUp),
+                ResultMetricChip("Multiplier", "${String.format(java.util.Locale.US, "%.2f", result.wealthMultiplier)}x", Icons.Default.FlashOn),
+                ResultMetricChip("Absolute Return", "${String.format(java.util.Locale.US, "%.1f", result.absoluteReturnPercent)}%", Icons.Default.Percent),
+                ResultMetricChip("Duration", "${String.format(java.util.Locale.US, "%.1f", years)} Yrs", Icons.Default.Schedule)
+            ),
+            goalStatement = "Investment grew from ${CurrencyFormatter.formatInr(initial)} to ${CurrencyFormatter.formatInr(finalVal)} at a CAGR of ${String.format(java.util.Locale.US, "%.2f", result.cagrPercent)}%.",
+            planSummaryText = "Initial: ${CurrencyFormatter.formatInr(initial)}, Final: ${CurrencyFormatter.formatInr(finalVal)}, Duration: $years yrs, CAGR: ${String.format(java.util.Locale.US, "%.2f", result.cagrPercent)}%, Absolute Return: ${String.format(java.util.Locale.US, "%.1f", result.absoluteReturnPercent)}%, Multiplier: ${String.format(java.util.Locale.US, "%.2f", result.wealthMultiplier)}x.",
+            additionalNotes = listOf(
+                "CAGR is the gold standard for comparing mutual funds, real estate, and equity investments across unequal time periods.",
+                "Unlike simple average returns, CAGR accounts for compounding and volatility smoothing."
+            )
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -1220,17 +1382,44 @@ fun SalaryHikeCalculatorView() {
             onValueChange = { hikePercent = it.toDouble() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Revised Compensation Breakdown", color = SageGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("New Annual CTC", CurrencyFormatter.formatInr(result.newCtc), TextPrimary, isBold = true)
-                ResultMetricRow("Annual Increment", "+${CurrencyFormatter.formatInr(result.annualIncrement)}", EmeraldPrimary)
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Current Approx In-Hand", CurrencyFormatter.formatInr(result.approxCurrentMonthlyInHand) + "/mo", TextSecondary)
-                ResultMetricRow("New Approx In-Hand", CurrencyFormatter.formatInr(result.approxNewMonthlyInHand) + "/mo", LimeAccent, isBold = true)
-                ResultMetricRow("Monthly Take-Home Bump", "+${CurrencyFormatter.formatInr(result.monthlyIncrement)}/mo", EmeraldPrimary)
-            }
+        val hikeSlices = remember(ctc, result.annualIncrement) {
+            listOf(
+                ChartSlice("Base CTC", ctc, Color(0xFF64748B)),
+                ChartSlice("Annual Hike", result.annualIncrement, EmeraldPrimary)
+            )
         }
+
+        val standardData = StandardResultData(
+            calculatorTitle = "Salary Hike & Increment Calculator",
+            calculatorCategory = "Career & Income",
+            description = "Calculate new annual CTC and revised monthly in-hand take-home after your salary appraisal.",
+            primaryResultLabel = "New Annual CTC",
+            primaryResultValue = CurrencyFormatter.formatInr(result.newCtc),
+            donutSlices = hikeSlices,
+            donutCenterTitle = "+${hikePercent.roundToInt()}%",
+            donutCenterSubtitle = "Hike",
+            breakdownItems = listOf(
+                ResultBreakdownItem("New Annual CTC", CurrencyFormatter.formatInr(result.newCtc), TextPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Annual Increment Bump", "+${CurrencyFormatter.formatInr(result.annualIncrement)}", EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Revised Approx Monthly In-Hand", "${CurrencyFormatter.formatInr(result.approxNewMonthlyInHand)}/mo", LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("Monthly Take-Home Increment", "+${CurrencyFormatter.formatInr(result.monthlyIncrement)}/mo", SageGreen),
+                ResultBreakdownItem("Current Monthly In-Hand", "${CurrencyFormatter.formatInr(result.approxCurrentMonthlyInHand)}/mo", TextMuted)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Hike %", "${hikePercent.roundToInt()}%", Icons.Default.TrendingUp),
+                ResultMetricChip("Annual Bump", "+${CurrencyFormatter.formatCompactInr(result.annualIncrement)}", Icons.Default.Payments),
+                ResultMetricChip("Monthly Bump", "+${CurrencyFormatter.formatCompactInr(result.monthlyIncrement)}/mo", Icons.Default.FlashOn),
+                ResultMetricChip("New In-Hand", "${CurrencyFormatter.formatCompactInr(result.approxNewMonthlyInHand)}/mo", Icons.Default.AccountBalance)
+            ),
+            goalStatement = "${hikePercent.roundToInt()}% hike increases CTC to ${CurrencyFormatter.formatInr(result.newCtc)} with +${CurrencyFormatter.formatInr(result.monthlyIncrement)}/mo more in-hand.",
+            planSummaryText = "Current CTC: ${CurrencyFormatter.formatInr(ctc)}, Hike: ${hikePercent.roundToInt()}%, New CTC: ${CurrencyFormatter.formatInr(result.newCtc)}, Annual Increment: ${CurrencyFormatter.formatInr(result.annualIncrement)}, New Monthly In-Hand: ${CurrencyFormatter.formatInr(result.approxNewMonthlyInHand)}/mo.",
+            additionalNotes = listOf(
+                "Take-home is calculated assuming standard EPF deduction and applicable income tax slabs.",
+                "Bonus and variable pay payouts are usually disbursed quarterly or annually."
+            )
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -1245,6 +1434,10 @@ fun HomeLoanEmiCalculatorView() {
 
     val result = remember(loanAmount, interestRate, tenureYears) {
         FinancialCalculators.calculateHomeLoanEmi(loanAmount, interestRate, tenureYears)
+    }
+
+    val amortizationSchedule = remember(loanAmount, interestRate, tenureYears) {
+        FinancialCalculators.generateAmortizationSchedule(loanAmount, interestRate, tenureYears)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -1275,37 +1468,55 @@ fun HomeLoanEmiCalculatorView() {
             onValueChange = { tenureYears = it.roundToInt() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(text = "Repayment Overview", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(text = "Monthly EMI", color = TextSecondary, fontSize = 11.sp)
-                        Text(
-                            text = CurrencyFormatter.formatInr(result.monthlyEmi),
-                            color = EmeraldPrimary,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                    }
-
-                    val slices = listOf(
-                        ChartSlice("Principal", loanAmount, Color(0xFF38BDF8)),
-                        ChartSlice("Interest", result.totalInterest, Color(0xFFF43F5E))
-                    )
-                    DonutChart(slices = slices, modifier = Modifier.size(80.dp), strokeWidth = 12.dp)
-                }
-
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Total Interest Payable", CurrencyFormatter.formatInr(result.totalInterest), Color(0xFFFDA4AF))
-                ResultMetricRow("Total Repayment (Principal + Interest)", CurrencyFormatter.formatInr(result.totalPayment), TextPrimary)
-            }
+        val homeLoanSlices = remember(loanAmount, result.totalInterest) {
+            listOf(
+                ChartSlice("Principal", loanAmount, Color(0xFF38BDF8)),
+                ChartSlice("Interest", result.totalInterest, Color(0xFFF43F5E))
+            )
         }
+
+        val standardData = StandardResultData(
+            calculatorTitle = "Home Loan EMI & Amortization",
+            calculatorCategory = "Housing & Mortgages",
+            description = "Monthly reducing balance EMI, complete interest cost, and year-by-year principal payoff curve.",
+            primaryResultLabel = "Monthly EMI",
+            primaryResultValue = CurrencyFormatter.formatInr(result.monthlyEmi) + "/mo",
+            donutSlices = homeLoanSlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.monthlyEmi),
+            donutCenterSubtitle = "EMI / mo",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Monthly EMI", CurrencyFormatter.formatInr(result.monthlyEmi) + "/mo", EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total Interest Payable", CurrencyFormatter.formatInr(result.totalInterest), Color(0xFFFDA4AF), isPrimaryHighlight = true),
+                ResultBreakdownItem("Principal Borrowed", CurrencyFormatter.formatInr(loanAmount), Color(0xFF38BDF8)),
+                ResultBreakdownItem("Total Repayment (P + I)", CurrencyFormatter.formatInr(result.totalPayment), TextPrimary, isPrimaryHighlight = true)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Loan Amount", CurrencyFormatter.formatCompactInr(loanAmount), Icons.Default.Home),
+                ResultMetricChip("Rate", "${String.format(java.util.Locale.US, "%.1f", interestRate)}% p.a.", Icons.Default.TrendingUp),
+                ResultMetricChip("Tenure", "$tenureYears Yrs", Icons.Default.Schedule),
+                ResultMetricChip("Total Interest", CurrencyFormatter.formatCompactInr(result.totalInterest), Icons.Default.AccountBalance)
+            ),
+            goalStatement = "Repay ${CurrencyFormatter.formatInr(loanAmount)} home loan at ${CurrencyFormatter.formatInr(result.monthlyEmi)}/mo over $tenureYears years.",
+            planSummaryText = "Loan: ${CurrencyFormatter.formatInr(loanAmount)}, Interest Rate: $interestRate%, Tenure: $tenureYears yrs, EMI: ${CurrencyFormatter.formatInr(result.monthlyEmi)}/mo, Total Repayment: ${CurrencyFormatter.formatInr(result.totalPayment)}.",
+            additionalNotes = listOf(
+                "Home loans offer tax benefits on principal (Sec 80C) and interest (Sec 24b) under the Old Tax Regime.",
+                "Prepaying 5% of your outstanding principal annually can cut your tenure down by nearly 40%."
+            ),
+            progressionHeaders = listOf("Year", "Principal Paid", "Interest Paid", "Outstanding"),
+            progressionRows = amortizationSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == tenureYears }.map {
+                listOf("${it.year} Yr", CurrencyFormatter.formatCompactInr(it.principalPaidYear), CurrencyFormatter.formatCompactInr(it.interestPaidYear), CurrencyFormatter.formatCompactInr(it.remainingBalance))
+            },
+            customChart = {
+                LoanAmortizationVisualization(
+                    points = amortizationSchedule,
+                    initialPrincipal = loanAmount,
+                    title = "Home Loan Amortization Schedule",
+                    subtitle = "Yearly Principal vs. Interest payoff breakdown & debt curve"
+                )
+            }
+        )
+
+        StandardCalculatorResultCard(data = standardData)
 
         // Set EMI Reminder Action
         var showReminderDialog by remember { mutableStateOf(false) }
@@ -1335,46 +1546,6 @@ fun HomeLoanEmiCalculatorView() {
                     showReminderDialog = false
                     android.widget.Toast.makeText(context, "Added reminder for ${reminder.loanName} with automated alerts!", android.widget.Toast.LENGTH_LONG).show()
                 }
-            )
-        }
-
-        // Recharts Amortization Schedule
-        val amortizationSchedule = remember(loanAmount, interestRate, tenureYears) {
-            FinancialCalculators.generateAmortizationSchedule(loanAmount, interestRate, tenureYears)
-        }
-        LoanAmortizationVisualization(
-            points = amortizationSchedule,
-            initialPrincipal = loanAmount,
-            title = "Home Loan Amortization Schedule",
-            subtitle = "Yearly Principal vs. Interest payoff breakdown & debt curve"
-        )
-
-        DownloadReportButton(
-            calculatorTitle = "Home Loan Amortization Schedule",
-            category = "Real Estate & Housing",
-            modifier = Modifier.fillMaxWidth()
-        ) { email, mobile ->
-            PdfReportData(
-                calculatorTitle = "Home Loan EMI & Amortization Report",
-                category = "Housing & Mortgages",
-                userEmail = email,
-                userMobile = mobile,
-                summaryMetrics = listOf(
-                    PdfReportItem("Loan Amount", CurrencyFormatter.formatInr(loanAmount)),
-                    PdfReportItem("Interest Rate", "${String.format(java.util.Locale.US, "%.1f", interestRate)}% p.a."),
-                    PdfReportItem("Tenure", "$tenureYears Years"),
-                    PdfReportItem("Monthly EMI", CurrencyFormatter.formatInr(result.monthlyEmi) + "/mo", isHighlight = true),
-                    PdfReportItem("Total Interest Payable", CurrencyFormatter.formatInr(result.totalInterest)),
-                    PdfReportItem("Total Payment", CurrencyFormatter.formatInr(result.totalPayment))
-                ),
-                tableHeaders = listOf("Year", "Principal Paid", "Interest Paid", "Outstanding"),
-                tableRows = amortizationSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == tenureYears }.map {
-                    listOf("${it.year} Yr", CurrencyFormatter.formatCompactInr(it.principalPaidYear), CurrencyFormatter.formatCompactInr(it.interestPaidYear), CurrencyFormatter.formatCompactInr(it.remainingBalance))
-                },
-                additionalNotes = listOf(
-                    "Home loans offer tax benefits on principal (Sec 80C) and interest (Sec 24b) under the Old Tax Regime.",
-                    "Prepaying 5% of your outstanding principal annually can cut your tenure down by nearly 40%."
-                )
             )
         }
     }
@@ -1413,15 +1584,43 @@ fun LoanPrepaymentCalculatorView() {
             onValueChange = { monthlyExtra = it.toDouble() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Prepayment Impact", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Total Interest Saved", CurrencyFormatter.formatInr(result.totalInterestSaved), EmeraldPrimary, isBold = true)
-                ResultMetricRow("Loan Closes In", "${(result.newTenureMonths / 12.0).roundToInt()} Years (${result.monthsSaved} months early!)", SageGreen)
-                ResultMetricRow("Original Interest", CurrencyFormatter.formatInr(result.originalTotalInterest), TextMuted)
-                ResultMetricRow("New Total Interest", CurrencyFormatter.formatInr(result.newTotalInterest), TextPrimary)
-            }
+        val prepaymentSlices = remember(result) {
+            listOf(
+                ChartSlice("New Interest", result.newTotalInterest, Color(0xFF38BDF8)),
+                ChartSlice("Interest Saved", result.totalInterestSaved, EmeraldPrimary)
+            )
         }
+
+        val standardData = StandardResultData(
+            calculatorTitle = "Loan Prepayment & Interest Saver",
+            calculatorCategory = "Loans & Debt Optimization",
+            description = "Calculate how prepaying a small extra amount monthly slashes loan tenure and saves lakhs in interest.",
+            primaryResultLabel = "Total Interest Saved",
+            primaryResultValue = CurrencyFormatter.formatInr(result.totalInterestSaved),
+            donutSlices = prepaymentSlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.totalInterestSaved),
+            donutCenterSubtitle = "Saved",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Total Interest Saved", CurrencyFormatter.formatInr(result.totalInterestSaved), EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Tenure Shortened By", "${result.monthsSaved} Months (${(result.monthsSaved / 12.0).roundToInt()} Yrs early!)", LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("Revised Total Interest", CurrencyFormatter.formatInr(result.newTotalInterest), Color(0xFF38BDF8)),
+                ResultBreakdownItem("Original Total Interest", CurrencyFormatter.formatInr(result.originalTotalInterest), TextMuted)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Interest Saved", CurrencyFormatter.formatCompactInr(result.totalInterestSaved), Icons.Default.Savings),
+                ResultMetricChip("Months Early", "${result.monthsSaved} Mo", Icons.Default.FastForward),
+                ResultMetricChip("Extra / Mo", CurrencyFormatter.formatCompactInr(monthlyExtra), Icons.Default.Payments),
+                ResultMetricChip("New Tenure", "${(result.newTenureMonths / 12.0).roundToInt()} Yrs", Icons.Default.Schedule)
+            ),
+            goalStatement = "Prepaying ${CurrencyFormatter.formatInr(monthlyExtra)}/mo saves ${CurrencyFormatter.formatInr(result.totalInterestSaved)} and closes loan ${result.monthsSaved} months early.",
+            planSummaryText = "Loan: ${CurrencyFormatter.formatInr(loanAmount)}, Prepayment: ${CurrencyFormatter.formatInr(monthlyExtra)}/mo, Interest Saved: ${CurrencyFormatter.formatInr(result.totalInterestSaved)}, Months Saved: ${result.monthsSaved}, New Tenure: ${(result.newTenureMonths / 12.0).roundToInt()} yrs.",
+            additionalNotes = listOf(
+                "Even a 5% prepayment annually reduces compounding interest dramatically in the first 7 years of a loan.",
+                "Check with your lender that prepayment proceeds are credited directly to principal reduction."
+            )
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -1436,6 +1635,10 @@ fun FdCalculatorView() {
 
     val result = remember(principal, rate, years) {
         FinancialCalculators.calculateFd(principal, rate, years)
+    }
+
+    val fdSchedule = remember(principal, rate, years) {
+        FinancialCalculators.generateFdGrowthSchedule(principal, rate, years)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -1466,21 +1669,50 @@ fun FdCalculatorView() {
             onValueChange = { years = it.roundToInt() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Fixed Deposit Maturity", color = SageGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Principal Deposited", CurrencyFormatter.formatInr(result.principal), TextSecondary)
-                ResultMetricRow("Interest Earned", CurrencyFormatter.formatInr(result.interestEarned), EmeraldPrimary)
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Maturity Amount", CurrencyFormatter.formatInr(result.maturityAmount), TextPrimary, isBold = true)
-            }
+        val fdSlices = remember(principal, result.interestEarned) {
+            listOf(
+                ChartSlice("Principal", principal, Color(0xFF64748B)),
+                ChartSlice("Interest", result.interestEarned, EmeraldPrimary)
+            )
         }
 
-        // Recharts-Style Growth Visualization
-        val fdSchedule = remember(principal, rate, years) {
-            FinancialCalculators.generateFdGrowthSchedule(principal, rate, years)
-        }
-        SavingsGrowthVisualization(points = fdSchedule, title = "FD Compounding Growth")
+        val standardData = StandardResultData(
+            calculatorTitle = "Fixed Deposit (FD) Calculator",
+            calculatorCategory = "Savings & Deposits",
+            description = "Guaranteed term deposit maturity calculation with standard quarterly compounding.",
+            primaryResultLabel = "Maturity Amount",
+            primaryResultValue = CurrencyFormatter.formatInr(result.maturityAmount),
+            donutSlices = fdSlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.maturityAmount),
+            donutCenterSubtitle = "Maturity",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Final Maturity Amount", CurrencyFormatter.formatInr(result.maturityAmount), EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total Interest Earned", CurrencyFormatter.formatInr(result.interestEarned), LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("Principal Deposited", CurrencyFormatter.formatInr(result.principal), Color(0xFF64748B)),
+                ResultBreakdownItem("Compounding Frequency", "Quarterly (4x per year)", TextSecondary)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Maturity", CurrencyFormatter.formatCompactInr(result.maturityAmount), Icons.Default.Savings),
+                ResultMetricChip("Interest", CurrencyFormatter.formatCompactInr(result.interestEarned), Icons.Default.TrendingUp),
+                ResultMetricChip("Rate", "${String.format(java.util.Locale.US, "%.2f", rate)}% p.a.", Icons.Default.AccountBalance),
+                ResultMetricChip("Tenure", "$years Yrs", Icons.Default.Schedule)
+            ),
+            goalStatement = "Depositing ${CurrencyFormatter.formatInr(principal)} yields ${CurrencyFormatter.formatInr(result.maturityAmount)} with ${CurrencyFormatter.formatInr(result.interestEarned)} interest in $years years.",
+            planSummaryText = "Principal: ${CurrencyFormatter.formatInr(principal)}, Rate: $rate%, Duration: $years yrs, Interest Earned: ${CurrencyFormatter.formatInr(result.interestEarned)}, Maturity Value: ${CurrencyFormatter.formatInr(result.maturityAmount)}.",
+            additionalNotes = listOf(
+                "FD interest is taxable according to your applicable income tax slab.",
+                "TDS applies if total bank FD interest exceeds ₹40,000 (₹50,000 for senior citizens) in a fiscal year."
+            ),
+            progressionHeaders = listOf("Year", "Principal", "Interest Earned", "Maturity Value"),
+            progressionRows = fdSchedule.map {
+                listOf("${it.year} Yr", CurrencyFormatter.formatCompactInr(it.investedAmount), CurrencyFormatter.formatCompactInr(it.returnsEarned), CurrencyFormatter.formatCompactInr(it.totalValue))
+            },
+            customChart = {
+                SavingsGrowthVisualization(points = fdSchedule, title = "FD Compounding Growth")
+            }
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -1494,6 +1726,10 @@ fun PpfCalculatorView() {
         FinancialCalculators.calculatePpf(yearlyDeposit, 15, 7.1)
     }
 
+    val ppfSchedule = remember(yearlyDeposit) {
+        FinancialCalculators.generatePpfGrowthSchedule(yearlyDeposit, 15)
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         CalculatorSliderField(
             label = "Yearly Contribution (Max ₹1.5L / year)",
@@ -1504,21 +1740,51 @@ fun PpfCalculatorView() {
             onValueChange = { yearlyDeposit = it.toDouble() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "15-Year Tax-Free PPF (7.1% p.a.)", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Total Deposited (15 yrs)", CurrencyFormatter.formatInr(result.totalDeposited), TextSecondary)
-                ResultMetricRow("Total Tax-Free Interest", CurrencyFormatter.formatInr(result.totalInterest), EmeraldPrimary)
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Final Maturity Value", CurrencyFormatter.formatInr(result.maturityAmount), TextPrimary, isBold = true)
-            }
+        val ppfSlices = remember(result) {
+            listOf(
+                ChartSlice("Deposited (15y)", result.totalDeposited, Color(0xFF64748B)),
+                ChartSlice("Tax-Free Interest", result.totalInterest, EmeraldPrimary)
+            )
         }
 
-        // Recharts-Style Growth Visualization
-        val ppfSchedule = remember(yearlyDeposit) {
-            FinancialCalculators.generatePpfGrowthSchedule(yearlyDeposit, 15)
-        }
-        SavingsGrowthVisualization(points = ppfSchedule, title = "15-Year PPF Growth Timeline")
+        val standardData = StandardResultData(
+            calculatorTitle = "Public Provident Fund (PPF)",
+            calculatorCategory = "Government Guaranteed Schemes",
+            description = "Exempt-Exempt-Exempt (EEE) sovereign 15-year wealth builder backed by the Government of India (7.1% p.a.).",
+            primaryResultLabel = "Final Maturity Value",
+            primaryResultValue = CurrencyFormatter.formatInr(result.maturityAmount),
+            donutSlices = ppfSlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.maturityAmount),
+            donutCenterSubtitle = "Tax-Free",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Final Maturity Value (100% Tax-Free)", CurrencyFormatter.formatInr(result.maturityAmount), EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total Tax-Free Interest Earned", CurrencyFormatter.formatInr(result.totalInterest), LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total Deposited Over 15 Years", CurrencyFormatter.formatInr(result.totalDeposited), Color(0xFF64748B)),
+                ResultBreakdownItem("Tax Regime Status", "Exempt-Exempt-Exempt (EEE)", TextSecondary)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Maturity", CurrencyFormatter.formatCompactInr(result.maturityAmount), Icons.Default.Savings),
+                ResultMetricChip("Tax-Free Interest", CurrencyFormatter.formatCompactInr(result.totalInterest), Icons.Default.TrendingUp),
+                ResultMetricChip("Govt Rate", "7.1% p.a.", Icons.Default.Shield),
+                ResultMetricChip("Lock-in", "15 Years", Icons.Default.Lock)
+            ),
+            goalStatement = "PPF 15-year corpus: Accumulate ${CurrencyFormatter.formatInr(result.maturityAmount)} 100% tax-free with ${CurrencyFormatter.formatInr(yearlyDeposit)}/yr contribution.",
+            planSummaryText = "Yearly Deposit: ${CurrencyFormatter.formatInr(yearlyDeposit)}, 15 Years, Total Deposited: ${CurrencyFormatter.formatInr(result.totalDeposited)}, Tax-Free Interest: ${CurrencyFormatter.formatInr(result.totalInterest)}, Final Maturity: ${CurrencyFormatter.formatInr(result.maturityAmount)}.",
+            additionalNotes = listOf(
+                "PPF is completely immune to market volatility and court attachment under Indian law.",
+                "Deposit on or before the 5th of each month to maximize interest credited for that month.",
+                "Can be extended indefinitely in blocks of 5 years with or without fresh contributions."
+            ),
+            progressionHeaders = listOf("Year", "Deposited", "Interest", "Balance"),
+            progressionRows = ppfSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == 15 }.map {
+                listOf("${it.year} Yr", CurrencyFormatter.formatCompactInr(it.investedAmount), CurrencyFormatter.formatCompactInr(it.returnsEarned), CurrencyFormatter.formatCompactInr(it.totalValue))
+            },
+            customChart = {
+                SavingsGrowthVisualization(points = ppfSchedule, title = "15-Year PPF Growth Timeline")
+            }
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -1561,14 +1827,43 @@ fun OneCroreGoalCalculatorView() {
             onValueChange = { returnRate = it.toDouble() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Roadmap to ₹1,00,00,000", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Required Monthly SIP", CurrencyFormatter.formatInr(result.requiredMonthlySip) + "/month", EmeraldPrimary, isBold = true)
-                ResultMetricRow("Your Total Principal Invested", CurrencyFormatter.formatInr(result.totalInvested), TextSecondary)
-                ResultMetricRow("Wealth Created by Compounding", CurrencyFormatter.formatInr(result.wealthGained), SageGreen)
-            }
+        val goalSlices = remember(result) {
+            listOf(
+                ChartSlice("Principal", result.totalInvested, Color(0xFF64748B)),
+                ChartSlice("Compounding Gains", result.wealthGained, EmeraldPrimary)
+            )
         }
+
+        val standardData = StandardResultData(
+            calculatorTitle = "₹1 Crore Wealth Goal Planner",
+            calculatorCategory = "Wealth Milestones",
+            description = "Exact monthly systematic investment needed to achieve your first ₹1 Crore milestone.",
+            primaryResultLabel = "Required Monthly SIP",
+            primaryResultValue = "${CurrencyFormatter.formatInr(result.requiredMonthlySip)}/mo",
+            donutSlices = goalSlices,
+            donutCenterTitle = "₹1 Cr",
+            donutCenterSubtitle = "Target Goal",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Required Monthly SIP", "${CurrencyFormatter.formatInr(result.requiredMonthlySip)}/mo", EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Wealth Created by Compounding", CurrencyFormatter.formatInr(result.wealthGained), LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("Your Total Principal Invested", CurrencyFormatter.formatInr(result.totalInvested), Color(0xFF64748B)),
+                ResultBreakdownItem("Target Corpus Reached", "₹1,00,00,000", TextPrimary)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Monthly SIP", "${CurrencyFormatter.formatCompactInr(result.requiredMonthlySip)}/mo", Icons.Default.Payments),
+                ResultMetricChip("Gains", CurrencyFormatter.formatCompactInr(result.wealthGained), Icons.Default.TrendingUp),
+                ResultMetricChip("Principal", CurrencyFormatter.formatCompactInr(result.totalInvested), Icons.Default.AccountBalance),
+                ResultMetricChip("Horizon", "$years Yrs", Icons.Default.Schedule)
+            ),
+            goalStatement = "Reach ₹1 Crore in $years years with monthly SIP of ${CurrencyFormatter.formatInr(result.requiredMonthlySip)} at ${returnRate.roundToInt()}% p.a.",
+            planSummaryText = "Target: ₹1 Crore, Horizon: $years yrs, Return: ${returnRate.roundToInt()}%, Required Monthly SIP: ${CurrencyFormatter.formatInr(result.requiredMonthlySip)}/mo, Total Invested: ${CurrencyFormatter.formatInr(result.totalInvested)}, Wealth Gain: ${CurrencyFormatter.formatInr(result.wealthGained)}.",
+            additionalNotes = listOf(
+                "A 10% annual step-up can reduce your initial monthly SIP burden by ~35%.",
+                "Reaching ₹1 Crore is usually the hardest milestone; compounding doubles it to ₹2 Crore in nearly half the time."
+            )
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -1583,7 +1878,7 @@ fun JobOfferCompareCalculatorView() {
     var varB by remember { mutableStateOf(25.0) }
 
     val result = remember(ctcA, varA, ctcB, varB) {
-        FinancialCalculators.calculateJobOfferComparison("Company A", ctcA, varA, "Company B", ctcB, varB)
+        FinancialCalculators.calculateJobOfferComparison("Offer A", ctcA, varA, "Offer B", ctcB, varB)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -1625,15 +1920,43 @@ fun JobOfferCompareCalculatorView() {
             onValueChange = { varB = it.toDouble() }
         )
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Take-Home Realities", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ResultMetricRow("Offer A Guaranteed Take-Home", "${CurrencyFormatter.formatInr(result.offerAFixedMonthly)}/mo", TextSecondary)
-                ResultMetricRow("Offer B Guaranteed Take-Home", "${CurrencyFormatter.formatInr(result.offerBFixedMonthly)}/mo", TextSecondary)
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                ResultMetricRow("Monthly Difference", "+${CurrencyFormatter.formatInr(result.monthlyDiff)} in ${result.betterOffer}", EmeraldPrimary, isBold = true)
-            }
+        val offerSlices = remember(result) {
+            listOf(
+                ChartSlice("Offer A Monthly", result.offerAFixedMonthly, Color(0xFF38BDF8)),
+                ChartSlice("Offer B Monthly", result.offerBFixedMonthly, EmeraldPrimary)
+            )
         }
+
+        val standardData = StandardResultData(
+            calculatorTitle = "Job Offer & Compensation Compare",
+            calculatorCategory = "Career & Take-Home",
+            description = "Cut through inflated CTC headlines to evaluate true guaranteed monthly in-hand take-home pay.",
+            primaryResultLabel = "Take-Home Advantage",
+            primaryResultValue = "+${CurrencyFormatter.formatInr(result.monthlyDiff)}/mo in ${result.betterOffer}",
+            donutSlices = offerSlices,
+            donutCenterTitle = "+${CurrencyFormatter.formatCompactInr(result.monthlyDiff)}",
+            donutCenterSubtitle = "Monthly Diff",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Higher Monthly In-Hand", result.betterOffer, EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Monthly Take-Home Advantage", "+${CurrencyFormatter.formatInr(result.monthlyDiff)}/mo", LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("Offer A Fixed Monthly Take-Home", "${CurrencyFormatter.formatInr(result.offerAFixedMonthly)}/mo", Color(0xFF38BDF8)),
+                ResultBreakdownItem("Offer B Fixed Monthly Take-Home", "${CurrencyFormatter.formatInr(result.offerBFixedMonthly)}/mo", EmeraldLight)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Winner", result.betterOffer, Icons.Default.Stars),
+                ResultMetricChip("Difference", "+${CurrencyFormatter.formatCompactInr(result.monthlyDiff)}/mo", Icons.Default.TrendingUp),
+                ResultMetricChip("Offer A Fixed", "${CurrencyFormatter.formatCompactInr(result.offerAFixedMonthly)}/mo", Icons.Default.Payments),
+                ResultMetricChip("Offer B Fixed", "${CurrencyFormatter.formatCompactInr(result.offerBFixedMonthly)}/mo", Icons.Default.AccountBalance)
+            ),
+            goalStatement = "${result.betterOffer} yields +${CurrencyFormatter.formatInr(result.monthlyDiff)} more guaranteed monthly take-home.",
+            planSummaryText = "Offer A CTC: ${CurrencyFormatter.formatInr(ctcA)} (${varA.roundToInt()}% var, ${CurrencyFormatter.formatInr(result.offerAFixedMonthly)}/mo in-hand), Offer B CTC: ${CurrencyFormatter.formatInr(ctcB)} (${varB.roundToInt()}% var, ${CurrencyFormatter.formatInr(result.offerBFixedMonthly)}/mo in-hand). Winner: ${result.betterOffer} by +${CurrencyFormatter.formatInr(result.monthlyDiff)}/mo.",
+            additionalNotes = listOf(
+                "High variable bonuses and ESOPs often look attractive on paper but carry performance and vesting cliffs.",
+                "Fixed base salary directly determines EPF contribution, gratuity, and future job hike negotiations."
+            )
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -1717,50 +2040,44 @@ fun FinancialHealthScoreAuditView() {
             )
         }
 
-        // Health Score Result
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FinancialHealthGauge(score = result.overallScore, size = 110.dp)
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(text = "Audit Grade", color = TextSecondary, fontSize = 11.sp)
-                        Text(text = result.rating, color = LimeAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text(text = result.summary, color = TextMuted, fontSize = 11.sp)
-                    }
-                }
+        val healthSlices = remember(result.breakdowns) {
+            listOf(
+                ChartSlice("Emergency", result.breakdowns.getOrNull(0)?.score?.toDouble() ?: 20.0, Color(0xFF38BDF8)),
+                ChartSlice("Debt-to-Income", result.breakdowns.getOrNull(1)?.score?.toDouble() ?: 20.0, EmeraldPrimary),
+                ChartSlice("Savings Ratio", result.breakdowns.getOrNull(2)?.score?.toDouble() ?: 20.0, LimeAccent),
+                ChartSlice("Insurance Cover", result.breakdowns.getOrNull(3)?.score?.toDouble() ?: 20.0, Color(0xFF818CF8))
+            )
+        }
 
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-
-                Text(text = "Score Breakdown (25 pts per pillar):", color = SageGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                result.breakdowns.forEach { b ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(text = "${b.title} (${b.statusText})", color = TextSecondary, fontSize = 11.sp)
-                        Text(text = "${b.score} / ${b.maxScore}", color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-
-                Text(text = "Personalized Recommendations:", color = LimeAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                result.recommendations.forEach { rec ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Text(text = "•", color = EmeraldPrimary, fontSize = 14.sp)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = rec, color = TextSecondary, fontSize = 11.sp, lineHeight = 16.sp)
-                    }
+        val standardData = StandardResultData(
+            calculatorTitle = "Comprehensive Financial Health Audit",
+            calculatorCategory = "Wealth Diagnostics",
+            description = "360-degree quantitative diagnostic of liquidity, debt burden, investment allocation, and risk protection.",
+            primaryResultLabel = "Overall Audit Score",
+            primaryResultValue = "${result.overallScore} / 100 • ${result.rating}",
+            donutSlices = healthSlices,
+            donutCenterTitle = "${result.overallScore}",
+            donutCenterSubtitle = "Score / 100",
+            breakdownItems = result.breakdowns.map { b ->
+                ResultBreakdownItem("${b.title} (${b.statusText})", "${b.score} / ${b.maxScore} pts", if (b.score >= 20) EmeraldPrimary else if (b.score >= 12) LimeAccent else Color(0xFFFDA4AF))
+            },
+            metricChips = listOf(
+                ResultMetricChip("Score", "${result.overallScore}/100", Icons.Default.HealthAndSafety),
+                ResultMetricChip("Rating", result.rating, Icons.Default.Stars),
+                ResultMetricChip("Savings Rate", "${((investment / income) * 100).roundToInt()}%", Icons.Default.TrendingUp),
+                ResultMetricChip("EMI Ratio", "${((emi / income) * 100).roundToInt()}%", Icons.Default.CreditScore)
+            ),
+            goalStatement = "Financial health diagnosis: Grade ${result.rating} with overall score ${result.overallScore}/100.",
+            planSummaryText = "Income: ${CurrencyFormatter.formatInr(income)}, Expenses: ${CurrencyFormatter.formatInr(expenses)}, EMIs: ${CurrencyFormatter.formatInr(emi)}, Overall Score: ${result.overallScore}/100 (${result.rating}). Summary: ${result.summary}",
+            additionalNotes = result.recommendations,
+            customChart = {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    FinancialHealthGauge(score = result.overallScore, size = 130.dp)
                 }
             }
-        }
+        )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }
 
@@ -1927,81 +2244,61 @@ fun CrorepatiSipCalculatorView() {
             onValueChange = { existingSavings = it.toDouble() * 100_000.0 }
         )
 
-        // Primary Results Glass Card
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(),
-            border = androidx.compose.foundation.BorderStroke(1.dp, LimeAccent.copy(alpha = 0.4f))
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Crorepati Milestone Blueprint",
-                        color = LimeAccent,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0x33A3E635))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = "${String.format("%.1f", result.wealthMultiplier)}x Multiplier",
-                            color = LimeAccent,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val slices = listOf(
-                        ChartSlice("Principal", result.totalInvested, Color(0xFF64748B)),
-                        ChartSlice("Gains", result.wealthGained, EmeraldPrimary)
-                    )
-                    DonutChart(
-                        slices = slices,
-                        modifier = Modifier.size(110.dp),
-                        strokeWidth = 16.dp,
-                        centerTitle = CurrencyFormatter.formatCompactInr(result.targetCorpus),
-                        centerSubtitle = "Corpus"
-                    )
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        ResultMetricRow(
-                            title = "Required Monthly SIP",
-                            value = "${CurrencyFormatter.formatInr(result.requiredMonthlySip)} /mo",
-                            valueColor = EmeraldPrimary,
-                            isBold = true
-                        )
-                        ResultMetricRow(
-                            title = "Your Total Invested",
-                            value = CurrencyFormatter.formatInr(result.totalInvested),
-                            valueColor = TextSecondary
-                        )
-                        ResultMetricRow(
-                            title = "Compounding Wealth Gain",
-                            value = CurrencyFormatter.formatInr(result.wealthGained),
-                            valueColor = SageGreen,
-                            isBold = true
-                        )
-                    }
-                }
-            }
+        val crorepatiSlices = remember(result) {
+            listOf(
+                ChartSlice("Principal", result.totalInvested, Color(0xFF64748B)),
+                ChartSlice("Gains", result.wealthGained, EmeraldPrimary)
+            )
         }
+
+        val standardData = StandardResultData(
+            calculatorTitle = "Crorepati SIP Milestone Planner",
+            calculatorCategory = "Investment Milestone",
+            description = "Exact monthly systematic investment and time horizon roadmap to hit ${CurrencyFormatter.formatCompactInr(targetCorpus)} net worth.",
+            primaryResultLabel = "Required Monthly SIP",
+            primaryResultValue = "${CurrencyFormatter.formatInr(result.requiredMonthlySip)} /mo",
+            donutSlices = crorepatiSlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.targetCorpus),
+            donutCenterSubtitle = "Goal Corpus",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Required Monthly SIP", "${CurrencyFormatter.formatInr(result.requiredMonthlySip)} /mo", EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Target Milestone Corpus", CurrencyFormatter.formatInr(result.targetCorpus), LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("Compounding Wealth Gain", CurrencyFormatter.formatInr(result.wealthGained), EmeraldLight),
+                ResultBreakdownItem("Your Total Principal Invested", CurrencyFormatter.formatInr(result.totalInvested), Color(0xFF64748B)),
+                ResultBreakdownItem("Wealth Multiplier", "${String.format("%.1f", result.wealthMultiplier)}x your principal", TextPrimary)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Target", CurrencyFormatter.formatCompactInr(targetCorpus), Icons.Default.Stars),
+                ResultMetricChip("Monthly SIP", "${CurrencyFormatter.formatCompactInr(result.requiredMonthlySip)}/mo", Icons.Default.Payments),
+                ResultMetricChip("Multiplier", "${String.format("%.1f", result.wealthMultiplier)}x", Icons.Default.FlashOn),
+                ResultMetricChip("Horizon", "$targetYears Yrs", Icons.Default.Schedule)
+            ),
+            goalStatement = "Reach ${CurrencyFormatter.formatCompactInr(targetCorpus)} in $targetYears years with ${CurrencyFormatter.formatInr(result.requiredMonthlySip)}/mo SIP (${String.format("%.1f", result.wealthMultiplier)}x multiplier).",
+            planSummaryText = "Target: ${CurrencyFormatter.formatInr(targetCorpus)}, Horizon: $targetYears yrs, Return: ${expectedReturn.roundToInt()}%, Required Monthly SIP: ${CurrencyFormatter.formatInr(result.requiredMonthlySip)}/mo, Total Invested: ${CurrencyFormatter.formatInr(result.totalInvested)}, Wealth Gain: ${CurrencyFormatter.formatInr(result.wealthGained)}, With 10% Step-Up: ${CurrencyFormatter.formatInr(result.requiredSipWith10PercentStepUp)}/mo.",
+            additionalNotes = listOf(
+                "Recommendation: Opt for Direct Plans of Nifty 50 or broad market index funds to avoid 1-1.5% regular plan distributor commissions.",
+                "Starting with a 10% annual step-up allows early career investors to comfortably reach ₹1 Crore on modest starting income (${CurrencyFormatter.formatInr(result.requiredSipWith10PercentStepUp)}/mo initial).",
+                "Review asset allocation every 3-5 years and rebalance into debt as the target milestone nears."
+            ),
+            progressionHeaders = listOf("Year", "Invested So Far", "Returns Earned", "Corpus Reached"),
+            progressionRows = crorepatiSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == targetYears }.map {
+                listOf(
+                    "${it.year} Yrs",
+                    CurrencyFormatter.formatCompactInr(it.investedAmount),
+                    CurrencyFormatter.formatCompactInr(it.returnsEarned),
+                    CurrencyFormatter.formatCompactInr(it.totalValue)
+                )
+            },
+            customChart = {
+                SavingsGrowthVisualization(
+                    points = crorepatiSchedule,
+                    title = "\"Crorepati\" Wealth Trajectory",
+                    subtitle = "Year-by-year curve showing principal invested vs compounding growth to ${CurrencyFormatter.formatCompactInr(targetCorpus)}"
+                )
+            }
+        )
+
+        StandardCalculatorResultCard(data = standardData)
 
         // Step-Up Accelerator Card
         GlassCard(
@@ -2026,7 +2323,7 @@ fun CrorepatiSipCalculatorView() {
                 }
 
                 Text(
-                    text = "By increasing your SIP by just 10% each year as your salary hikes, your initial monthly burden is ~38% lower: start with ${CurrencyFormatter.formatInr(result.requiredSipWith10PercentStepUp)}/mo or reach ₹1 Crore ${String.format("%.1f", result.yearsSavedWithStepUp)} years faster!",
+                    text = "By increasing your SIP by just 10% each year as your salary hikes, your initial monthly burden is ~38% lower: start with ${CurrencyFormatter.formatInr(result.requiredSipWith10PercentStepUp)}/mo or reach ${CurrencyFormatter.formatCompactInr(targetCorpus)} ${String.format("%.1f", result.yearsSavedWithStepUp)} years faster!",
                     color = TextSecondary,
                     fontSize = 12.sp,
                     lineHeight = 17.sp
@@ -2034,56 +2331,11 @@ fun CrorepatiSipCalculatorView() {
             }
         }
 
-        // Recharts-Style Growth Visualization
-        SavingsGrowthVisualization(
-            points = crorepatiSchedule,
-            title = "\"Crorepati\" Wealth Trajectory",
-            subtitle = "Year-by-year curve showing principal invested vs compounding growth to ${CurrencyFormatter.formatCompactInr(targetCorpus)}"
-        )
-
         // Contextual Affiliate Placement
         AffiliateContextualCard(
             offer = AffiliateRepository.featuredOffers[0],
             customTitle = "🚀 Start This Crorepati SIP with 0% Commission Direct Funds"
         )
-
-        // Download Report Button
-        DownloadReportButton(
-            calculatorTitle = "\"Crorepati\" SIP Roadmap",
-            category = "Investment Milestone",
-            modifier = Modifier.fillMaxWidth()
-        ) { email, mobile ->
-            PdfReportData(
-                calculatorTitle = "\"Crorepati\" Wealth Blueprint (${CurrencyFormatter.formatCompactInr(targetCorpus)})",
-                category = "Investment Milestone & Compounding",
-                userEmail = email,
-                userMobile = mobile,
-                summaryMetrics = listOf(
-                    PdfReportItem("Target Milestone Corpus", CurrencyFormatter.formatInr(targetCorpus), isHighlight = true),
-                    PdfReportItem("Required Monthly SIP", "${CurrencyFormatter.formatInr(result.requiredMonthlySip)} /mo", isHighlight = true),
-                    PdfReportItem("Time Horizon", "$targetYears Years"),
-                    PdfReportItem("Expected Return Rate", "${expectedReturn.roundToInt()}% p.a."),
-                    PdfReportItem("Total Principal Invested", CurrencyFormatter.formatInr(result.totalInvested)),
-                    PdfReportItem("Wealth Created by Compounding", CurrencyFormatter.formatInr(result.wealthGained), isHighlight = true),
-                    PdfReportItem("Starting SIP with 10% Step-Up", "${CurrencyFormatter.formatInr(result.requiredSipWith10PercentStepUp)} /mo"),
-                    PdfReportItem("Wealth Multiplier", "${String.format("%.1f", result.wealthMultiplier)}x your principal")
-                ),
-                additionalNotes = listOf(
-                    "Recommendation: Opt for Direct Plans of Nifty 50 or broad market index funds to avoid 1-1.5% regular plan distributor commissions.",
-                    "Starting with a 10% annual step-up allows early career investors to comfortably reach ₹1 Crore on modest starting income.",
-                    "Review asset allocation every 3-5 years and rebalance into debt as the target milestone nears."
-                ),
-                tableHeaders = listOf("Year", "Invested So Far", "Returns Earned", "Corpus Reached"),
-                tableRows = crorepatiSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == targetYears }.map {
-                    listOf(
-                        "${it.year} Yrs",
-                        CurrencyFormatter.formatCompactInr(it.investedAmount),
-                        CurrencyFormatter.formatCompactInr(it.returnsEarned),
-                        CurrencyFormatter.formatCompactInr(it.totalValue)
-                    )
-                }
-            )
-        }
     }
 }
 
@@ -2234,110 +2486,66 @@ fun SwpCalculatorView() {
             }
         }
 
-        // SWP Metrics Card
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = "Cashflow & Final Corpus Summary",
-                    color = SageGreen,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val slices = listOf(
-                        ChartSlice("Total Withdrawn", result.totalWithdrawn, Color(0xFF38BDF8)),
-                        ChartSlice("Remaining Corpus", result.finalRemainingCorpus, EmeraldPrimary)
-                    )
-                    DonutChart(
-                        slices = slices,
-                        modifier = Modifier.size(110.dp),
-                        strokeWidth = 16.dp,
-                        centerTitle = CurrencyFormatter.formatCompactInr(result.totalValueCreated),
-                        centerSubtitle = "Total Value"
-                    )
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        ResultMetricRow(
-                            title = "Total Withdrawn",
-                            value = CurrencyFormatter.formatInr(result.totalWithdrawn),
-                            valueColor = Color(0xFF38BDF8),
-                            isBold = true
-                        )
-                        ResultMetricRow(
-                            title = "Remaining Corpus",
-                            value = CurrencyFormatter.formatInr(result.finalRemainingCorpus),
-                            valueColor = EmeraldPrimary,
-                            isBold = true
-                        )
-                        HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-                        ResultMetricRow(
-                            title = "Total Wealth Value",
-                            value = CurrencyFormatter.formatInr(result.totalValueCreated),
-                            valueColor = TextPrimary
-                        )
-                    }
-                }
-            }
+        val swpSlices = remember(result) {
+            listOf(
+                ChartSlice("Total Withdrawn", result.totalWithdrawn, Color(0xFF38BDF8)),
+                ChartSlice("Remaining Corpus", result.finalRemainingCorpus, EmeraldPrimary)
+            )
         }
 
-        // Recharts-Style SWP Visualization
-        SavingsGrowthVisualization(
-            points = swpSchedule,
-            title = "SWP Cashflow vs Remaining Corpus",
-            subtitle = "Track cumulative withdrawals against remaining investment corpus over $tenureYears years"
+        val standardData = StandardResultData(
+            calculatorTitle = "SWP (Systematic Withdrawal Plan)",
+            calculatorCategory = "Retirement & Monthly Cashflow",
+            description = "Monthly pension cashflow and remaining capital portfolio longevity over $tenureYears years.",
+            primaryResultLabel = "Final Remaining Corpus",
+            primaryResultValue = CurrencyFormatter.formatInr(result.finalRemainingCorpus),
+            donutSlices = swpSlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.finalRemainingCorpus),
+            donutCenterSubtitle = "Remaining",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Final Remaining Corpus", CurrencyFormatter.formatInr(result.finalRemainingCorpus), EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total Amount Withdrawn (${tenureYears * 12} mos)", CurrencyFormatter.formatInr(result.totalWithdrawn), Color(0xFF38BDF8), isPrimaryHighlight = true),
+                ResultBreakdownItem("Total Value Created (Payout + Corpus)", CurrencyFormatter.formatInr(result.totalValueCreated), LimeAccent),
+                ResultBreakdownItem("Initial Corpus Invested", CurrencyFormatter.formatInr(initialCorpus), TextSecondary),
+                ResultBreakdownItem("Capital Status", if (result.isDepleted) "Depleted in Yr ${result.depletionYear}" else "Fully Sustainable", if (result.isDepleted) Color(0xFFFDA4AF) else SageGreen)
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Monthly Payout", "${CurrencyFormatter.formatCompactInr(monthlyWithdrawal)}/mo", Icons.Default.Payments),
+                ResultMetricChip("Total Payout", CurrencyFormatter.formatCompactInr(result.totalWithdrawn), Icons.Default.TrendingDown),
+                ResultMetricChip("Remaining", CurrencyFormatter.formatCompactInr(result.finalRemainingCorpus), Icons.Default.Savings),
+                ResultMetricChip("Status", if (result.isDepleted) "Depleted" else "Sustainable", Icons.Default.Shield)
+            ),
+            goalStatement = "SWP provides ${CurrencyFormatter.formatInr(monthlyWithdrawal)}/mo for $tenureYears years with ${CurrencyFormatter.formatInr(result.finalRemainingCorpus)} remaining.",
+            planSummaryText = "Corpus: ${CurrencyFormatter.formatInr(initialCorpus)}, Monthly Payout: ${CurrencyFormatter.formatInr(monthlyWithdrawal)}/mo, Return: ${String.format("%.1f", expectedReturn)}%, Tenure: $tenureYears yrs, Total Withdrawn: ${CurrencyFormatter.formatInr(result.totalWithdrawn)}, Remaining: ${CurrencyFormatter.formatInr(result.finalRemainingCorpus)}.",
+            additionalNotes = listOf(
+                "Tax Efficiency: SWP in Equity-oriented mutual funds is significantly more tax-efficient than FD interest (LTCG has ₹1.25 Lakh tax-free bracket).",
+                "To ensure longevity, keep the withdrawal rate under the expected portfolio yield (typically 6-8% in conservative hybrid funds).",
+                "A 3-year emergency buffer in liquid funds ensures market downturns do not force unit sales at distressed prices."
+            ),
+            progressionHeaders = listOf("Year", "Withdrawn So Far", "Interest Accrued", "Remaining Balance"),
+            progressionRows = swpSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == tenureYears }.map {
+                listOf(
+                    "${it.year} Yrs",
+                    CurrencyFormatter.formatCompactInr(it.investedAmount),
+                    CurrencyFormatter.formatCompactInr(it.returnsEarned),
+                    CurrencyFormatter.formatCompactInr(it.totalValue)
+                )
+            },
+            customChart = {
+                SavingsGrowthVisualization(
+                    points = swpSchedule,
+                    title = "SWP Cashflow vs Remaining Corpus",
+                    subtitle = "Track cumulative withdrawals against remaining investment corpus over $tenureYears years"
+                )
+            }
         )
+
+        StandardCalculatorResultCard(data = standardData)
 
         // Contextual Affiliate Placement for SWP
         AffiliateContextualCard(
             offer = AffiliateRepository.featuredOffers[1],
             customTitle = "💰 Maximize Monthly SWP Cashflow: High-Yield Hybrid & Debt Funds"
         )
-
-        // Download Report Button
-        DownloadReportButton(
-            calculatorTitle = "SWP Cashflow & Retirement Report",
-            category = "Systematic Withdrawal Plan",
-            modifier = Modifier.fillMaxWidth()
-        ) { email, mobile ->
-            PdfReportData(
-                calculatorTitle = "SWP (Systematic Withdrawal Plan) Analysis",
-                category = "Retirement & Monthly Cashflow",
-                userEmail = email,
-                userMobile = mobile,
-                summaryMetrics = listOf(
-                    PdfReportItem("Initial Corpus Invested", CurrencyFormatter.formatInr(initialCorpus)),
-                    PdfReportItem("Monthly Withdrawal Payout", "${CurrencyFormatter.formatInr(monthlyWithdrawal)} /mo", isHighlight = true),
-                    PdfReportItem("Tenure Duration", "$tenureYears Years"),
-                    PdfReportItem("Expected Return Rate", "${String.format("%.1f", expectedReturn)}% p.a."),
-                    PdfReportItem("Total Amount Withdrawn", CurrencyFormatter.formatInr(result.totalWithdrawn), isHighlight = true),
-                    PdfReportItem("Final Remaining Corpus", CurrencyFormatter.formatInr(result.finalRemainingCorpus), isHighlight = true),
-                    PdfReportItem("Total Value Created (Payout + Corpus)", CurrencyFormatter.formatInr(result.totalValueCreated)),
-                    PdfReportItem("Capital Status", if (result.isDepleted) "Depleted in Year ${result.depletionYear}" else "Fully Sustainable")
-                ),
-                additionalNotes = listOf(
-                    "Tax Efficiency: SWP in Equity-oriented mutual funds is significantly more tax-efficient than FD interest (LTCG has ₹1.25 Lakh tax-free bracket).",
-                    "To ensure longevity, keep the withdrawal rate under the expected portfolio yield (typically 6-8% in conservative hybrid funds).",
-                    "A 3-year emergency buffer in liquid funds ensures market downturns do not force unit sales at distressed prices."
-                ),
-                tableHeaders = listOf("Year", "Withdrawn So Far", "Interest Accrued", "Remaining Balance"),
-                tableRows = swpSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == tenureYears }.map {
-                    listOf(
-                        "${it.year} Yrs",
-                        CurrencyFormatter.formatCompactInr(it.investedAmount),
-                        CurrencyFormatter.formatCompactInr(it.returnsEarned),
-                        CurrencyFormatter.formatCompactInr(it.totalValue)
-                    )
-                }
-            )
-        }
     }
 }

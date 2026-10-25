@@ -26,8 +26,13 @@ import androidx.compose.ui.unit.sp
 import com.example.model.CapitalGainsAssetClass
 import com.example.model.CapitalGainsFY2025Result
 import com.example.model.TransferDateBracket
+import com.example.ui.components.ChartSlice
 import com.example.ui.components.FinancialResultActionsRow
 import com.example.ui.components.GlassCard
+import com.example.ui.components.ResultBreakdownItem
+import com.example.ui.components.ResultMetricChip
+import com.example.ui.components.StandardCalculatorResultCard
+import com.example.ui.components.StandardResultData
 import com.example.ui.theme.*
 import com.example.utils.CapitalGainsEngine
 import com.example.utils.CurrencyFormatter
@@ -533,136 +538,41 @@ fun CapitalGainsCalculatorView(
             }
         }
 
-        // TAX COMPUTATION RESULTS GLASS CARD
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(),
-            backgroundColor = DarkSurfaceElevated,
-            border = BorderStroke(1.dp, GlassBorderEmerald)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "FY 2025–26 Tax Computation",
-                            color = SageGreen,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${result.statutorySection} (${if (result.isLongTerm) "LTCG" else "STCG"})",
-                            color = LimeAccent,
-                            fontSize = 11.5.sp
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0x3310B981))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "${result.baseTaxRatePercent}% + 4% cess",
-                            color = LimeAccent,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-
-                // Metric Rows
-                ResultMetricRow(
-                    title = if (result.isLoss) "Capital Loss" else "Gross Capital Gain",
-                    value = CurrencyFormatter.formatInr(kotlin.math.abs(result.grossGainOrLoss)),
-                    valueColor = if (result.isLoss) Color(0xFFFDA4AF) else TextPrimary
-                )
-
-                if (result.exemptionSection112AUsed > 0.0) {
-                    ResultMetricRow(
-                        title = "Exemption (Sec 112A up to ₹1.25L)",
-                        value = "- ${CurrencyFormatter.formatInr(result.exemptionSection112AUsed)}",
-                        valueColor = EmeraldLight
-                    )
-                }
-
-                ResultMetricRow(
-                    title = "Net Taxable Gain",
-                    value = CurrencyFormatter.formatInr(result.taxableGain),
-                    valueColor = TextPrimary
-                )
-
-                ResultMetricRow(
-                    title = "Base Tax Payable",
-                    value = CurrencyFormatter.formatInr(result.baseTaxPayable),
-                    valueColor = Color(0xFFFDA4AF)
-                )
-
-                ResultMetricRow(
-                    title = "Health & Education Cess (4%)",
-                    value = CurrencyFormatter.formatInr(result.cess4Percent),
-                    valueColor = TextSecondary
-                )
-
-                HorizontalDivider(color = Color(0x2210B981), thickness = 1.dp)
-
-                ResultMetricRow(
-                    title = "Total Capital Gains Tax Payable",
-                    value = CurrencyFormatter.formatInr(result.totalTaxPayable),
-                    valueColor = Color(0xFFFDA4AF),
-                    isBold = true
-                )
-
-                ResultMetricRow(
-                    title = "Net Post-Tax In-Hand Proceeds",
-                    value = CurrencyFormatter.formatInr(result.netPostTaxInHand),
-                    valueColor = EmeraldPrimary,
-                    isBold = true
-                )
-
-                // Statutory Note
-                if (result.statutoryNotes.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0x1410B981))
-                            .padding(8.dp)
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = SageGreen, modifier = Modifier.size(15.dp))
-                            Text(
-                                text = result.statutoryNotes.first(),
-                                color = TextSecondary,
-                                fontSize = 11.sp,
-                                lineHeight = 15.sp
-                            )
-                        }
-                    }
-                }
-            }
+        val capitalGainsSlices = remember(result) {
+            listOf(
+                ChartSlice("Net In-Hand", result.netPostTaxInHand, EmeraldPrimary),
+                ChartSlice("Tax Payable", result.totalTaxPayable, Color(0xFFF43F5E)),
+                ChartSlice("Exemption", result.exemptionSection112AUsed, LimeAccent)
+            )
         }
 
-        // STANDARDIZED FINANCIAL RESULT ACTIONS (PDF, WhatsApp, Milestone Card, Ask Gemini)
-        FinancialResultActionsRow(
+        val standardData = StandardResultData(
             calculatorTitle = "Capital Gains Tax Engine (FY 2025–26)",
-            category = "Loans & Taxes",
-            goalStatement = "Net Capital Gain: ${CurrencyFormatter.formatInr(result.taxableGain)} on ${selectedAsset.shortName}",
-            metrics = listOf(
-                "Gross Gain" to CurrencyFormatter.formatInr(result.grossGainOrLoss),
-                "Classification" to (if (result.isLongTerm) "LTCG (${result.statutorySection})" else "STCG (${result.statutorySection})"),
-                "Tax Rate" to "${result.baseTaxRatePercent}% (+4% cess)",
-                "Tax Payable" to CurrencyFormatter.formatInr(result.totalTaxPayable),
-                "Net In-Hand" to CurrencyFormatter.formatInr(result.netPostTaxInHand)
+            calculatorCategory = "Loans & Taxes",
+            description = "Statutory capital gains calculation under Finance Act 2024 for ${selectedAsset.displayName} (${result.statutorySection}).",
+            primaryResultLabel = if (result.isLoss) "Capital Loss" else "Total Capital Gains Tax",
+            primaryResultValue = if (result.isLoss) CurrencyFormatter.formatInr(kotlin.math.abs(result.grossGainOrLoss)) else CurrencyFormatter.formatInr(result.totalTaxPayable),
+            donutSlices = capitalGainsSlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.totalTaxPayable),
+            donutCenterSubtitle = if (result.isLoss) "Loss" else "Tax Due",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Net Post-Tax In-Hand Proceeds", CurrencyFormatter.formatInr(result.netPostTaxInHand), EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total Tax Payable (${result.baseTaxRatePercent}% + 4% cess)", CurrencyFormatter.formatInr(result.totalTaxPayable), Color(0xFFFDA4AF), isPrimaryHighlight = true),
+                ResultBreakdownItem(if (result.isLoss) "Gross Capital Loss" else "Gross Capital Gain", CurrencyFormatter.formatInr(kotlin.math.abs(result.grossGainOrLoss)), TextPrimary),
+                ResultBreakdownItem("Net Taxable Gain", CurrencyFormatter.formatInr(result.taxableGain), Color(0xFF38BDF8)),
+                ResultBreakdownItem("Exemption (Sec 112A up to ₹1.25L)", CurrencyFormatter.formatInr(result.exemptionSection112AUsed), LimeAccent)
             ),
-            planSummaryText = "Capital Gains (${selectedAsset.displayName}): Buy: ${CurrencyFormatter.formatInr(result.buyPrice)}, Sell: ${CurrencyFormatter.formatInr(result.sellPrice)}, Holding: ${result.holdingPeriodMonths}m, Classification: ${if (result.isLongTerm) "LTCG" else "STCG"}, Exemption Used: ${CurrencyFormatter.formatInr(result.exemptionSection112AUsed)}, Tax Payable: ${CurrencyFormatter.formatInr(result.totalTaxPayable)}, Net Post-Tax: ${CurrencyFormatter.formatInr(result.netPostTaxInHand)}."
+            metricChips = listOf(
+                ResultMetricChip("Asset", selectedAsset.shortName, Icons.Default.Category),
+                ResultMetricChip("Holding", "${result.holdingPeriodMonths} Months", Icons.Default.Schedule),
+                ResultMetricChip("Type", if (result.isLongTerm) "LTCG" else "STCG", Icons.Default.Stars),
+                ResultMetricChip("Base Rate", "${result.baseTaxRatePercent}%", Icons.Default.Percent)
+            ),
+            goalStatement = "Capital gains on ${selectedAsset.displayName}: ${CurrencyFormatter.formatInr(result.totalTaxPayable)} tax due with ${CurrencyFormatter.formatInr(result.netPostTaxInHand)} net in-hand.",
+            planSummaryText = "Capital Gains (${selectedAsset.displayName}): Buy: ${CurrencyFormatter.formatInr(result.buyPrice)}, Sell: ${CurrencyFormatter.formatInr(result.sellPrice)}, Holding: ${result.holdingPeriodMonths}m, Classification: ${if (result.isLongTerm) "LTCG" else "STCG"}, Exemption Used: ${CurrencyFormatter.formatInr(result.exemptionSection112AUsed)}, Tax Payable: ${CurrencyFormatter.formatInr(result.totalTaxPayable)}, Net Post-Tax: ${CurrencyFormatter.formatInr(result.netPostTaxInHand)}.",
+            additionalNotes = result.statutoryNotes
         )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }

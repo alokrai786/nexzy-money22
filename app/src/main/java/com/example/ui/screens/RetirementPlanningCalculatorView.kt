@@ -34,7 +34,11 @@ import com.example.ui.components.DownloadReportButton
 import com.example.ui.components.DownloadReportDialog
 import com.example.ui.components.FinancialResultActionsRow
 import com.example.ui.components.GlassCard
+import com.example.ui.components.ResultBreakdownItem
+import com.example.ui.components.ResultMetricChip
 import com.example.ui.components.SavingsGrowthVisualization
+import com.example.ui.components.StandardCalculatorResultCard
+import com.example.ui.components.StandardResultData
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
 import com.example.utils.FinancialCalculators
@@ -478,14 +482,66 @@ fun RetirementPlanningCalculatorView(
         }
 
         // ==========================================
-        // 2. PROJECTED REQUIRED CORPUS HERO CARD
+        // 2. PROJECTED REQUIRED CORPUS HERO (Standardized Results Card)
         // ==========================================
-        RetirementProjectionHeroCard(result = result)
+        val shortfallOrSurplus = result.corpusGapOrSurplus
+        val standardResultData = StandardResultData(
+            calculatorTitle = "Retirement Planning & Corpus",
+            category = "Wealth Planning & Independence",
+            badgeTitle = "RETIREMENT FREEDOM CORPUS",
+            badgeIcon = Icons.Default.Shield,
+            highlightBadgeText = if (result.isOnTrack) "On Track • 100% Ready" else "Shortfall Gap",
+            primaryResultLabel = "Required Retirement Corpus at Age $safeRetirementAge",
+            primaryResultValue = CurrencyFormatter.formatInr(result.requiredCorpus),
+            primaryResultSubValue = "Projected Wealth: ${CurrencyFormatter.formatInr(result.projectedAccumulatedCorpus)} (${result.yearsToRetire} yrs compounding)",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Total Principal Saved", CurrencyFormatter.formatInr(result.totalInvested), EmeraldPrimary),
+                ResultBreakdownItem("Compounded Wealth Creation", "+${CurrencyFormatter.formatInr(result.wealthGain)}", LimeAccent, isPrimaryHighlight = true),
+                ResultBreakdownItem("Projected Accumulated Corpus", CurrencyFormatter.formatInr(result.projectedAccumulatedCorpus), if (result.isOnTrack) EmeraldLight else Color(0xFFFBBF24)),
+                ResultBreakdownItem("Monthly Living at Retirement", CurrencyFormatter.formatInr(result.futureMonthlyExpense) + "/mo", Color(0xFFFDA4AF)),
+                if (!result.isOnTrack) {
+                    ResultBreakdownItem("Corpus Shortfall Gap", "-${CurrencyFormatter.formatInr(kotlin.math.abs(shortfallOrSurplus))}", Color(0xFFF43F5E), isPrimaryHighlight = true)
+                } else {
+                    ResultBreakdownItem("Corpus Surplus Buffer", "+${CurrencyFormatter.formatInr(shortfallOrSurplus)}", EmeraldLight, isPrimaryHighlight = true)
+                }
+            ),
+            chartSlices = listOf(
+                ChartSlice("Invested Principal", result.totalInvested, EmeraldPrimary),
+                ChartSlice("Wealth Gains", result.wealthGain, LimeAccent),
+                if (!result.isOnTrack) ChartSlice("Corpus Shortfall", kotlin.math.abs(shortfallOrSurplus), Color(0xFFF43F5E))
+                else ChartSlice("Surplus Buffer", shortfallOrSurplus, FiroziElectric)
+            ),
+            chartCenterTitle = CurrencyFormatter.formatCompactInr(result.requiredCorpus),
+            chartCenterSubtitle = "Required Corpus",
+            metricChips = listOf(
+                ResultMetricChip("Years to Retire", "${result.yearsToRetire} Yrs", Icons.Default.Timer, EmeraldPrimary),
+                ResultMetricChip("Retirement Span", "${result.yearsInRetirement} Yrs", Icons.Default.Schedule, FiroziElectric),
+                ResultMetricChip("Monthly Savings", "${CurrencyFormatter.formatCompactInr(result.monthlySavings)}/mo", Icons.Default.Savings, LimeAccent),
+                ResultMetricChip("Suggested SIP", "${CurrencyFormatter.formatCompactInr(result.suggestedMonthlySavings)}/mo", Icons.Default.TrendingUp, AmberAccent)
+            ),
+            goalStatement = "My goal: Retire at age $safeRetirementAge with ${CurrencyFormatter.formatInr(result.requiredCorpus)}.",
+            planSummaryText = """
+                NexzyMoney Retirement Plan:
+                • Current Age: ${result.currentAge} | Desired Retirement: ${result.retirementAge}
+                • Monthly Savings: ${CurrencyFormatter.formatInr(result.monthlySavings)}/mo
+                • Expected Inflation: ${result.inflationRate}%
+                • Projected Corpus: ${CurrencyFormatter.formatInr(result.projectedAccumulatedCorpus)}
+                • Required Corpus: ${CurrencyFormatter.formatInr(result.requiredCorpus)}
+                • Status: ${if (result.isOnTrack) "On Track (Surplus ${CurrencyFormatter.formatInr(result.corpusGapOrSurplus)})" else "Shortfall of ${CurrencyFormatter.formatInr(kotlin.math.abs(result.corpusGapOrSurplus))}"}
+            """.trimIndent(),
+            additionalNotes = listOf(
+                "Due to ${String.format("%.1f", inflationRate)}% annual inflation, ₹${CurrencyFormatter.formatInr(monthlyExpenseToday)} today will equal ${CurrencyFormatter.formatInr(result.futureMonthlyExpense)} per month at retirement.",
+                if (!result.isOnTrack) "Increase monthly savings by ${CurrencyFormatter.formatInr(result.additionalMonthlySavingsNeeded)} to fully bridge the shortfall." else "Current savings schedule fully covers life expectancy up to Age $safeLifeExpectancy.",
+                "Maintain 3 years of living expenses in debt/arbitrage funds post-retirement to mitigate sequence-of-returns risk."
+            )
+        )
 
-        // ==========================================
-        // 3. TARGET READINESS & GAP / SURPLUS STATUS
-        // ==========================================
-        RetirementReadinessCard(result = result)
+        StandardCalculatorResultCard(
+            data = standardResultData,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("retirement_standard_result_card")
+        )
 
         // ==========================================
         // 4. DETAILED FINANCIAL METRICS
@@ -591,94 +647,6 @@ fun RetirementPlanningCalculatorView(
         // ==========================================
         RetirementAssetAllocationCard(yearsToRetire = result.yearsToRetire)
 
-        // ==========================================
-        // 9. ACTION BUTTONS (PDF EXPORT & GOALS)
-        // ==========================================
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Button(
-                onClick = { showExportDialog = true },
-                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-                    .testTag("button_export_retirement_report")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.PictureAsPdf,
-                    contentDescription = null,
-                    tint = Color(0xFF0F172A),
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Download PDF",
-                    color = Color(0xFF0F172A),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-            }
-
-            OutlinedButton(
-                onClick = {
-                    val shareText = """
-                        NexzyMoney Retirement Plan:
-                        • Current Age: ${result.currentAge} | Desired Retirement: ${result.retirementAge}
-                        • Monthly Savings: ${CurrencyFormatter.formatInr(result.monthlySavings)}/mo
-                        • Expected Inflation: ${result.inflationRate}%
-                        • Projected Corpus: ${CurrencyFormatter.formatInr(result.projectedAccumulatedCorpus)}
-                        • Required Corpus: ${CurrencyFormatter.formatInr(result.requiredCorpus)}
-                        • Status: ${if (result.isOnTrack) "On Track (Surplus ${CurrencyFormatter.formatInr(result.corpusGapOrSurplus)})" else "Shortfall of ${CurrencyFormatter.formatInr(kotlin.math.abs(result.corpusGapOrSurplus))}"}
-                        Plan your retirement on NexzyMoney!
-                    """.trimIndent()
-                    val sendIntent = Intent().apply {
-                        action = Intent.ACTION_SEND
-                        putExtra(Intent.EXTRA_TEXT, shareText)
-                        type = "text/plain"
-                    }
-                    context.startActivity(Intent.createChooser(sendIntent, "Share Retirement Projection"))
-                },
-                border = ButtonDefaults.outlinedButtonBorder.copy(brush = Brush.linearGradient(listOf(EmeraldPrimary, LimeAccent))),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-                    .testTag("button_share_retirement_plan")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Share,
-                    contentDescription = null,
-                    tint = LimeAccent,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Share Plan",
-                    color = LimeAccent,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Prominent Financial Result Actions Row (PDF, WhatsApp, Milestone Card, Ask Gemini)
-        FinancialResultActionsRow(
-            calculatorTitle = "Retirement Planning & Corpus",
-            category = "Wealth Planning & Independence",
-            goalStatement = "My goal: Retire at age ${result.retirementAge} with ${CurrencyFormatter.formatInr(result.requiredCorpus)}.",
-            metrics = listOf(
-                "Current Age" to "${result.currentAge} Yrs",
-                "Retirement Age" to "${result.retirementAge} Yrs",
-                "Required Corpus" to CurrencyFormatter.formatInr(result.requiredCorpus),
-                "Projected Corpus" to CurrencyFormatter.formatInr(result.projectedAccumulatedCorpus)
-            ),
-            planSummaryText = "Current Age: ${result.currentAge}, Retire at: ${result.retirementAge}, Monthly Savings: ${CurrencyFormatter.formatInr(result.monthlySavings)}, Required Corpus: ${CurrencyFormatter.formatInr(result.requiredCorpus)}, Projected Corpus: ${CurrencyFormatter.formatInr(result.projectedAccumulatedCorpus)}, Status: ${if (result.isOnTrack) "On Track" else "Shortfall"}."
-        )
     }
 
     // PDF Export Dialog

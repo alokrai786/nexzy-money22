@@ -37,7 +37,11 @@ fun FinancialResultActionsRow(
     goalStatement: String,
     metrics: List<Pair<String, String>>,
     planSummaryText: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    primaryResultText: String? = null,
+    additionalNotes: List<String> = emptyList(),
+    progressionHeaders: List<String> = emptyList(),
+    progressionRows: List<List<String>> = emptyList()
 ) {
     val context = LocalContext.current
     var showDownloadPdfDialog by remember { mutableStateOf(false) }
@@ -85,23 +89,13 @@ fun FinancialResultActionsRow(
             // 2. Share on WhatsApp Button (Feature B)
             Button(
                 onClick = {
-                    val reportData = PdfReportData(
+                    val primary = primaryResultText ?: metrics.firstOrNull()?.second ?: "Calculated successfully"
+                    WhatsAppShareHelper.shareCalculationToWhatsApp(
+                        context = context,
                         calculatorTitle = calculatorTitle,
-                        category = category,
-                        userEmail = "user@nexzymoney.app",
-                        userMobile = "",
-                        summaryMetrics = metrics.map { PdfReportItem(it.first, it.second) }
+                        primaryResultText = primary,
+                        supportingMetrics = metrics.filterNot { it.second == primary }
                     )
-                    val result = PdfReportGenerator.generatePdfOnly(context, reportData)
-                    result.onSuccess { pdfFile ->
-                        WhatsAppShareHelper.sharePdf(context, pdfFile, calculatorTitle, targetWhatsApp = true)
-                    }.onFailure {
-                        // Fallback to text share
-                        val shareText = "Calculated using NexzyMoney. Download now to plan your finances.\n" +
-                                "*$calculatorTitle Summary:*\n" +
-                                metrics.joinToString(separator = "\n") { "• ${it.first}: ${it.second}" }
-                        WhatsAppShareHelper.shareText(context, shareText, targetWhatsApp = true)
-                    }
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0x2225D366), // WhatsApp Green Accent
@@ -200,7 +194,25 @@ fun FinancialResultActionsRow(
                     category = category,
                     userEmail = email,
                     userMobile = mobile,
-                    summaryMetrics = metrics.map { PdfReportItem(it.first, it.second) }
+                    summaryMetrics = metrics.map { (label, value) ->
+                        PdfReportItem(
+                            label = label,
+                            value = value,
+                            isHighlight = (label.contains("Maturity", ignoreCase = true) ||
+                                           label.contains("Corpus", ignoreCase = true) ||
+                                           label.contains("EMI", ignoreCase = true) ||
+                                           label.contains("FIRE", ignoreCase = true) ||
+                                           label.contains("Tax Saved", ignoreCase = true) ||
+                                           label.contains("Total", ignoreCase = true) ||
+                                           value == primaryResultText)
+                        )
+                    },
+                    additionalNotes = if (additionalNotes.isNotEmpty()) additionalNotes else listOf(
+                        "Summary prepared on-device using NexzyMoney quantitative financial engine.",
+                        "All projections reflect compounding formulas and standard tax slabs."
+                    ),
+                    tableHeaders = progressionHeaders,
+                    tableRows = progressionRows
                 )
             }
         )

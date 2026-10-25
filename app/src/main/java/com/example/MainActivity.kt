@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -38,6 +39,7 @@ import com.example.ui.components.TopNavBar
 import com.example.ui.screens.AboutScreen
 import com.example.ui.screens.CalculatorDetailSheet
 import com.example.ui.screens.CalculatorsScreen
+import com.example.ui.screens.FireCalculatorScreen
 import com.example.ui.screens.FinancialGuidesScreen
 import com.example.ui.screens.GeminiChatScreen
 import com.example.ui.screens.HomeScreen
@@ -202,6 +204,8 @@ fun NexzyMoneyApp(
                 onOpenCalculator = { calc ->
                     if (calc == CalculatorType.SIP) {
                         selectedTab = AppNavTab.SIP_CALC
+                    } else if (calc == CalculatorType.FIRE_ENGINE) {
+                        selectedTab = AppNavTab.FIRE_CALC
                     } else {
                         activeCalculator = calc
                     }
@@ -221,7 +225,8 @@ fun NexzyMoneyApp(
                     onThemeModeChange(newMode)
                 }
             )
-
+        },
+        bottomBar = {
             val isDark = LocalIsDarkTheme.current
             NavigationBar(
                 containerColor = NavContainerBg,
@@ -259,6 +264,45 @@ fun NexzyMoneyApp(
                         unselectedTextColor = TextSecondary
                     ),
                     modifier = Modifier.testTag("nav_item_sip_calc")
+                )
+
+                NavigationBarItem(
+                    selected = selectedTab == AppNavTab.FIRE_CALC,
+                    onClick = {
+                        selectedTab = AppNavTab.FIRE_CALC
+                        activeCalculator = null
+                    },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.Whatshot,
+                            contentDescription = "FIRE Calc",
+                            tint = if (selectedTab == AppNavTab.FIRE_CALC) {
+                                if (isDark) Color(0xFFFF2E93) else GenZPink
+                            } else {
+                                if (isDark) Color(0xFFFF2E93).copy(alpha = 0.8f) else GenZPink.copy(alpha = 0.8f)
+                            }
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = "FIRE Calc",
+                            fontSize = 10.sp,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            color = if (selectedTab == AppNavTab.FIRE_CALC) {
+                                if (isDark) Color(0xFFFF2E93) else GenZPink
+                            } else {
+                                TextSecondary
+                            }
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = GenZPink,
+                        selectedTextColor = GenZPink,
+                        indicatorColor = GenZPink.copy(alpha = 0.2f),
+                        unselectedIconColor = if (isDark) Color(0xFFFF2E93) else GenZPink,
+                        unselectedTextColor = TextSecondary
+                    ),
+                    modifier = Modifier.testTag("nav_item_fire_calc")
                 )
 
                 NavigationBarItem(
@@ -310,24 +354,6 @@ fun NexzyMoneyApp(
                     ),
                     modifier = Modifier.testTag("nav_item_ai_advisor")
                 )
-
-                NavigationBarItem(
-                    selected = selectedTab == AppNavTab.GUIDES,
-                    onClick = {
-                        selectedGuideId = null
-                        selectedTab = AppNavTab.GUIDES
-                    },
-                    icon = { Icon(Icons.Default.MenuBook, contentDescription = "Guides") },
-                    label = { Text("Guides", fontSize = 10.sp) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = EmeraldPrimary,
-                        selectedTextColor = if (isDark) EmeraldLight else EmeraldDark,
-                        indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
-                        unselectedIconColor = TextSecondary,
-                        unselectedTextColor = TextSecondary
-                    ),
-                    modifier = Modifier.testTag("nav_item_guides")
-                )
             }
         }
     ) { innerPadding ->
@@ -344,6 +370,8 @@ fun NexzyMoneyApp(
                         onOpenCalculator = { calc ->
                             if (calc == CalculatorType.SIP) {
                                 selectedTab = AppNavTab.SIP_CALC
+                            } else if (calc == CalculatorType.FIRE_ENGINE) {
+                                selectedTab = AppNavTab.FIRE_CALC
                             } else {
                                 activeCalculator = calc
                             }
@@ -372,11 +400,21 @@ fun NexzyMoneyApp(
                         }
                     )
                 }
+                AppNavTab.FIRE_CALC -> {
+                    FireCalculatorScreen(
+                        onConsultAi = { prompt ->
+                            pendingAiPrompt = prompt
+                            selectedTab = AppNavTab.AI_ADVISOR
+                        }
+                    )
+                }
                 AppNavTab.CALCULATORS -> {
                     CalculatorsScreen(
                         onSelectCalculator = { calc ->
                             if (calc == CalculatorType.SIP) {
                                 selectedTab = AppNavTab.SIP_CALC
+                            } else if (calc == CalculatorType.FIRE_ENGINE) {
+                                selectedTab = AppNavTab.FIRE_CALC
                             } else {
                                 activeCalculator = calc
                             }

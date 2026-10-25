@@ -30,9 +30,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.FinanceCalculators
 import com.example.model.FireResult
+import com.example.ui.components.ChartSlice
 import com.example.ui.components.DownloadReportDialog
 import com.example.ui.components.FinancialResultActionsRow
 import com.example.ui.components.GlassCard
+import com.example.ui.components.ResultBreakdownItem
+import com.example.ui.components.ResultMetricChip
+import com.example.ui.components.StandardCalculatorResultCard
+import com.example.ui.components.StandardResultData
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
 import com.example.utils.PdfReportData
@@ -460,89 +465,51 @@ fun FireEngineCalculatorView(
         }
 
         // =========================================================
-        // PRIMARY FIRE READINESS HERO CARD
+        // PRIMARY FIRE READINESS HERO CARD (Standardized Results Card)
         // =========================================================
-        Card(
+        val shortfall = max(0.0, fireResult.standardFireCorpus - fireResult.currentNetWorth)
+        val standardResultData = StandardResultData(
+            calculatorTitle = "FIRE & Early Retirement Engine",
+            category = "Financial Independence",
+            badgeTitle = "TARGET FIRE CORPUS",
+            badgeIcon = Icons.Default.Whatshot,
+            highlightBadgeText = "${fireResult.readinessPercent}% Ready",
+            primaryResultLabel = "Estimated Standard FIRE Target (${(100.0 / safeWithdrawalRate).roundToInt()}x Expenses)",
+            primaryResultValue = CurrencyFormatter.formatInr(fireResult.standardFireCorpus),
+            primaryResultSubValue = "Projected FIRE Age: ${fireResult.projectedFireAge} yrs (${String.format("%.1f", fireResult.yearsToFire)} yrs to freedom)",
+            breakdownItems = listOf(
+                ResultBreakdownItem("Current Net Worth", CurrencyFormatter.formatInr(fireResult.currentNetWorth), EmeraldPrimary),
+                ResultBreakdownItem("Corpus Accumulation Needed", "+${CurrencyFormatter.formatInr(shortfall)}", Color(0xFFF43F5E), isPrimaryHighlight = true),
+                ResultBreakdownItem("Monthly Savings Budget", CurrencyFormatter.formatInr(monthlySavings), LimeAccent),
+                ResultBreakdownItem("Required Monthly SIP", CurrencyFormatter.formatInr(fireResult.requiredMonthlySavings), AmberAccent)
+            ),
+            chartSlices = listOf(
+                ChartSlice("Current Corpus", fireResult.currentNetWorth, EmeraldPrimary),
+                ChartSlice("Corpus Shortfall", shortfall, Color(0xFFF43F5E))
+            ),
+            chartCenterTitle = CurrencyFormatter.formatCompactInr(fireResult.standardFireCorpus),
+            chartCenterSubtitle = "Target FIRE",
+            metricChips = listOf(
+                ResultMetricChip("Lean FIRE", CurrencyFormatter.formatCompactInr(fireResult.leanFireCorpus), Icons.Default.Eco, FiroziElectric),
+                ResultMetricChip("Fat FIRE", CurrencyFormatter.formatCompactInr(fireResult.fatFireCorpus), Icons.Default.Star, AmberAccent),
+                ResultMetricChip("Barista FIRE", CurrencyFormatter.formatCompactInr(fireResult.baristaFireCorpus), Icons.Default.Coffee, LimeAccent),
+                ResultMetricChip("Readiness", "${fireResult.readinessPercent}%", Icons.Default.CheckCircle, EmeraldPrimary)
+            ),
+            goalStatement = "My goal: Reach Financial Independence (FIRE) by age $effectiveTargetAge with ${CurrencyFormatter.formatInr(fireResult.standardFireCorpus)} corpus.",
+            planSummaryText = "🔥 My FIRE Number Projection (NexzyMoney):\n• Standard FIRE Target: ${CurrencyFormatter.formatInr(fireResult.standardFireCorpus)}\n• Current Age: $currentAge | Target FIRE Age: $effectiveTargetAge\n• Current Corpus: ${CurrencyFormatter.formatInr(currentNetWorth)}\n• Monthly Savings: ${CurrencyFormatter.formatInr(monthlySavings)}\n• Readiness: ${fireResult.readinessPercent}% completed\n• Projected FIRE Age: ${fireResult.projectedFireAge} yrs\n• Lean FIRE: ${CurrencyFormatter.formatCompactInr(fireResult.leanFireCorpus)} | Fat FIRE: ${CurrencyFormatter.formatCompactInr(fireResult.fatFireCorpus)}",
+            additionalNotes = listOf(
+                "Standard FIRE target corresponds to ${(100.0 / safeWithdrawalRate).roundToInt()}x annual expenses under a $safeWithdrawalRate% safe withdrawal rate.",
+                "Post-FIRE, maintain 3 years of expenses in arbitrage/liquid funds to protect against equity market downturns.",
+                "Pre-retirement expected growth: $expectedReturn% p.a. | Estimated inflation: $inflationRate% p.a."
+            )
+        )
+
+        StandardCalculatorResultCard(
+            data = standardResultData,
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("fire_readiness_hero_card"),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
-            border = BorderStroke(1.5.dp, GlassBorderEmerald)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "Standard FIRE Target Corpus",
-                            color = SageGreen,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = CurrencyFormatter.formatInr(fireResult.standardFireCorpus),
-                            color = EmeraldPrimary,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                    }
-
-                    // Readiness Badge
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (fireResult.readinessPercent >= 100) EmeraldPrimary else Color(0x3310B981),
-                        border = BorderStroke(1.dp, GlassBorderEmerald)
-                    ) {
-                        Text(
-                            text = "${fireResult.readinessPercent}% Ready",
-                            color = if (fireResult.readinessPercent >= 100) Color(0xFF032219) else TextPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
-                }
-
-                // Progress Bar
-                LinearProgressIndicator(
-                    progress = { (fireResult.readinessPercent / 100f).coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp)),
-                    color = EmeraldPrimary,
-                    trackColor = Color(0x3310B981)
-                )
-
-                // Sub-metrics
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text("Projected FIRE Age", color = TextMuted, fontSize = 10.5.sp)
-                        Text("${fireResult.projectedFireAge} yrs", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Years to Financial Freedom", color = TextMuted, fontSize = 10.5.sp)
-                        Text("${String.format("%.1f", fireResult.yearsToFire)} yrs", color = LimeAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("Required Monthly SIP", color = TextMuted, fontSize = 10.5.sp)
-                        Text(CurrencyFormatter.formatCompactInr(fireResult.requiredMonthlySavings), color = AmberAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
+                .testTag("fire_readiness_hero_card")
+        )
 
         // =========================================================
         // 4 FIRE FLAVORS (Lean, Standard, Fat, Barista)
@@ -652,95 +619,26 @@ fun FireEngineCalculatorView(
             }
         }
 
-        // ACTION BUTTONS: SHARE & EXPORT PDF
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            // PDF Export
-            Button(
-                onClick = { showPdfReportDialog = true },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("fire_export_pdf_btn"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0x2210B981),
-                    contentColor = EmeraldLight
-                ),
-                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.5f))
-            ) {
-                Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Export PDF", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-
-            // Save Scenario to Room
-            Button(
-                onClick = {
-                    planTitleInput = "FIRE Plan (Target Age $effectiveTargetAge)"
-                    showSavePlanDialog = true
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("fire_save_scenario_btn"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0x33F59E0B),
-                    contentColor = AmberAccent
-                ),
-                border = BorderStroke(1.dp, AmberAccent.copy(alpha = 0.5f))
-            ) {
-                Icon(Icons.Default.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Save Plan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-
-            // Share Action
-            Button(
-                onClick = {
-                    val shareText = """
-                        🔥 My FIRE Number Projection (NexzyMoney):
-                        • Current Age: $currentAge | Target FIRE Age: $effectiveTargetAge
-                        • Standard FIRE Target: ${CurrencyFormatter.formatInr(fireResult.standardFireCorpus)}
-                        • Lean FIRE Target: ${CurrencyFormatter.formatInr(fireResult.leanFireCorpus)}
-                        • Fat FIRE Target: ${CurrencyFormatter.formatInr(fireResult.fatFireCorpus)}
-                        • Readiness: ${fireResult.readinessPercent}% completed
-                        • Projected FIRE Age: ${fireResult.projectedFireAge} yrs
-                    """.trimIndent()
-                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                        putExtra(Intent.EXTRA_TEXT, shareText)
-                        type = "text/plain"
-                    }
-                    context.startActivity(Intent.createChooser(sendIntent, "Share FIRE Projection"))
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("fire_share_plan_btn"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = EmeraldPrimary,
-                    contentColor = Color(0xFF032219)
-                )
-            ) {
-                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Share Plan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Standardized Financial Result Actions (PDF, WhatsApp Share, Milestone Card, Ask Gemini)
-        FinancialResultActionsRow(
-            calculatorTitle = "FIRE & Early Retirement Engine",
-            category = "Career & Financial Independence",
-            goalStatement = "My goal: Reach Financial Independence by age $effectiveTargetAge.",
-            metrics = listOf(
-                "Standard FIRE" to CurrencyFormatter.formatInr(fireResult.standardFireCorpus),
-                "Lean FIRE" to CurrencyFormatter.formatInr(fireResult.leanFireCorpus),
-                "Current Savings" to CurrencyFormatter.formatInr(currentNetWorth),
-                "Monthly Savings" to CurrencyFormatter.formatInr(monthlySavings)
+        // Save Scenario to Local Portfolio
+        Button(
+            onClick = {
+                planTitleInput = "FIRE Plan (Target Age $effectiveTargetAge)"
+                showSavePlanDialog = true
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("fire_save_scenario_btn"),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0x33F59E0B),
+                contentColor = AmberAccent
             ),
-            planSummaryText = "Current Age: $currentAge, Target Age: $effectiveTargetAge, Standard FIRE Corpus: ${CurrencyFormatter.formatInr(fireResult.standardFireCorpus)}, Current Savings: ${CurrencyFormatter.formatInr(currentNetWorth)}, Monthly Savings: ${CurrencyFormatter.formatInr(monthlySavings)}, Readiness: ${fireResult.readinessPercent}%."
-        )
+            border = BorderStroke(1.dp, AmberAccent.copy(alpha = 0.5f)),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Icon(Icons.Default.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Save FIRE Scenario to Portfolio", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
     }
 
     // Save Scenario Dialog

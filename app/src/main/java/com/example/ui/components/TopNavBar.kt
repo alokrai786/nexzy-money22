@@ -36,9 +36,12 @@ import androidx.compose.material.icons.filled.SettingsBrightness
 import androidx.compose.runtime.*
 import com.example.utils.ThemeMode
 
+import androidx.compose.material.icons.filled.Whatshot
+
 enum class AppNavTab(val title: String) {
     HOME("Home"),
     SIP_CALC("SIP Calculator"),
+    FIRE_CALC("FIRE Calculator"),
     CALCULATORS("All Calculators"),
     AI_ADVISOR("AI Advisor"),
     GUIDES("Financial Guides"),
@@ -286,9 +289,17 @@ fun TopNavBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val isDark = LocalIsDarkTheme.current
-            AppNavTab.entries.forEach { tab ->
+            val visibleTabs = listOf(
+                AppNavTab.HOME,
+                AppNavTab.SIP_CALC,
+                AppNavTab.FIRE_CALC,
+                AppNavTab.AI_ADVISOR,
+                AppNavTab.GUIDES,
+                AppNavTab.ABOUT
+            )
+            visibleTabs.forEach { tab ->
                 val isSelected = tab == selectedTab
-                val isToolsTab = tab == AppNavTab.CALCULATORS
+                val isFireTab = tab == AppNavTab.FIRE_CALC
 
                 Box(
                     modifier = Modifier
@@ -296,51 +307,55 @@ fun TopNavBar(
                         .background(
                             when {
                                 isSelected -> if (isDark) Color(0x3300F2FE) else Color(0xFFE0F2FE) // Firozi ice
-                                isToolsTab -> if (isDark) Color(0x26FF2E93) else Color(0xFFFCE7F3) // Gen-Z Pink soft
+                                isFireTab -> if (isDark) Color(0x26FF2E93) else Color(0xFFFCE7F3) // Gen-Z Pink soft
                                 else -> ChipUnselectedBg
                             }
                         )
                         .border(
-                            width = if (isSelected || isToolsTab) 1.2.dp else 1.dp,
+                            width = if (isSelected || isFireTab) 1.2.dp else 1.dp,
                             color = when {
                                 isSelected -> if (isDark) Color(0xFF00F2FE) else FiroziPrimary
-                                isToolsTab -> if (isDark) Color(0x66FF2E93) else GenZPink.copy(alpha = 0.5f)
+                                isFireTab -> if (isDark) Color(0x66FF2E93) else GenZPink.copy(alpha = 0.5f)
                                 else -> ChipUnselectedBorder
                             },
                             shape = RoundedCornerShape(20.dp)
                         )
-                        .clickable { onTabSelected(tab) }
+                        .clickable {
+                            if (tab == AppNavTab.FIRE_CALC) {
+                                onOpenCalculator(CalculatorType.FIRE_ENGINE)
+                            } else {
+                                onTabSelected(tab)
+                            }
+                        }
                         .padding(horizontal = 14.dp, vertical = 7.dp)
                         .testTag("nav_tab_${tab.name.lowercase()}"),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (isToolsTab) {
+                    if (isFireTab) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Calculate,
-                                contentDescription = null,
+                                imageVector = Icons.Default.Whatshot,
+                                contentDescription = "FIRE Calculator",
                                 tint = if (isDark) Color(0xFFFF2E93) else GenZPink,
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "All Tools",
+                                text = "FIRE Calc",
                                 color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
                                 fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold
+                                fontWeight = FontWeight.ExtraBold
                             )
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = if (isDark) Color(0xFFFF2E93) else GenZPink
                             ) {
                                 Text(
-                                    text = "${CalculatorType.entries.size}",
-                                    color = Color.White,
+                                    text = "🔥",
                                     fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                                 )
                             }
                         }

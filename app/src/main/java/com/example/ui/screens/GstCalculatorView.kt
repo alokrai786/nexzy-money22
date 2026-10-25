@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,8 +24,13 @@ import com.example.model.GstCalculationMode
 import com.example.model.GstRateOption
 import com.example.model.GstResult
 import com.example.model.GstSupplyType
+import com.example.ui.components.ChartSlice
 import com.example.ui.components.FinancialResultActionsRow
 import com.example.ui.components.GlassCard
+import com.example.ui.components.ResultBreakdownItem
+import com.example.ui.components.ResultMetricChip
+import com.example.ui.components.StandardCalculatorResultCard
+import com.example.ui.components.StandardResultData
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
 import com.example.utils.FinancialCalculators
@@ -337,124 +342,54 @@ fun GstCalculatorView(
             )
         }
 
-        // RESULTS INVOICE BREAKDOWN CARD
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(),
-            backgroundColor = DarkSurfaceElevated,
-            border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "CBIC Invoice Breakdown",
-                        color = SageGreen,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = gstResult.effectiveRateString,
-                        color = LimeAccent,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-
-                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
-
-                // Taxable Value
-                ResultMetricRow(
-                    title = "Taxable Base Value",
-                    value = CurrencyFormatter.formatInr(gstResult.taxableAmount),
-                    valueColor = TextPrimary
-                )
-
-                // Dual Tax Components
-                if (gstResult.isInterState) {
-                    ResultMetricRow(
-                        title = "Integrated GST (IGST ${gstResult.effectiveRateString})",
-                        value = CurrencyFormatter.formatInr(gstResult.igst),
-                        valueColor = LimeAccent
-                    )
-                } else {
-                    val halfRate = gstResult.ratePercent / 2.0
-                    val halfRateStr = if (halfRate % 1.0 == 0.0) "${halfRate.toInt()}%" else "%.2f%%".format(halfRate)
-                    ResultMetricRow(
-                        title = "Central GST (CGST $halfRateStr)",
-                        value = CurrencyFormatter.formatInr(gstResult.cgst),
-                        valueColor = LimeAccent
-                    )
-                    ResultMetricRow(
-                        title = "State/UT GST (SGST $halfRateStr)",
-                        value = CurrencyFormatter.formatInr(gstResult.sgst),
-                        valueColor = LimeAccent
-                    )
-                }
-
-                // Total GST
-                ResultMetricRow(
-                    title = "Total Tax Amount (GST)",
-                    value = CurrencyFormatter.formatInr(gstResult.totalGstAmount),
-                    valueColor = Color(0xFFFDA4AF),
-                    isBold = true
-                )
-
-                HorizontalDivider(color = Color(0x2210B981), thickness = 1.dp)
-
-                // Final Invoice Value
-                ResultMetricRow(
-                    title = "Final Gross Invoice Amount",
-                    value = CurrencyFormatter.formatInr(gstResult.finalTotalAmount),
-                    valueColor = EmeraldPrimary,
-                    isBold = true
-                )
-
-                // Statutory Note Chip
-                if (gstResult.statutoryNotes.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0x1410B981))
-                            .padding(8.dp)
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = null,
-                                tint = SageGreen,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                text = gstResult.statutoryNotes.first(),
-                                color = TextSecondary,
-                                fontSize = 11.sp,
-                                lineHeight = 15.sp
-                            )
-                        }
-                    }
-                }
-            }
+        val gstSlices = remember(gstResult) {
+            listOf(
+                ChartSlice("Taxable Base", gstResult.taxableAmount, EmeraldPrimary),
+                ChartSlice("Total GST", gstResult.totalGstAmount, Color(0xFFF43F5E))
+            )
         }
 
-        // STANDARDIZED FINANCIAL RESULT ACTIONS (PDF, WhatsApp, Milestone Card, Ask Gemini)
-        FinancialResultActionsRow(
+        val halfRate = gstResult.ratePercent / 2.0
+        val halfRateStr = if (halfRate % 1.0 == 0.0) "${halfRate.toInt()}%" else "%.2f%%".format(halfRate)
+
+        val breakdown = if (gstResult.isInterState) {
+            listOf(
+                ResultBreakdownItem("Final Gross Invoice Amount", CurrencyFormatter.formatInr(gstResult.finalTotalAmount), EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total GST Tax (${gstResult.effectiveRateString})", CurrencyFormatter.formatInr(gstResult.totalGstAmount), Color(0xFFFDA4AF), isPrimaryHighlight = true),
+                ResultBreakdownItem("Taxable Base Value", CurrencyFormatter.formatInr(gstResult.taxableAmount), TextPrimary),
+                ResultBreakdownItem("Integrated GST (IGST ${gstResult.effectiveRateString})", CurrencyFormatter.formatInr(gstResult.igst), LimeAccent)
+            )
+        } else {
+            listOf(
+                ResultBreakdownItem("Final Gross Invoice Amount", CurrencyFormatter.formatInr(gstResult.finalTotalAmount), EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total GST Tax (${gstResult.effectiveRateString})", CurrencyFormatter.formatInr(gstResult.totalGstAmount), Color(0xFFFDA4AF), isPrimaryHighlight = true),
+                ResultBreakdownItem("Taxable Base Value", CurrencyFormatter.formatInr(gstResult.taxableAmount), TextPrimary),
+                ResultBreakdownItem("Central GST (CGST $halfRateStr)", CurrencyFormatter.formatInr(gstResult.cgst), LimeAccent),
+                ResultBreakdownItem("State/UT GST (SGST $halfRateStr)", CurrencyFormatter.formatInr(gstResult.sgst), LimeAccent)
+            )
+        }
+
+        val standardData = StandardResultData(
             calculatorTitle = "Goods & Services Tax (GST) Calculator",
-            category = "Loans & Taxes",
-            goalStatement = "Invoice Total: ${CurrencyFormatter.formatInr(gstResult.finalTotalAmount)} (${gstResult.effectiveRateString} GST)",
-            metrics = listOf(
-                "Taxable Value" to CurrencyFormatter.formatInr(gstResult.taxableAmount),
-                (if (gstResult.isInterState) "IGST (${gstResult.effectiveRateString})" else "CGST + SGST") to CurrencyFormatter.formatInr(gstResult.totalGstAmount),
-                "Total GST Tax" to CurrencyFormatter.formatInr(gstResult.totalGstAmount),
-                "Final Invoice Total" to CurrencyFormatter.formatInr(gstResult.finalTotalAmount)
+            calculatorCategory = "Loans & Taxes",
+            description = "CBIC-compliant statutory invoice computation with CGST, SGST, IGST, and RCM advisory.",
+            primaryResultLabel = "Total Gross Invoice Amount",
+            primaryResultValue = CurrencyFormatter.formatInr(gstResult.finalTotalAmount),
+            donutSlices = gstSlices,
+            donutCenterTitle = CurrencyFormatter.formatCompactInr(gstResult.totalGstAmount),
+            donutCenterSubtitle = "GST Tax",
+            breakdownItems = breakdown,
+            metricChips = listOf(
+                ResultMetricChip("Rate", gstResult.effectiveRateString, Icons.Default.Percent),
+                ResultMetricChip("Supply", if (gstResult.isInterState) "Inter-State" else "Intra-State", Icons.Default.LocalShipping),
+                ResultMetricChip("Mode", mode.displayName, Icons.Default.ReceiptLong),
+                ResultMetricChip("Base", CurrencyFormatter.formatCompactInr(gstResult.taxableAmount), Icons.Default.Payments)
             ),
-            planSummaryText = "GST Calculation: Mode: ${mode.displayName}, Rate: ${gstResult.effectiveRateString}, Supply: ${supplyType.displayName}, Taxable Base: ${CurrencyFormatter.formatInr(gstResult.taxableAmount)}, Total GST: ${CurrencyFormatter.formatInr(gstResult.totalGstAmount)}, Final Invoice: ${CurrencyFormatter.formatInr(gstResult.finalTotalAmount)}."
+            goalStatement = "Invoice Total: ${CurrencyFormatter.formatInr(gstResult.finalTotalAmount)} including ${CurrencyFormatter.formatInr(gstResult.totalGstAmount)} GST (${gstResult.effectiveRateString}).",
+            planSummaryText = "GST Calculation: Mode: ${mode.displayName}, Rate: ${gstResult.effectiveRateString}, Supply: ${supplyType.displayName}, Taxable Base: ${CurrencyFormatter.formatInr(gstResult.taxableAmount)}, Total GST: ${CurrencyFormatter.formatInr(gstResult.totalGstAmount)}, Final Invoice: ${CurrencyFormatter.formatInr(gstResult.finalTotalAmount)}.",
+            additionalNotes = gstResult.statutoryNotes
         )
+
+        StandardCalculatorResultCard(data = standardData)
     }
 }

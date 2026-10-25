@@ -64,6 +64,19 @@ object PdfReportGenerator {
                 style = Paint.Style.FILL
             }
             canvas.drawRect(0f, 0f, pageWidth.toFloat(), pageHeight.toFloat(), bgPaint)
+ 
+            // Watermark (Visible NexzyMoney watermark on page)
+            val watermarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = AndroidColor.argb(20, 255, 255, 255) // subtle visible white watermark
+                textSize = 38f
+                isFakeBoldText = true
+                textAlign = Paint.Align.CENTER
+            }
+            canvas.save()
+            canvas.rotate(-30f, pageWidth / 2f, pageHeight / 2f)
+            canvas.drawText("NEXZYMONEY OFFICIAL REPORT", pageWidth / 2f, (pageHeight / 2f) - 30f, watermarkPaint)
+            canvas.drawText("FINANCIAL INTELLIGENCE SIMULATION", pageWidth / 2f, (pageHeight / 2f) + 30f, watermarkPaint)
+            canvas.restore()
 
             // Paints
             val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -402,6 +415,19 @@ object PdfReportGenerator {
             val borderLine = AndroidColor.parseColor("#1E293B")
 
             canvas.drawRect(0f, 0f, pageWidth.toFloat(), pageHeight.toFloat(), Paint().apply { color = bgDark; style = Paint.Style.FILL })
+ 
+            // Watermark (Visible NexzyMoney watermark on page)
+            val watermarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = AndroidColor.argb(20, 255, 255, 255) // subtle visible white watermark
+                textSize = 38f
+                isFakeBoldText = true
+                textAlign = Paint.Align.CENTER
+            }
+            canvas.save()
+            canvas.rotate(-30f, pageWidth / 2f, pageHeight / 2f)
+            canvas.drawText("NEXZYMONEY OFFICIAL REPORT", pageWidth / 2f, (pageHeight / 2f) - 30f, watermarkPaint)
+            canvas.drawText("FINANCIAL INTELLIGENCE SIMULATION", pageWidth / 2f, (pageHeight / 2f) + 30f, watermarkPaint)
+            canvas.restore()
 
             val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
             val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
