@@ -267,6 +267,30 @@ enum class CalculatorType(
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.BookmarkBorder,
         badge = "📁 Offline Saved"
+    ),
+    GOLD_JEWELLERY(
+        id = "gold_jewellery",
+        title = "Gold Jewellery & Making Charge",
+        shortDesc = "Estimate jewellery price across Indian cities with 24K/22K rates, making charges, wastage (V/A) & 3% GST.",
+        category = CalculatorCategory.LOANS_TAX,
+        icon = Icons.Default.Diamond,
+        badge = "✨ 3% GST"
+    ),
+    STOCK_AVERAGE(
+        id = "stock_average",
+        title = "Stock Average & P&L Calculator",
+        shortDesc = "Calculate weighted average purchase price across multiple stock tranches, break-even price & net P&L.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.Default.TrendingUp,
+        badge = "📈 Multi-Lot"
+    ),
+    GOLD_LOAN(
+        id = "gold_loan",
+        title = "Gold Loan Eligibility & EMI",
+        shortDesc = "Assess collateral valuation, RBI 75% LTV ceiling, monthly EMI and bullet repayment schedules.",
+        category = CalculatorCategory.LOANS_TAX,
+        icon = Icons.Default.AccountBalance,
+        badge = "🏛️ RBI 75% LTV"
     )
 }
 

@@ -199,6 +199,9 @@ fun CalculatorDetailSheet(
                 CalculatorType.GST -> GstCalculatorView()
                 CalculatorType.DEBT_AVALANCHE_SNOWBALL -> DebtPayoffCalculatorView()
                 CalculatorType.SAVED_PLANS -> SavedPlansView()
+                CalculatorType.GOLD_JEWELLERY -> GoldJewelleryCalculatorView()
+                CalculatorType.STOCK_AVERAGE -> StockAverageCalculatorView()
+                CalculatorType.GOLD_LOAN -> GoldLoanCalculatorView()
             }
         }
     }

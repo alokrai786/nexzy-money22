@@ -42,9 +42,10 @@ credentials = "1.5.0"
 googleid = "1.1.1"
 biometric = "1.2.0-alpha05"
 work = "2.10.0"
-
+itextg = "5.5.10"
 
 [libraries]
+itextg = { group = "com.itextpdf", name = "itextg", version.ref = "itextg" }
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

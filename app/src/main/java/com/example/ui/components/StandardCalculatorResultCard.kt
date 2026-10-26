@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -51,23 +52,29 @@ data class ResultMetricChip(
  */
 data class StandardResultData(
     val calculatorTitle: String,
-    val category: String,
-    val badgeTitle: String,
-    val badgeIcon: ImageVector,
+    val category: String = "Calculators",
+    val badgeTitle: String = "RESULT ANALYSIS",
+    val badgeIcon: ImageVector = Icons.Default.Analytics,
     val highlightBadgeText: String? = null,
     val primaryResultLabel: String,
     val primaryResultValue: String,
     val primaryResultSubValue: String? = null,
-    val breakdownItems: List<ResultBreakdownItem>,
+    val breakdownItems: List<ResultBreakdownItem> = emptyList(),
     val chartSlices: List<ChartSlice> = emptyList(),
     val chartCenterTitle: String? = null,
     val chartCenterSubtitle: String? = null,
     val metricChips: List<ResultMetricChip> = emptyList(),
-    val goalStatement: String,
-    val planSummaryText: String,
+    val goalStatement: String = "",
+    val planSummaryText: String = "",
     val additionalNotes: List<String> = emptyList(),
     val progressionHeaders: List<String> = emptyList(),
-    val progressionRows: List<List<String>> = emptyList()
+    val progressionRows: List<List<String>> = emptyList(),
+    val calculatorCategory: String? = null,
+    val description: String? = null,
+    val donutSlices: List<ChartSlice>? = null,
+    val donutCenterTitle: String? = null,
+    val donutCenterSubtitle: String? = null,
+    val customChart: (@Composable () -> Unit)? = null
 )
 
 /**
@@ -178,6 +185,12 @@ fun StandardCalculatorResultCard(
     val isDark = LocalIsDarkTheme.current
     var showQuickDownloadDialog by remember { mutableStateOf(false) }
 
+    val effectiveCategory = data.calculatorCategory ?: data.category
+    val effectiveSlices = if (data.chartSlices.isNotEmpty()) data.chartSlices else (data.donutSlices ?: emptyList())
+    val effectiveCenterTitle = data.chartCenterTitle ?: data.donutCenterTitle ?: data.primaryResultValue.take(8)
+    val effectiveCenterSubtitle = data.chartCenterSubtitle ?: data.donutCenterSubtitle
+    val effectiveCustomChart = customChart ?: data.customChart
+
     GlassCard(
         modifier = modifier
             .fillMaxWidth()
@@ -271,17 +284,17 @@ fun StandardCalculatorResultCard(
             HorizontalDivider(color = Color(0x2610B981), thickness = 1.dp)
 
             // C. Interactive Chart & Itemized Breakdown
-            if (data.chartSlices.isNotEmpty()) {
+            if (effectiveSlices.isNotEmpty()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DonutChart(
-                        slices = data.chartSlices,
+                        slices = effectiveSlices,
                         modifier = Modifier.size(110.dp),
                         strokeWidth = 16.dp,
-                        centerTitle = data.chartCenterTitle ?: data.primaryResultValue.take(8),
-                        centerSubtitle = data.chartCenterSubtitle
+                        centerTitle = effectiveCenterTitle,
+                        centerSubtitle = effectiveCenterSubtitle
                     )
 
                     Spacer(modifier = Modifier.width(18.dp))
@@ -397,14 +410,14 @@ fun StandardCalculatorResultCard(
             }
 
             // E. Optional Interactive Custom Chart Slot
-            if (customChart != null) {
-                customChart()
+            if (effectiveCustomChart != null) {
+                effectiveCustomChart()
             }
 
             // F. Standardized Action Buttons (Download PDF, Share on WhatsApp, Milestone Card, Ask Gemini)
             FinancialResultActionsRow(
                 calculatorTitle = data.calculatorTitle,
-                category = data.category,
+                category = effectiveCategory,
                 goalStatement = data.goalStatement,
                 metrics = data.breakdownItems.map { it.label to it.value },
                 planSummaryText = data.planSummaryText,
@@ -419,12 +432,12 @@ fun StandardCalculatorResultCard(
     if (showQuickDownloadDialog) {
         DownloadReportDialog(
             calculatorTitle = data.calculatorTitle,
-            category = data.category,
+            category = effectiveCategory,
             onDismiss = { showQuickDownloadDialog = false },
             buildReportData = { email, mobile ->
                 PdfReportData(
                     calculatorTitle = data.calculatorTitle,
-                    category = data.category,
+                    category = effectiveCategory,
                     userEmail = email,
                     userMobile = mobile,
                     summaryMetrics = data.breakdownItems.map {
