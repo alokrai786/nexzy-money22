@@ -76,8 +76,14 @@ object StockAverageCalculator {
     }
 
     /**
-     * Helper to create standard brokerage estimation for Indian markets (Zerodha/Groww/AngelOne model):
-     * Flat ₹20 or 0.05% brokerage + STT 0.1% + Exchange turnover 0.00345% + GST 18% on charges + Stamp Duty 0.015%.
+     * Helper to compute standard delivery equity charges under Indian regulatory framework:
+     * - Brokerage: Flat ₹20 or 0.05% (whichever is lower) for discount brokers.
+     * - STT: 0.1% on delivery buy and sell under Finance (No. 2) Act, 2004 as amended by Finance (No. 2) Act, 2024.
+     * - Exchange Transaction Charges: 0.00297% (₹2.97 per lakh) for NSE cash market, mandated uniform and true-to-label
+     *   w.e.f. October 1, 2024 pursuant to SEBI Circular SEBI/HO/MRD/MRD-PoD-1/P/CIR/2024/90.
+     * - SEBI Turnover Fee: ₹10 per crore (0.0001% / 0.000001) under SEBI (Payment of Fees) Regulations.
+     * - Stamp Duty: 0.015% (₹15 per ₹10,00,000) on buyer turnover under Indian Stamp Rules, 2019 (effective July 1, 2020).
+     * - GST: 18% on (Brokerage + Exchange Transaction Charges + SEBI Fees) under Section 9 of CGST Act, 2017.
      */
     fun estimateIndianTransactionCharges(
         pricePerShare: Double,
@@ -88,11 +94,11 @@ object StockAverageCalculator {
         if (turnover <= 0) return 0.0
 
         val brokerage = min(flatBrokerage, turnover * 0.0005)
-        val stt = turnover * 0.001 // 0.1% on delivery
-        val exchangeFee = turnover * 0.0000345
-        val sebiFee = turnover * 0.000001
-        val stampDuty = turnover * 0.00015
-        val gst = (brokerage + exchangeFee + sebiFee) * 0.18
+        val stt = turnover * 0.001 // 0.1% delivery STT under Finance Act 2024
+        val exchangeFee = turnover * 0.0000297 // 0.00297% NSE revised w.e.f. Oct 1, 2024
+        val sebiFee = turnover * 0.000001 // ₹10 per crore
+        val stampDuty = turnover * 0.00015 // 0.015% buyer stamp duty
+        val gst = (brokerage + exchangeFee + sebiFee) * 0.18 // 18% GST on services
 
         return brokerage + stt + exchangeFee + sebiFee + stampDuty + gst
     }

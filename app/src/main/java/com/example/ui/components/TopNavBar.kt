@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.*
@@ -42,6 +43,7 @@ enum class AppNavTab(val title: String) {
     HOME("Home"),
     SIP_CALC("SIP Calculator"),
     FIRE_CALC("FIRE Calculator"),
+    LOAN_EMI("Loan EMI"),
     CALCULATORS("All Calculators"),
     AI_ADVISOR("AI Advisor"),
     GUIDES("Financial Guides"),
@@ -293,13 +295,14 @@ fun TopNavBar(
                 AppNavTab.HOME,
                 AppNavTab.SIP_CALC,
                 AppNavTab.FIRE_CALC,
-                AppNavTab.AI_ADVISOR,
+                AppNavTab.LOAN_EMI,
                 AppNavTab.GUIDES,
                 AppNavTab.ABOUT
             )
             visibleTabs.forEach { tab ->
                 val isSelected = tab == selectedTab
                 val isFireTab = tab == AppNavTab.FIRE_CALC
+                val isLoanEmiTab = tab == AppNavTab.LOAN_EMI
 
                 Box(
                     modifier = Modifier
@@ -308,14 +311,16 @@ fun TopNavBar(
                             when {
                                 isSelected -> if (isDark) Color(0x3300F2FE) else Color(0xFFE0F2FE) // Firozi ice
                                 isFireTab -> if (isDark) Color(0x26FF2E93) else Color(0xFFFCE7F3) // Gen-Z Pink soft
+                                isLoanEmiTab -> if (isDark) Color(0x1F38BDF8) else Color(0xFFF0F9FF)
                                 else -> ChipUnselectedBg
                             }
                         )
                         .border(
-                            width = if (isSelected || isFireTab) 1.2.dp else 1.dp,
+                            width = if (isSelected || isFireTab || isLoanEmiTab) 1.2.dp else 1.dp,
                             color = when {
                                 isSelected -> if (isDark) Color(0xFF00F2FE) else FiroziPrimary
                                 isFireTab -> if (isDark) Color(0x66FF2E93) else GenZPink.copy(alpha = 0.5f)
+                                isLoanEmiTab -> if (isDark) Color(0x6638BDF8) else Color(0xFF38BDF8).copy(alpha = 0.5f)
                                 else -> ChipUnselectedBorder
                             },
                             shape = RoundedCornerShape(20.dp)
@@ -358,6 +363,24 @@ fun TopNavBar(
                                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                                 )
                             }
+                        }
+                    } else if (isLoanEmiTab) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AccountBalance,
+                                contentDescription = "Loan EMI",
+                                tint = if (isSelected) (if (isDark) Color(0xFF00F2FE) else FiroziPrimary) else Color(0xFF38BDF8),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "Loan EMI",
+                                color = if (isSelected) (if (isDark) Color(0xFF00F2FE) else FiroziPrimary) else (if (isDark) Color(0xFFE2E8F0) else Color(0xFF0F172A)),
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
+                            )
                         }
                     } else {
                         Text(

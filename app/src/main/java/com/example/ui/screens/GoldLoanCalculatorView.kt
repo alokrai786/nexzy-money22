@@ -377,6 +377,41 @@ fun GoldLoanCalculatorView(
                     }
                 }
 
+                LaunchedEffect(selectedRepaymentType) {
+                    if (selectedRepaymentType == GoldLoanRepaymentType.BULLET_REPAYMENT && selectedTenureMonths > 12) {
+                        selectedTenureMonths = 12
+                    }
+                }
+
+                // Bullet Repayment RBI Regulatory Banner
+                if (selectedRepaymentType == GoldLoanRepaymentType.BULLET_REPAYMENT) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0x22FBBF24),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66FBBF24)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = null,
+                                tint = Color(0xFFFBBF24),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "RBI Directive (DOR.CRE.REC.40/07.10.002/2023-24): Bullet repayment is strictly capped at a 12-month tenure ceiling and ₹4 Lakhs limit. Tenures beyond 12 months require Regular Monthly EMI.",
+                                color = Color(0xFFFDE68A),
+                                fontSize = 10.5.sp,
+                                lineHeight = 14.sp
+                            )
+                        }
+                    }
+                }
+
                 // Interest Rate & Tenure
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -401,13 +436,26 @@ fun GoldLoanCalculatorView(
                     )
                 }
 
-                // Tenure Chips
-                Text(text = "Loan Tenure (Months):", color = TextMuted, fontSize = 11.sp)
+                // Tenure Chips (Constrained to <= 12M for bullet repayment)
+                val availableTenures = if (selectedRepaymentType == GoldLoanRepaymentType.BULLET_REPAYMENT) {
+                    listOf(3, 6, 12)
+                } else {
+                    listOf(3, 6, 12, 24, 36)
+                }
+                Text(
+                    text = if (selectedRepaymentType == GoldLoanRepaymentType.BULLET_REPAYMENT) {
+                        "Loan Tenure (RBI Bullet Ceiling: Max 12 Months):"
+                    } else {
+                        "Loan Tenure (Months):"
+                    },
+                    color = TextMuted,
+                    fontSize = 11.sp
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    listOf(3, 6, 12, 24, 36).forEach { months ->
+                    availableTenures.forEach { months ->
                         val isSelected = months == selectedTenureMonths
                         Surface(
                             onClick = { selectedTenureMonths = months },

@@ -119,8 +119,8 @@ object GeminiChatService {
             val responseBody = response.body?.string()
 
             if (!response.isSuccessful || responseBody == null) {
-                Log.w(TAG, "Gemini API error code: ${response.code}, body: $responseBody")
-                return@withContext Result.success(generateOfflineAdvice(userMessage))
+                Log.w(TAG, "Gemini API request failed with status HTTP ${response.code}")
+                return@withContext Result.success(generateOfflineAdvice(userMessage, verifiedRulesContext))
             }
 
             val rootJson = JSONObject(responseBody)

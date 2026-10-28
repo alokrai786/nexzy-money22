@@ -15,9 +15,18 @@ object GoldLoanCalculator {
 
     /**
      * Regulatory ceiling on Loan-to-Value as mandated by the Reserve Bank of India (RBI).
-     * RBI Master Direction caps gold loan LTV at 75% of collateral value for banks and NBFCs.
+     * RBI Master Direction caps gold loan LTV at 75% of collateral value for banks and NBFCs
+     * (RBI/2013-14/435 DNBS.CC.PD.No.365/03.10.01/2013-14 and subsequent consolidated Master Directions).
      */
     const val RBI_MAX_LTV_PERCENT = 75.0
+
+    /**
+     * RBI Bullet Repayment Scheme statutory caps:
+     * - Maximum tenure permitted is 12 months (RBI Circular DBOD.No.Dir.BC.97/13.03.00/2013-14).
+     * - Maximum loan amount ceiling is ₹4.0 Lakhs (raised under RBI Circular DOR.CRE.REC.40/07.10.002/2023-24).
+     */
+    const val RBI_BULLET_MAX_TENURE_MONTHS = 12
+    const val RBI_BULLET_MAX_LOAN_AMOUNT = 400000.0
 
     /**
      * Calculates gold loan eligibility, maximum permissible borrowing under RBI regulations,
@@ -56,6 +65,21 @@ object GoldLoanCalculator {
         var totalRepaymentAmount = 0.0
         val schedule = mutableListOf<GoldLoanRepaymentScheduleItem>()
 
+        val isBulletScheme = input.repaymentType == GoldLoanRepaymentType.BULLET_REPAYMENT
+        val isBulletTenureCompliant = !isBulletScheme || tenure <= RBI_BULLET_MAX_TENURE_MONTHS
+        val isBulletAmountCompliant = !isBulletScheme || approvedLoanAmount <= RBI_BULLET_MAX_LOAN_AMOUNT
+        val isRbiBulletCompliant = isBulletTenureCompliant && isBulletAmountCompliant
+        val bulletNote = when {
+            !isBulletScheme -> null
+            !isBulletTenureCompliant && !isBulletAmountCompliant ->
+                "RBI Directive: Bullet Repayment capped at 12M tenure and ₹4 Lakhs ceiling (RBI/2023-24/66)."
+            !isBulletTenureCompliant ->
+                "RBI Directive: Bullet Repayment scheme capped at maximum 12 months tenure."
+            !isBulletAmountCompliant ->
+                "RBI Directive: Bullet Repayment scheme capped at maximum loan of ₹4,00,000."
+            else -> null
+        }
+
         when (input.repaymentType) {
             GoldLoanRepaymentType.REGULAR_EMI -> {
                 if (approvedLoanAmount > 0) {
@@ -89,12 +113,12 @@ object GoldLoanCalculator {
             }
 
             GoldLoanRepaymentType.BULLET_REPAYMENT -> {
-                // RBI allows bullet repayment for tenures up to 12 months
+                // RBI allows bullet repayment for tenures up to 12 months and loans up to ₹4 Lakhs
                 if (approvedLoanAmount > 0) {
-                    // Simple interest compounding for bullet schemes
+                    // Simple interest computation for bullet schemes as per RBI guidelines
                     totalInterestPayable = approvedLoanAmount * (annualRate / 100.0) * (tenure / 12.0)
                     totalRepaymentAmount = approvedLoanAmount + totalInterestPayable
-                    monthlyInstallmentOrInterest = 0.0 // No monthly payout; lump-sum at maturity
+                    monthlyInstallmentOrInterest = 0.0 // Lump-sum at maturity
 
                     for (month in 1..tenure) {
                         val isFinalMonth = month == tenure
@@ -153,6 +177,8 @@ object GoldLoanCalculator {
             collateralSafetyMargin = collateralSafetyMargin,
             effectiveLtvPercent = effectiveLtvAchieved,
             isRbiLtvCompliant = isRbiCompliant,
+            isRbiBulletCompliant = isRbiBulletCompliant,
+            bulletComplianceNote = bulletNote,
             repaymentSchedule = schedule
         )
     }

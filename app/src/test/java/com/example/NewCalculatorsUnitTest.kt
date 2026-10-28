@@ -255,6 +255,25 @@ class NewCalculatorsUnitTest {
         assertEquals(0.0, result.unrealizedProfitLoss, 0.01)
     }
 
+    @Test
+    fun `test statutory equity delivery charges calculation with Oct 2024 SEBI unified rates`() {
+        // Turnover: 100 shares @ ₹1000 = ₹1,00,000
+        val charges = StockAverageCalculator.estimateIndianTransactionCharges(
+            pricePerShare = 1000.0,
+            quantity = 100,
+            flatBrokerage = 20.0
+        )
+        // Expected Breakdown:
+        // Brokerage = ₹20.0
+        // STT (0.1% under Finance Act 2024) = ₹100.0
+        // Exchange fee (0.00297% NSE revised w.e.f. Oct 1, 2024) = ₹2.97
+        // SEBI fee (₹10/crore) = ₹0.10
+        // Stamp duty (0.015% buyer) = ₹15.00
+        // GST (18% on ₹20 + ₹2.97 + ₹0.10 = ₹23.07) = ₹4.1526
+        // Total = 20 + 100 + 2.97 + 0.10 + 15 + 4.1526 = 142.2226
+        assertEquals(142.2226, charges, 0.01)
+    }
+
     // -------------------------------------------------------------
     // 3. Gold Loan Eligibility + EMI Calculator Tests
     // -------------------------------------------------------------
@@ -349,6 +368,31 @@ class NewCalculatorsUnitTest {
 
         assertEquals("Public Sector Bank", comparison.recommendedLender)
         assertTrue(comparison.netDifference > 0.0)
+    }
+
+    @Test
+    fun `test gold loan bullet repayment compliance with RBI tenure and loan ceiling`() {
+        // Compliant case: 12 months & ₹3,00,000 (<= 12M and <= ₹4 Lakhs)
+        val compliantInput = GoldLoanCalculationInput(
+            grossWeightGrams = 100.0,
+            referenceGoldRatePerGram = 7000.0,
+            purity = GoldPurity.K22,
+            desiredLoanAmount = 300000.0,
+            tenureMonths = 12,
+            repaymentType = GoldLoanRepaymentType.BULLET_REPAYMENT
+        )
+        val compliantResult = GoldLoanCalculator.calculateGoldLoan(compliantInput)
+        assertTrue(compliantResult.isRbiBulletCompliant)
+        assertNull(compliantResult.bulletComplianceNote)
+
+        // Non-compliant case: 18 months & ₹5,00,000 (> 12M and > ₹4 Lakhs)
+        val nonCompliantInput = compliantInput.copy(
+            desiredLoanAmount = 500000.0,
+            tenureMonths = 18
+        )
+        val nonCompliantResult = GoldLoanCalculator.calculateGoldLoan(nonCompliantInput)
+        assertFalse(nonCompliantResult.isRbiBulletCompliant)
+        assertNotNull(nonCompliantResult.bulletComplianceNote)
     }
 
     // -------------------------------------------------------------

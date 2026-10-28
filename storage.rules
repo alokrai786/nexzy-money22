@@ -1,0 +1,28 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Default deny for all root and arbitrary paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // User-only isolated storage sandbox: users/{userId}/**
+    match /users/{userId}/{allUserPaths=**} {
+      // Authenticated users can only read, write, or delete their own files
+      allow read, delete: if isOwner(userId);
+      allow write: if isOwner(userId)
+        && request.resource.size < 10 * 1024 * 1024 // Max 10MB per financial report/document
+        && (request.resource.contentType.matches('application/pdf')
+            || request.resource.contentType.matches('image/.*'));
+    }
+  }
+}

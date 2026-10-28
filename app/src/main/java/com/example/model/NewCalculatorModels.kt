@@ -177,6 +177,8 @@ data class GoldLoanCalculationResult(
     val collateralSafetyMargin: Double,
     val effectiveLtvPercent: Double,
     val isRbiLtvCompliant: Boolean, // Must be <= 75.0%
+    val isRbiBulletCompliant: Boolean = true, // Must be <= 12 months and <= ₹4 Lakhs for Bullet Repayment
+    val bulletComplianceNote: String? = null,
     val repaymentSchedule: List<GoldLoanRepaymentScheduleItem> = emptyList()
 )
 

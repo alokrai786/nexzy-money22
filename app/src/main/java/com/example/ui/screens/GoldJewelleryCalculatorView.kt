@@ -170,13 +170,13 @@ fun GoldJewelleryCalculatorView(
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
                             Text(
-                                text = "City Gold Price Benchmark",
+                                text = "City Gold Reference Benchmark",
                                 color = TextPrimary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "${benchmark.cityName}, ${benchmark.stateName}",
+                                text = "${benchmark.cityName}, ${benchmark.stateName} • Offline Daily Indicative",
                                 color = TextMuted,
                                 fontSize = 11.sp
                             )
@@ -192,7 +192,7 @@ fun GoldJewelleryCalculatorView(
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = if (isManualRate) "Manual Rate" else "IBJA Benchmark",
+                            text = if (isManualRate) "User-Provided Quote" else "IBJA Benchmark (Offline)",
                             color = if (isManualRate) Color(0xFFFBBF24) else LimeAccent,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold
@@ -310,9 +310,10 @@ fun GoldJewelleryCalculatorView(
                 }
 
                 Text(
-                    text = "Source: ${benchmark.source} • Last verified: ${benchmark.lastUpdated}",
+                    text = "Reference Source: ${benchmark.source} • Quote Timestamp: ${benchmark.lastUpdated}\n*Notice: Offline reference benchmark based on IBJA indicative closing prices. Not a live ticker or real-time exchange feed.",
                     color = TextMuted,
-                    fontSize = 9.sp
+                    fontSize = 9.sp,
+                    lineHeight = 12.sp
                 )
             }
         }

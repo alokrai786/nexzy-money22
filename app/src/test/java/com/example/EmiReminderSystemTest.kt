@@ -139,4 +139,64 @@ class EmiReminderSystemTest {
         // 38500 + 16800 + 7490 = 62790
         assertEquals(62790.0, total, 0.01)
     }
+
+    @Test
+    fun testLoanEmiCalculationAndAmortization() {
+        // ₹45 Lakhs at 8.5% p.a. for 20 years
+        val emiResult = com.example.utils.FinancialCalculators.calculateHomeLoanEmi(
+            principal = 4_500_000.0,
+            annualRate = 8.5,
+            tenureYears = 20
+        )
+
+        // Expected monthly reducing balance EMI is ~₹39,052.05
+        assertEquals(39052.05, emiResult.monthlyEmi, 0.5)
+        assertTrue(emiResult.totalPayment > 4_500_000.0)
+        assertTrue(emiResult.totalInterest > 0)
+        assertEquals(emiResult.totalPayment, 4_500_000.0 + emiResult.totalInterest, 1.0)
+
+        // Verify amortization schedule
+        val schedule = com.example.utils.FinancialCalculators.generateAmortizationSchedule(
+            principal = 4_500_000.0,
+            annualRate = 8.5,
+            tenureYears = 20
+        )
+        assertEquals(20, schedule.size)
+        // Final year balance should be near 0
+        assertEquals(0.0, schedule.last().remainingBalance, 1.0)
+    }
+
+    @Test
+    fun testSaveEmiFromCalculatorAsRecurringReminder() {
+        // Calculate loan EMI
+        val principal = 1_200_000.0
+        val rate = 9.15
+        val tenureYears = 5
+        val emiResult = com.example.utils.FinancialCalculators.calculateHomeLoanEmi(principal, rate, tenureYears)
+
+        val reminderId = "loan_emi_calc_test_car"
+        val reminder = EmiReminderItem(
+            id = reminderId,
+            loanName = "SBI Car Loan EMI",
+            lenderBank = "State Bank of India",
+            monthlyEmi = emiResult.monthlyEmi,
+            dueDayOfMonth = 10,
+            category = EmiLoanCategory.CAR,
+            totalTenureMonths = tenureYears * 12,
+            paidTenureMonths = 0,
+            isAutoDebit = true,
+            reminderAdvanceDays = 2,
+            isNotificationEnabled = true,
+            notes = "Scheduled from Loan EMI Calculator"
+        )
+
+        EmiReminderManager.saveReminder(context, reminder)
+
+        val retrieved = EmiReminderManager.getReminderById(context, reminderId)
+        assertNotNull(retrieved)
+        assertEquals("SBI Car Loan EMI", retrieved?.loanName)
+        assertEquals(emiResult.monthlyEmi, retrieved?.monthlyEmi ?: 0.0, 0.01)
+        assertEquals(10, retrieved?.dueDayOfMonth)
+        assertTrue(retrieved?.isAutoDebit == true)
+    }
 }

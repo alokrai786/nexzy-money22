@@ -1,0 +1,1090 @@
+package com.example.ui.screens
+
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.model.EmiLoanCategory
+import com.example.model.EmiReminderItem
+import com.example.ui.components.*
+import com.example.ui.theme.*
+import com.example.utils.CurrencyFormatter
+import com.example.utils.EmiReminderManager
+import com.example.utils.FinancialCalculators
+import java.util.UUID
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+private data class LoanPreset(
+    val title: String,
+    val category: EmiLoanCategory,
+    val defaultPrincipal: Double,
+    val defaultRate: Double,
+    val defaultTenureYears: Int,
+    val lender: String
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LoanEmiCalculatorScreen(
+    onOpenEmiCalendar: () -> Unit = {},
+    onConsultAi: (String) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
+
+    val loanPresets = remember {
+        listOf(
+            LoanPreset("Home Loan", EmiLoanCategory.HOME, 4_500_000.0, 8.50, 20, "HDFC Bank"),
+            LoanPreset("Car Loan", EmiLoanCategory.CAR, 1_200_000.0, 9.15, 5, "State Bank of India"),
+            LoanPreset("Personal Loan", EmiLoanCategory.PERSONAL, 500_000.0, 11.50, 3, "ICICI Bank"),
+            LoanPreset("Education Loan", EmiLoanCategory.EDUCATION, 2_000_000.0, 9.75, 7, "Bank of Baroda"),
+            LoanPreset("Two-Wheeler", EmiLoanCategory.TWO_WHEELER, 150_000.0, 12.50, 3, "Bajaj Finance"),
+            LoanPreset("Business Loan", EmiLoanCategory.BUSINESS, 2_500_000.0, 12.00, 5, "Kotak Mahindra Bank")
+        )
+    }
+
+    var selectedPresetIndex by remember { mutableIntStateOf(0) }
+    var selectedCategory by remember { mutableStateOf(loanPresets[0].category) }
+
+    // Input States
+    var principalText by remember { mutableStateOf("4500000") }
+    var interestRateText by remember { mutableStateOf("8.5") }
+    var tenureYearsText by remember { mutableStateOf("20") }
+    var isTenureInMonths by remember { mutableStateOf(false) }
+
+    // Recurring Reminder Inline States
+    var reminderLoanTitle by remember { mutableStateOf("Home Loan EMI") }
+    var reminderLenderName by remember { mutableStateOf("HDFC Bank") }
+    var reminderDueDay by remember { mutableIntStateOf(5) }
+    var reminderIsAutoDebit by remember { mutableStateOf(true) }
+    var reminderAdvanceDays by remember { mutableIntStateOf(2) }
+    var reminderNotificationEnabled by remember { mutableStateOf(true) }
+    var reminderSavedConfirmation by remember { mutableStateOf<String?>(null) }
+    var savedRemindersCount by remember {
+        mutableIntStateOf(EmiReminderManager.getAllReminders(context).size)
+    }
+
+    // Parsed input values with fallback limits
+    val principal = (principalText.toDoubleOrNull() ?: 4_500_000.0).coerceIn(10_000.0, 100_000_000.0)
+    val interestRate = (interestRateText.toDoubleOrNull() ?: 8.5).coerceIn(1.0, 35.0)
+    val tenureYears = if (isTenureInMonths) {
+        val months = (tenureYearsText.toIntOrNull() ?: 240).coerceIn(6, 480)
+        max(1, (months / 12.0).roundToInt())
+    } else {
+        (tenureYearsText.toIntOrNull() ?: 20).coerceIn(1, 40)
+    }
+    val tenureTotalMonths = if (isTenureInMonths) {
+        (tenureYearsText.toIntOrNull() ?: 240).coerceIn(6, 480)
+    } else {
+        tenureYears * 12
+    }
+
+    // Accurate calculation
+    val emiResult = remember(principal, interestRate, tenureYears) {
+        FinancialCalculators.calculateHomeLoanEmi(
+            principal = principal,
+            annualRate = interestRate,
+            tenureYears = tenureYears
+        )
+    }
+
+    // Amortization Schedule
+    val amortizationSchedule = remember(principal, interestRate, tenureYears) {
+        FinancialCalculators.generateAmortizationSchedule(
+            principal = principal,
+            annualRate = interestRate,
+            tenureYears = tenureYears
+        )
+    }
+
+    // Prepayment simulation (Prepaying 1 extra EMI per year)
+    val prepaymentSavings = remember(principal, interestRate, tenureYears, emiResult.monthlyEmi) {
+        FinancialCalculators.calculatePrepayment(
+            loanAmount = principal,
+            annualRate = interestRate,
+            tenureYears = tenureYears,
+            extraMonthlyPrepayment = emiResult.monthlyEmi / 12.0
+        )
+    }
+
+    // Donut Slices
+    val chartSlices = remember(principal, emiResult.totalInterest) {
+        listOf(
+            ChartSlice("Principal Borrowed", principal, Color(0xFF38BDF8)),
+            ChartSlice("Total Interest Payable", emiResult.totalInterest, Color(0xFFF43F5E))
+        )
+    }
+
+    // Standard Result Data contract
+    val standardData = remember(principal, interestRate, tenureYears, emiResult, amortizationSchedule) {
+        val interestRatioPercent = if (emiResult.totalPayment > 0) {
+            (emiResult.totalInterest / emiResult.totalPayment * 100.0)
+        } else 0.0
+
+        StandardResultData(
+            calculatorTitle = "Loan EMI & Amortization Calculator",
+            category = "Loans & Credit Management",
+            badgeTitle = "LOAN PAYMENT ANALYSIS",
+            badgeIcon = Icons.Default.AccountBalance,
+            highlightBadgeText = "${String.format(java.util.Locale.US, "%.1f", interestRatioPercent)}% Interest Ratio",
+            primaryResultLabel = "Equated Monthly Installment (EMI)",
+            primaryResultValue = "${CurrencyFormatter.formatInr(emiResult.monthlyEmi)} / mo",
+            primaryResultSubValue = "Total Interest: ${CurrencyFormatter.formatCompactInr(emiResult.totalInterest)} | Total Repayment: ${CurrencyFormatter.formatCompactInr(emiResult.totalPayment)}",
+            chartSlices = chartSlices,
+            chartCenterTitle = CurrencyFormatter.formatCompactInr(emiResult.monthlyEmi),
+            chartCenterSubtitle = "EMI / mo",
+            breakdownItems = listOf(
+                ResultBreakdownItem(
+                    label = "Monthly EMI",
+                    value = "${CurrencyFormatter.formatInr(emiResult.monthlyEmi)} / mo",
+                    color = EmeraldPrimary,
+                    isPrimaryHighlight = true
+                ),
+                ResultBreakdownItem(
+                    label = "Principal Loan Amount",
+                    value = CurrencyFormatter.formatInr(principal),
+                    color = Color(0xFF38BDF8),
+                    isPrimaryHighlight = true
+                ),
+                ResultBreakdownItem(
+                    label = "Total Interest Payable",
+                    value = CurrencyFormatter.formatInr(emiResult.totalInterest),
+                    color = Color(0xFFF43F5E),
+                    isPrimaryHighlight = true
+                ),
+                ResultBreakdownItem(
+                    label = "Total Amount Payable (Principal + Interest)",
+                    value = CurrencyFormatter.formatInr(emiResult.totalPayment),
+                    color = Color(0xFFFBBF24),
+                    isPrimaryHighlight = true
+                ),
+                ResultBreakdownItem(
+                    label = "Interest-to-Principal Multiplier",
+                    value = "${String.format(java.util.Locale.US, "%.2f", if (principal > 0) emiResult.totalInterest / principal else 0.0)}x of Principal",
+                    color = Color(0xFFA78BFA)
+                )
+            ),
+            metricChips = listOf(
+                ResultMetricChip("Loan Amount", CurrencyFormatter.formatCompactInr(principal), Icons.Default.Home),
+                ResultMetricChip("Interest Rate", "${String.format(java.util.Locale.US, "%.2f", interestRate)}% p.a.", Icons.Default.TrendingUp),
+                ResultMetricChip("Tenure", "$tenureYears Yrs ($tenureTotalMonths Mos)", Icons.Default.Schedule),
+                ResultMetricChip("Total Interest", CurrencyFormatter.formatCompactInr(emiResult.totalInterest), Icons.Default.AccountBalance)
+            ),
+            goalStatement = "Repay loan of ${CurrencyFormatter.formatInr(principal)} at ${String.format(java.util.Locale.US, "%.2f", interestRate)}% p.a. with an EMI of ${CurrencyFormatter.formatInr(emiResult.monthlyEmi)}/mo.",
+            planSummaryText = "Loan Amount: ${CurrencyFormatter.formatInr(principal)}, Interest Rate: ${interestRate}%, Tenure: $tenureYears Yrs ($tenureTotalMonths Mos). Monthly EMI: ${CurrencyFormatter.formatInr(emiResult.monthlyEmi)}, Total Interest: ${CurrencyFormatter.formatInr(emiResult.totalInterest)}, Total Repayment: ${CurrencyFormatter.formatInr(emiResult.totalPayment)}.",
+            additionalNotes = listOf(
+                "Home Loan Tax Benefits: Under Old Regime, claim deduction up to ₹2,00,000 for interest (Sec 24b) and up to ₹1,50,000 for principal (Sec 80C).",
+                "Prepayment Impact: Paying 1 extra EMI every year can save up to ${CurrencyFormatter.formatCompactInr(prepaymentSavings.totalInterestSaved)} in interest and reduce tenure by ${prepaymentSavings.monthsSaved / 12} years!",
+                "No Prepayment Penalty: As per RBI guidelines, individual borrowers with floating-rate loans incur zero foreclosure or prepayment penalties."
+            ),
+            progressionHeaders = listOf("Year", "Principal Paid", "Interest Paid", "Outstanding Balance"),
+            progressionRows = amortizationSchedule.filter { it.year == 1 || it.year % 5 == 0 || it.year == tenureYears }.map {
+                listOf(
+                    "${it.year} Yr",
+                    CurrencyFormatter.formatCompactInr(it.principalPaidYear),
+                    CurrencyFormatter.formatCompactInr(it.interestPaidYear),
+                    CurrencyFormatter.formatCompactInr(it.remainingBalance)
+                )
+            },
+            customChart = {
+                LoanAmortizationVisualization(
+                    points = amortizationSchedule,
+                    initialPrincipal = principal,
+                    title = "Loan Amortization & Debt Reduction Schedule",
+                    subtitle = "Interactive payoff curve showing yearly principal vs. interest components"
+                )
+            }
+        )
+    }
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("screen_loan_emi_calculator"),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // 1. Header & Title Banner
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x3300F2FE))
+                                .border(1.dp, Color(0xFF00F2FE).copy(alpha = 0.5f), RoundedCornerShape(10.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AccountBalance,
+                                contentDescription = null,
+                                tint = Color(0xFF00F2FE),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "Loan EMI Calculator",
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
+                            )
+                            Text(
+                                text = "Equated monthly payments, interest load & dashboard reminders",
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+
+                    // Dashboard Sync indicator chip
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0x2210B981),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x6610B981)),
+                        modifier = Modifier.clickable { onOpenEmiCalendar() }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CalendarMonth,
+                                contentDescription = null,
+                                tint = EmeraldPrimary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = "$savedRemindersCount Tracked",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = EmeraldPrimary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Quick Loan Type Presets Row
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "SELECT LOAN TYPE PRESET",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextSecondary,
+                    letterSpacing = 0.8.sp
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    loanPresets.forEachIndexed { index, preset ->
+                        val isSelected = index == selectedPresetIndex
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                selectedPresetIndex = index
+                                selectedCategory = preset.category
+                                principalText = preset.defaultPrincipal.toLong().toString()
+                                interestRateText = preset.defaultRate.toString()
+                                tenureYearsText = preset.defaultTenureYears.toString()
+                                isTenureInMonths = false
+                                reminderLoanTitle = "${preset.title} EMI"
+                                reminderLenderName = preset.lender
+                            },
+                            label = {
+                                Text(
+                                    text = preset.title,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = preset.category.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(14.dp),
+                                    tint = if (isSelected) EmeraldPrimary else TextSecondary
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Color(0x3300F2FE),
+                                selectedLabelColor = if (isDark) Color(0xFF00F2FE) else FiroziPrimary,
+                                containerColor = if (isDark) Color(0x221E293B) else Color(0xFFF1F5F9),
+                                labelColor = TextSecondary
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = isSelected,
+                                borderColor = if (isSelected) Color(0xFF00F2FE) else Color(0x22FFFFFF),
+                                selectedBorderColor = Color(0xFF00F2FE)
+                            ),
+                            modifier = Modifier.testTag("preset_loan_${preset.category.name.lowercase()}")
+                        )
+                    }
+                }
+            }
+        }
+
+        // 3. Calculator Inputs Glass Card
+        item {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("loan_emi_inputs_card"),
+                cornerRadius = 16.dp,
+                backgroundColor = if (isDark) Color(0xEE0B1522) else Color(0xFFFFFFFF),
+                borderBrush = Brush.linearGradient(
+                    listOf(Color(0xFF00F2FE).copy(alpha = 0.5f), Color(0xFF38BDF8).copy(alpha = 0.2f))
+                )
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        text = "Loan Parameters",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
+                    )
+
+                    // Input 1: Principal Amount
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Loan Principal Amount",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextSecondary
+                            )
+                            Text(
+                                text = CurrencyFormatter.formatInr(principal),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF00F2FE)
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = principalText,
+                            onValueChange = { principalText = it.filter { char -> char.isDigit() } },
+                            prefix = { Text("₹ ", fontWeight = FontWeight.Bold, color = EmeraldPrimary) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("input_loan_principal"),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+
+                        Slider(
+                            value = principal.toFloat().coerceIn(50_000f, 20_000_000f),
+                            onValueChange = { principalText = it.toLong().toString() },
+                            valueRange = 50_000f..20_000_000f,
+                            steps = 39,
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color(0xFF00F2FE),
+                                activeTrackColor = Color(0xFF00F2FE),
+                                inactiveTrackColor = Color(0x3300F2FE)
+                            ),
+                            modifier = Modifier.testTag("slider_loan_principal")
+                        )
+
+                        // Quick Principal chips
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(
+                                "₹5 Lakh" to 500_000.0,
+                                "₹15 Lakh" to 1_500_000.0,
+                                "₹30 Lakh" to 3_000_000.0,
+                                "₹50 Lakh" to 5_000_000.0,
+                                "₹75 Lakh" to 7_500_000.0,
+                                "₹1 Crore" to 10_000_000.0
+                            ).forEach { (label, amt) ->
+                                AssistChip(
+                                    onClick = { principalText = amt.toLong().toString() },
+                                    label = { Text(label, fontSize = 11.sp) },
+                                    modifier = Modifier.height(28.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = Color(0x1AFFFFFF))
+
+                    // Input 2: Interest Rate
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Interest Rate (p.a.)",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextSecondary
+                            )
+                            Text(
+                                text = "${String.format(java.util.Locale.US, "%.2f", interestRate)}%",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFFBBF24)
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = interestRateText,
+                            onValueChange = { interestRateText = it },
+                            suffix = { Text("%", fontWeight = FontWeight.Bold, color = Color(0xFFFBBF24)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("input_loan_rate"),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+
+                        Slider(
+                            value = interestRate.toFloat().coerceIn(5.0f, 24.0f),
+                            onValueChange = {
+                                interestRateText = String.format(java.util.Locale.US, "%.2f", it)
+                            },
+                            valueRange = 5.0f..24.0f,
+                            steps = 38,
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color(0xFFFBBF24),
+                                activeTrackColor = Color(0xFFFBBF24),
+                                inactiveTrackColor = Color(0x33FBBF24)
+                            ),
+                            modifier = Modifier.testTag("slider_loan_rate")
+                        )
+
+                        // Quick benchmark rate chips
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(
+                                "8.40% (Home)" to "8.40",
+                                "8.75% (Prime)" to "8.75",
+                                "9.15% (Auto)" to "9.15",
+                                "10.50% (Edu)" to "10.50",
+                                "11.50% (Personal)" to "11.50",
+                                "14.00% (NBFC)" to "14.00"
+                            ).forEach { (label, rateStr) ->
+                                AssistChip(
+                                    onClick = { interestRateText = rateStr },
+                                    label = { Text(label, fontSize = 11.sp) },
+                                    modifier = Modifier.height(28.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = Color(0x1AFFFFFF))
+
+                    // Input 3: Loan Tenure (Years / Months Toggle)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Loan Tenure",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextSecondary
+                            )
+
+                            // Toggle Years / Months
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isDark) Color(0x221E293B) else Color(0xFFF1F5F9),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x33FFFFFF))
+                            ) {
+                                Row {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(if (!isTenureInMonths) EmeraldPrimary else Color.Transparent)
+                                            .clickable {
+                                                if (isTenureInMonths) {
+                                                    val mos = tenureYearsText.toIntOrNull() ?: 240
+                                                    tenureYearsText = max(1, (mos / 12.0).roundToInt()).toString()
+                                                    isTenureInMonths = false
+                                                }
+                                            }
+                                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "Years",
+                                            fontSize = 11.sp,
+                                            fontWeight = if (!isTenureInMonths) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (!isTenureInMonths) Color.Black else TextSecondary
+                                        )
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(if (isTenureInMonths) EmeraldPrimary else Color.Transparent)
+                                            .clickable {
+                                                if (!isTenureInMonths) {
+                                                    val yrs = tenureYearsText.toIntOrNull() ?: 20
+                                                    tenureYearsText = (yrs * 12).toString()
+                                                    isTenureInMonths = true
+                                                }
+                                            }
+                                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "Months",
+                                            fontSize = 11.sp,
+                                            fontWeight = if (isTenureInMonths) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (isTenureInMonths) Color.Black else TextSecondary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = tenureYearsText,
+                            onValueChange = { tenureYearsText = it.filter { char -> char.isDigit() } },
+                            suffix = {
+                                Text(
+                                    if (isTenureInMonths) "Months" else "Years",
+                                    fontWeight = FontWeight.Bold,
+                                    color = EmeraldPrimary
+                                )
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("input_loan_tenure"),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+
+                        if (!isTenureInMonths) {
+                            Slider(
+                                value = tenureYears.toFloat().coerceIn(1f, 35f),
+                                onValueChange = { tenureYearsText = it.roundToInt().toString() },
+                                valueRange = 1f..35f,
+                                steps = 33,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = EmeraldPrimary,
+                                    activeTrackColor = EmeraldPrimary,
+                                    inactiveTrackColor = Color(0x3310B981)
+                                ),
+                                modifier = Modifier.testTag("slider_loan_tenure")
+                            )
+
+                            // Quick Tenure Years chips
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(1, 3, 5, 7, 10, 15, 20, 25, 30).forEach { yrs ->
+                                    AssistChip(
+                                        onClick = { tenureYearsText = yrs.toString() },
+                                        label = { Text("$yrs Yrs", fontSize = 11.sp) },
+                                        modifier = Modifier.height(28.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            val monthsVal = tenureYearsText.toFloatOrNull() ?: 240f
+                            Slider(
+                                value = monthsVal.coerceIn(6f, 360f),
+                                onValueChange = { tenureYearsText = it.roundToInt().toString() },
+                                valueRange = 6f..360f,
+                                steps = 58,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = EmeraldPrimary,
+                                    activeTrackColor = EmeraldPrimary,
+                                    inactiveTrackColor = Color(0x3310B981)
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Standardized Fintech Results Card (with Amortization & Chart)
+        item {
+            StandardCalculatorResultCard(
+                data = standardData,
+                modifier = Modifier.testTag("standard_result_loan_emi")
+            )
+        }
+
+        // 5. CORE FEATURE: SAVE AS RECURRING DASHBOARD EMI REMINDER CARD
+        item {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("card_save_emi_reminder_section"),
+                cornerRadius = 18.dp,
+                backgroundColor = if (isDark) Color(0xF00A1826) else Color(0xFFF0FDF4),
+                borderBrush = Brush.linearGradient(
+                    listOf(EmeraldPrimary, Color(0xFF38BDF8), Color(0xFFFF2E93))
+                )
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // Header with Pulse Badge
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0x3310B981)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AlarmOn,
+                                    contentDescription = null,
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = "Save as Recurring Dashboard Reminder",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF064E3B)
+                                )
+                                Text(
+                                    text = "Keep EMI on track with automated alarms & balance warnings",
+                                    fontSize = 11.sp,
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0x3310B981)
+                        ) {
+                            Text(
+                                text = "DASHBOARD SYNC",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = EmeraldPrimary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    // Value Highlight Banner
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isDark) Color(0x2210B981) else Color(0xFFDCFCE7),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x4410B981)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Monthly EMI to Schedule",
+                                    fontSize = 11.sp,
+                                    color = TextSecondary
+                                )
+                                Text(
+                                    text = "${CurrencyFormatter.formatInr(emiResult.monthlyEmi)} / month",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = EmeraldPrimary
+                                )
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (isDark) Color(0x3300F2FE) else Color(0xFFE0F2FE)
+                            ) {
+                                Text(
+                                    text = "Due Day: ${reminderDueDay}th",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isDark) Color(0xFF00F2FE) else FiroziPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Field 1: Loan Title & Lender Bank
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = reminderLoanTitle,
+                            onValueChange = { reminderLoanTitle = it },
+                            label = { Text("Loan Title", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1.2f)
+                                .testTag("input_reminder_loan_title"),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+
+                        OutlinedTextField(
+                            value = reminderLenderName,
+                            onValueChange = { reminderLenderName = it },
+                            label = { Text("Bank / Lender", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("input_reminder_lender_name"),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                    }
+
+                    // Field 2: Due Day of Month Slider
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Monthly Payment Due Date",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextSecondary
+                            )
+                            Text(
+                                text = "${reminderDueDay}th of every month",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF38BDF8)
+                            )
+                        }
+
+                        Slider(
+                            value = reminderDueDay.toFloat(),
+                            onValueChange = { reminderDueDay = it.roundToInt() },
+                            valueRange = 1f..31f,
+                            steps = 29,
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color(0xFF38BDF8),
+                                activeTrackColor = Color(0xFF38BDF8),
+                                inactiveTrackColor = Color(0x3338BDF8)
+                            ),
+                            modifier = Modifier.testTag("slider_reminder_due_day")
+                        )
+                    }
+
+                    // Field 3: Auto Debit & Advance Notice Days
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Auto-Debit / NACH e-Mandate",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A)
+                            )
+                            Text(
+                                text = "Alerts to keep sufficient balance 2 days prior",
+                                fontSize = 10.sp,
+                                color = TextSecondary
+                            )
+                        }
+
+                        Switch(
+                            checked = reminderIsAutoDebit,
+                            onCheckedChange = { reminderIsAutoDebit = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = EmeraldPrimary
+                            ),
+                            modifier = Modifier.testTag("switch_reminder_auto_debit")
+                        )
+                    }
+
+                    // Advance Notification selector
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Notify Me In Advance:",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(1, 2, 3, 5).forEach { days ->
+                                val isSelected = reminderAdvanceDays == days
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(
+                                            if (isSelected) Color(0x3300F2FE) else Color(0x1AFFFFFF)
+                                        )
+                                        .border(
+                                            1.dp,
+                                            if (isSelected) Color(0xFF00F2FE) else Color(0x22FFFFFF),
+                                            RoundedCornerShape(8.dp)
+                                        )
+                                        .clickable { reminderAdvanceDays = days }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "$days ${if (days == 1) "Day" else "Days"}",
+                                        fontSize = 11.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (isSelected) Color(0xFF00F2FE) else TextSecondary
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Save Action Button
+                    Button(
+                        onClick = {
+                            val newReminder = EmiReminderItem(
+                                id = "loan_emi_${UUID.randomUUID().toString().take(8)}",
+                                loanName = reminderLoanTitle.ifBlank { "${selectedCategory.title} EMI" },
+                                lenderBank = reminderLenderName.ifBlank { "Bank Loan" },
+                                monthlyEmi = emiResult.monthlyEmi,
+                                dueDayOfMonth = reminderDueDay,
+                                category = selectedCategory,
+                                totalTenureMonths = tenureTotalMonths,
+                                paidTenureMonths = 0,
+                                isAutoDebit = reminderIsAutoDebit,
+                                reminderAdvanceDays = reminderAdvanceDays,
+                                reminderTimeHour = 9,
+                                reminderTimeMinute = 0,
+                                isNotificationEnabled = reminderNotificationEnabled,
+                                lastPaidMonthKey = null,
+                                accountNumberLast4 = "",
+                                notes = "Calculated via NexzyMoney Loan EMI Calculator (${String.format(java.util.Locale.US, "%.1f", interestRate)}% p.a., $tenureYears Yrs)"
+                            )
+
+                            EmiReminderManager.saveReminder(context, newReminder)
+                            savedRemindersCount = EmiReminderManager.getAllReminders(context).size
+                            reminderSavedConfirmation = "Added '${newReminder.loanName}' (${CurrencyFormatter.formatInr(newReminder.monthlyEmi)}/mo) to Dashboard EMI Reminders & scheduled alarms!"
+                            Toast.makeText(context, "EMI Reminder Saved to Dashboard!", Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("btn_save_recurring_emi_reminder"),
+                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.NotificationAdd,
+                            contentDescription = null,
+                            tint = Color.Black,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Save Reminder to Dashboard",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = Color.Black
+                        )
+                    }
+
+                    // Success Feedback & Calendar Navigation
+                    AnimatedVisibility(
+                        visible = reminderSavedConfirmation != null,
+                        enter = fadeIn(),
+                        exit = fadeOut()
+                    ) {
+                        reminderSavedConfirmation?.let { msg ->
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0x2210B981),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.5f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            tint = EmeraldPrimary,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = msg,
+                                            fontSize = 11.sp,
+                                            color = EmeraldPrimary,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+
+                                    OutlinedButton(
+                                        onClick = { onOpenEmiCalendar() },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(34.dp),
+                                        shape = RoundedCornerShape(8.dp),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = EmeraldPrimary),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary)
+                                    ) {
+                                        Text("Open Dashboard EMI Calendar 📅", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 6. Prepayment Optimization Insight Card
+        item {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("loan_prepayment_insight_card"),
+                cornerRadius = 16.dp,
+                backgroundColor = if (isDark) Color(0xEE111A2E) else Color(0xFFEFF6FF),
+                borderBrush = Brush.linearGradient(
+                    listOf(Color(0xFF38BDF8).copy(alpha = 0.6f), Color(0xFFA78BFA).copy(alpha = 0.4f))
+                )
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Bolt,
+                            contentDescription = null,
+                            tint = Color(0xFF38BDF8),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "Smart Loan Prepayment Optimization",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF1E3A8A)
+                        )
+                    }
+
+                    Text(
+                        text = "Prepaying just 1 extra EMI every year (an additional ${CurrencyFormatter.formatInr(emiResult.monthlyEmi / 12.0)}/mo) cuts this loan by ${prepaymentSavings.monthsSaved / 12} Years and saves ${CurrencyFormatter.formatInr(prepaymentSavings.totalInterestSaved)} in interest!",
+                        fontSize = 12.sp,
+                        color = TextSecondary,
+                        lineHeight = 17.sp
+                    )
+
+                    Button(
+                        onClick = {
+                            val prompt = "I have a loan of ${CurrencyFormatter.formatInr(principal)} at ${interestRate}% for $tenureYears years. My monthly EMI is ${CurrencyFormatter.formatInr(emiResult.monthlyEmi)}. How much interest and tenure can I save if I make partial prepayments every year?"
+                            onConsultAi(prompt)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0x3338BDF8),
+                            contentColor = Color(0xFF38BDF8)
+                        ),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Ask Gemini AI: Analyze My Prepayment Strategy", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}

@@ -43,6 +43,7 @@ import com.example.ui.screens.FireCalculatorScreen
 import com.example.ui.screens.FinancialGuidesScreen
 import com.example.ui.screens.GeminiChatScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.LoanEmiCalculatorScreen
 import com.example.ui.screens.SipCalculatorScreen
 import com.example.ui.theme.*
 import com.example.utils.EmiReminderManager
@@ -53,6 +54,10 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // STEP 1: Configure Firebase App Check with launch intent before any UI or Firebase operations
+        com.example.security.FirebaseAppCheckManager.configureAppCheck(this, intent)
+
         initialCalculatorId = intent?.getStringExtra("OPEN_CALCULATOR_ID")
         enableEdgeToEdge()
 
@@ -79,6 +84,7 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        com.example.security.FirebaseAppCheckManager.configureAppCheck(this, intent)
         val calcId = intent.getStringExtra("OPEN_CALCULATOR_ID")
         if (calcId != null) {
             initialCalculatorId = calcId
@@ -206,6 +212,8 @@ fun NexzyMoneyApp(
                         selectedTab = AppNavTab.SIP_CALC
                     } else if (calc == CalculatorType.FIRE_ENGINE) {
                         selectedTab = AppNavTab.FIRE_CALC
+                    } else if (calc == CalculatorType.HOME_LOAN_EMI) {
+                        selectedTab = AppNavTab.LOAN_EMI
                     } else {
                         activeCalculator = calc
                     }
@@ -372,6 +380,8 @@ fun NexzyMoneyApp(
                                 selectedTab = AppNavTab.SIP_CALC
                             } else if (calc == CalculatorType.FIRE_ENGINE) {
                                 selectedTab = AppNavTab.FIRE_CALC
+                            } else if (calc == CalculatorType.HOME_LOAN_EMI) {
+                                selectedTab = AppNavTab.LOAN_EMI
                             } else {
                                 activeCalculator = calc
                             }
@@ -408,6 +418,17 @@ fun NexzyMoneyApp(
                         }
                     )
                 }
+                AppNavTab.LOAN_EMI -> {
+                    LoanEmiCalculatorScreen(
+                        onOpenEmiCalendar = {
+                            activeCalculator = CalculatorType.EMI_REMINDER
+                        },
+                        onConsultAi = { prompt ->
+                            pendingAiPrompt = prompt
+                            selectedTab = AppNavTab.AI_ADVISOR
+                        }
+                    )
+                }
                 AppNavTab.CALCULATORS -> {
                     CalculatorsScreen(
                         onSelectCalculator = { calc ->
@@ -415,6 +436,8 @@ fun NexzyMoneyApp(
                                 selectedTab = AppNavTab.SIP_CALC
                             } else if (calc == CalculatorType.FIRE_ENGINE) {
                                 selectedTab = AppNavTab.FIRE_CALC
+                            } else if (calc == CalculatorType.HOME_LOAN_EMI) {
+                                selectedTab = AppNavTab.LOAN_EMI
                             } else {
                                 activeCalculator = calc
                             }
