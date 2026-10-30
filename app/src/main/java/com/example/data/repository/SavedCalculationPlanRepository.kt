@@ -84,6 +84,22 @@ class SavedCalculationPlanRepository(
         dao.insertPlan(entity)
     }
 
+    suspend fun saveGenericPlan(
+        planType: String,
+        title: String,
+        userNotes: String? = null,
+        rawResultJson: String? = null
+    ) {
+        val entity = SavedCalculationPlanEntity(
+            id = UUID.randomUUID().toString(),
+            planType = planType,
+            title = title,
+            userNotes = userNotes,
+            rawResultJson = rawResultJson
+        )
+        dao.insertPlan(entity)
+    }
+
     suspend fun deletePlan(id: String) {
         dao.deletePlanById(id)
     }

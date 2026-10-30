@@ -167,34 +167,37 @@ fun CalculatorDetailSheet(
 
             // Dynamic Calculator Body
             when (calculatorType) {
-                CalculatorType.SIP -> SipCalculatorView()
-                CalculatorType.CROREPATI_SIP -> CrorepatiSipCalculatorView()
+                CalculatorType.SIP,
+                CalculatorType.CROREPATI_SIP,
+                CalculatorType.STEP_UP_SIP,
+                CalculatorType.ONE_CRORE_GOAL -> SipCalculatorView()
                 CalculatorType.SWP -> SwpCalculatorView()
-                CalculatorType.STEP_UP_SIP -> StepUpSipCalculatorView()
                 CalculatorType.INCOME_TAX -> IncomeTaxCalculatorView()
                 CalculatorType.HRA -> HraCalculatorView()
-                CalculatorType.CAPITAL_GAINS -> CapitalGainsCalculatorView()
-                CalculatorType.CRYPTO_TAX -> CryptoTaxCalculatorView()
-                CalculatorType.PERSONAL_LOAN -> PersonalLoanCalculatorView()
-                CalculatorType.CAR_LOAN -> CarLoanCalculatorView()
-                CalculatorType.HOME_LOAN_EMI -> HomeLoanEmiCalculatorView()
-                CalculatorType.LOAN_PREPAYMENT -> LoanPrepaymentCalculatorView()
+                CalculatorType.CAPITAL_GAINS,
+                CalculatorType.CRYPTO_TAX -> CapitalGainsCalculatorView()
+                CalculatorType.PERSONAL_LOAN,
+                CalculatorType.CAR_LOAN,
+                CalculatorType.HOME_LOAN_EMI,
+                CalculatorType.LOAN_PREPAYMENT -> HomeLoanEmiCalculatorView()
                 CalculatorType.RENT_VS_BUY -> RentVsBuyCalculatorView()
-                CalculatorType.RULE_OF_72_114 -> Rule72CalculatorView()
+                CalculatorType.RULE_OF_72_114,
+                CalculatorType.LUMPSUM -> LumpsumCalculatorView()
                 CalculatorType.NPS -> NpsCalculatorView()
                 CalculatorType.EPF -> EpfCalculatorView()
                 CalculatorType.CAGR -> CagrCalculatorView()
-                CalculatorType.FD -> FdCalculatorView()
+                CalculatorType.FD,
+                CalculatorType.RD -> FdCalculatorView()
                 CalculatorType.PPF -> PpfCalculatorView()
-                CalculatorType.RETIREMENT -> RetirementCalculatorView()
-                CalculatorType.ONE_CRORE_GOAL -> OneCroreGoalCalculatorView()
-                CalculatorType.SALARY_HIKE -> SalaryHikeCalculatorView()
+                CalculatorType.RETIREMENT,
+                CalculatorType.FIRE_ENGINE -> RetirementCalculatorView()
+                CalculatorType.SALARY_HIKE,
+                CalculatorType.CTC_INHAND -> CtcInHandCalculatorView()
                 CalculatorType.JOB_OFFER_COMPARE -> JobOfferCompareCalculatorView()
                 CalculatorType.HEALTH_SCORE -> FinancialHealthScoreAuditView()
                 CalculatorType.SAVINGS_GOAL_TRACKER -> SavingsGoalTrackerView()
                 CalculatorType.CURRENCY_CONVERTER -> CurrencyConverterView()
                 CalculatorType.EMI_REMINDER -> EmiReminderView()
-                CalculatorType.FIRE_ENGINE -> FireEngineCalculatorView()
                 CalculatorType.LOAN_SWITCH -> LoanSwitchCalculatorView()
                 CalculatorType.GST -> GstCalculatorView()
                 CalculatorType.DEBT_AVALANCHE_SNOWBALL -> DebtPayoffCalculatorView()
@@ -202,6 +205,8 @@ fun CalculatorDetailSheet(
                 CalculatorType.GOLD_JEWELLERY -> GoldJewelleryCalculatorView()
                 CalculatorType.STOCK_AVERAGE -> StockAverageCalculatorView()
                 CalculatorType.GOLD_LOAN -> GoldLoanCalculatorView()
+                CalculatorType.SSY -> SsyCalculatorView()
+                CalculatorType.GRATUITY -> GratuityCalculatorView()
             }
         }
     }
@@ -1631,91 +1636,128 @@ fun LoanPrepaymentCalculatorView() {
 // 17. FD CALCULATOR
 // -------------------------------------------------------------
 @Composable
-fun FdCalculatorView() {
-    var principal by remember { mutableStateOf(100_000.0) }
-    var rate by remember { mutableStateOf(7.25) }
-    var years by remember { mutableStateOf(3) }
-
-    val result = remember(principal, rate, years) {
-        FinancialCalculators.calculateFd(principal, rate, years)
-    }
-
-    val fdSchedule = remember(principal, rate, years) {
-        FinancialCalculators.generateFdGrowthSchedule(principal, rate, years)
-    }
+fun FdCalculatorView(
+    initialTab: Int = 0
+) {
+    var selectedDepositTab by remember { mutableIntStateOf(initialTab) }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        CalculatorSliderField(
-            label = "Deposit Amount",
-            valueText = CurrencyFormatter.formatInr(principal),
-            currentValue = principal.toFloat(),
-            valueRange = 10_000f..2_000_000f,
-            steps = 39,
-            onValueChange = { principal = it.toDouble() }
-        )
-
-        CalculatorSliderField(
-            label = "Interest Rate (Quarterly Compounded)",
-            valueText = "${String.format(java.util.Locale.US, "%.2f", rate)}%",
-            currentValue = rate.toFloat(),
-            valueRange = 4f..10f,
-            steps = 24,
-            onValueChange = { rate = it.toDouble() }
-        )
-
-        CalculatorSliderField(
-            label = "Duration",
-            valueText = "$years Years",
-            currentValue = years.toFloat(),
-            valueRange = 1f..10f,
-            steps = 9,
-            onValueChange = { years = it.roundToInt() }
-        )
-
-        val fdSlices = remember(principal, result.interestEarned) {
-            listOf(
-                ChartSlice("Principal", principal, Color(0xFF64748B)),
-                ChartSlice("Interest", result.interestEarned, EmeraldPrimary)
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0x1A10B981))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            listOf("Fixed Deposit (FD)", "Recurring Deposit (RD)").forEachIndexed { index, title ->
+                val isSelected = selectedDepositTab == index
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (isSelected) EmeraldPrimary else Color.Transparent)
+                        .clickable { selectedDepositTab = index }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = title,
+                        color = if (isSelected) Color.Black else TextSecondary,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 12.5.sp
+                    )
+                }
+            }
         }
 
-        val standardData = StandardResultData(
-            calculatorTitle = "Fixed Deposit (FD) Calculator",
-            calculatorCategory = "Savings & Deposits",
-            description = "Guaranteed term deposit maturity calculation with standard quarterly compounding.",
-            primaryResultLabel = "Maturity Amount",
-            primaryResultValue = CurrencyFormatter.formatInr(result.maturityAmount),
-            donutSlices = fdSlices,
-            donutCenterTitle = CurrencyFormatter.formatCompactInr(result.maturityAmount),
-            donutCenterSubtitle = "Maturity",
-            breakdownItems = listOf(
-                ResultBreakdownItem("Final Maturity Amount", CurrencyFormatter.formatInr(result.maturityAmount), EmeraldPrimary, isPrimaryHighlight = true),
-                ResultBreakdownItem("Total Interest Earned", CurrencyFormatter.formatInr(result.interestEarned), LimeAccent, isPrimaryHighlight = true),
-                ResultBreakdownItem("Principal Deposited", CurrencyFormatter.formatInr(result.principal), Color(0xFF64748B)),
-                ResultBreakdownItem("Compounding Frequency", "Quarterly (4x per year)", TextSecondary)
-            ),
-            metricChips = listOf(
-                ResultMetricChip("Maturity", CurrencyFormatter.formatCompactInr(result.maturityAmount), Icons.Default.Savings),
-                ResultMetricChip("Interest", CurrencyFormatter.formatCompactInr(result.interestEarned), Icons.Default.TrendingUp),
-                ResultMetricChip("Rate", "${String.format(java.util.Locale.US, "%.2f", rate)}% p.a.", Icons.Default.AccountBalance),
-                ResultMetricChip("Tenure", "$years Yrs", Icons.Default.Schedule)
-            ),
-            goalStatement = "Depositing ${CurrencyFormatter.formatInr(principal)} yields ${CurrencyFormatter.formatInr(result.maturityAmount)} with ${CurrencyFormatter.formatInr(result.interestEarned)} interest in $years years.",
-            planSummaryText = "Principal: ${CurrencyFormatter.formatInr(principal)}, Rate: $rate%, Duration: $years yrs, Interest Earned: ${CurrencyFormatter.formatInr(result.interestEarned)}, Maturity Value: ${CurrencyFormatter.formatInr(result.maturityAmount)}.",
-            additionalNotes = listOf(
-                "FD interest is taxable according to your applicable income tax slab.",
-                "TDS applies if total bank FD interest exceeds ₹40,000 (₹50,000 for senior citizens) in a fiscal year."
-            ),
-            progressionHeaders = listOf("Year", "Principal", "Interest Earned", "Maturity Value"),
-            progressionRows = fdSchedule.map {
-                listOf("${it.year} Yr", CurrencyFormatter.formatCompactInr(it.investedAmount), CurrencyFormatter.formatCompactInr(it.returnsEarned), CurrencyFormatter.formatCompactInr(it.totalValue))
-            },
-            customChart = {
-                SavingsGrowthVisualization(points = fdSchedule, title = "FD Compounding Growth")
-            }
-        )
+        if (selectedDepositTab == 0) {
+            var principal by remember { mutableStateOf(100_000.0) }
+            var rate by remember { mutableStateOf(7.25) }
+            var years by remember { mutableStateOf(3) }
 
-        StandardCalculatorResultCard(data = standardData)
+            val result = remember(principal, rate, years) {
+                FinancialCalculators.calculateFd(principal, rate, years)
+            }
+
+            val fdSchedule = remember(principal, rate, years) {
+                FinancialCalculators.generateFdGrowthSchedule(principal, rate, years)
+            }
+
+            CalculatorSliderField(
+                label = "Deposit Amount",
+                valueText = CurrencyFormatter.formatInr(principal),
+                currentValue = principal.toFloat(),
+                valueRange = 10_000f..2_000_000f,
+                steps = 39,
+                onValueChange = { principal = it.toDouble() }
+            )
+
+            CalculatorSliderField(
+                label = "Interest Rate (Quarterly Compounded)",
+                valueText = "${String.format(java.util.Locale.US, "%.2f", rate)}%",
+                currentValue = rate.toFloat(),
+                valueRange = 4f..10f,
+                steps = 24,
+                onValueChange = { rate = it.toDouble() }
+            )
+
+            CalculatorSliderField(
+                label = "Duration",
+                valueText = "$years Years",
+                currentValue = years.toFloat(),
+                valueRange = 1f..10f,
+                steps = 9,
+                onValueChange = { years = it.roundToInt() }
+            )
+
+            val fdSlices = remember(principal, result.interestEarned) {
+                listOf(
+                    ChartSlice("Principal", principal, Color(0xFF64748B)),
+                    ChartSlice("Interest", result.interestEarned, EmeraldPrimary)
+                )
+            }
+
+            val standardData = StandardResultData(
+                calculatorTitle = "Fixed Deposit (FD) Calculator",
+                calculatorCategory = "Savings & Deposits",
+                description = "Guaranteed term deposit maturity calculation with standard quarterly compounding.",
+                primaryResultLabel = "Maturity Amount",
+                primaryResultValue = CurrencyFormatter.formatInr(result.maturityAmount),
+                donutSlices = fdSlices,
+                donutCenterTitle = CurrencyFormatter.formatCompactInr(result.maturityAmount),
+                donutCenterSubtitle = "Maturity",
+                breakdownItems = listOf(
+                    ResultBreakdownItem("Final Maturity Amount", CurrencyFormatter.formatInr(result.maturityAmount), EmeraldPrimary, isPrimaryHighlight = true),
+                    ResultBreakdownItem("Total Interest Earned", CurrencyFormatter.formatInr(result.interestEarned), LimeAccent, isPrimaryHighlight = true),
+                    ResultBreakdownItem("Principal Deposited", CurrencyFormatter.formatInr(result.principal), Color(0xFF64748B)),
+                    ResultBreakdownItem("Compounding Frequency", "Quarterly (4x per year)", TextSecondary)
+                ),
+                metricChips = listOf(
+                    ResultMetricChip("Maturity", CurrencyFormatter.formatCompactInr(result.maturityAmount), Icons.Default.Savings),
+                    ResultMetricChip("Interest", CurrencyFormatter.formatCompactInr(result.interestEarned), Icons.Default.TrendingUp),
+                    ResultMetricChip("Rate", "${String.format(java.util.Locale.US, "%.2f", rate)}% p.a.", Icons.Default.AccountBalance),
+                    ResultMetricChip("Tenure", "$years Yrs", Icons.Default.Schedule)
+                ),
+                goalStatement = "Depositing ${CurrencyFormatter.formatInr(principal)} yields ${CurrencyFormatter.formatInr(result.maturityAmount)} with ${CurrencyFormatter.formatInr(result.interestEarned)} interest in $years years.",
+                planSummaryText = "Principal: ${CurrencyFormatter.formatInr(principal)}, Rate: $rate%, Duration: $years yrs, Interest Earned: ${CurrencyFormatter.formatInr(result.interestEarned)}, Maturity Value: ${CurrencyFormatter.formatInr(result.maturityAmount)}.",
+                additionalNotes = listOf(
+                    "FD interest is taxable according to your applicable income tax slab.",
+                    "TDS applies if total bank FD interest exceeds ₹40,000 (₹50,000 for senior citizens) in a fiscal year."
+                ),
+                progressionHeaders = listOf("Year", "Principal", "Interest Earned", "Maturity Value"),
+                progressionRows = fdSchedule.map {
+                    listOf("${it.year} Yr", CurrencyFormatter.formatCompactInr(it.investedAmount), CurrencyFormatter.formatCompactInr(it.returnsEarned), CurrencyFormatter.formatCompactInr(it.totalValue))
+                },
+                customChart = {
+                    SavingsGrowthVisualization(points = fdSchedule, title = "FD Compounding Growth")
+                }
+            )
+
+            StandardCalculatorResultCard(data = standardData)
+        } else {
+            RdCalculatorView()
+        }
     }
 }
 

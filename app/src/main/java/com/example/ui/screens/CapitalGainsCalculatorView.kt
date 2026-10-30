@@ -119,20 +119,140 @@ fun CapitalGainsCalculatorView(
         }
     }
 
+    var capitalGainsTab by remember { mutableIntStateOf(0) } // 0: Stocks, 1: Property, 2: Crypto
+    var cryptoBuyCost by remember { mutableStateOf(100_000.0) }
+    var cryptoSellValue by remember { mutableStateOf(250_000.0) }
+
+    val cryptoResult = remember(cryptoBuyCost, cryptoSellValue) {
+        FinancialCalculators.calculateCryptoTax(cryptoBuyCost, cryptoSellValue)
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .testTag("capital_gains_calculator_view"),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // ASSET CLASS SELECTOR (Horizontal Scroll Chips)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = "Select Asset Class (Statutory Classification)",
-                color = TextSecondary,
-                fontSize = 13.sp
+        // Mode Selector: Stocks, Property, Crypto
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0x1A10B981))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            listOf("Stocks & MF", "Property", "Crypto (VDA)").forEachIndexed { index, title ->
+                val isSelected = capitalGainsTab == index
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (isSelected) EmeraldPrimary else Color.Transparent)
+                        .clickable {
+                            capitalGainsTab = index
+                            if (index == 0) selectedAsset = CapitalGainsAssetClass.LISTED_EQUITY
+                            if (index == 1) selectedAsset = CapitalGainsAssetClass.REAL_ESTATE
+                        }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = title,
+                        color = if (isSelected) Color.Black else TextSecondary,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 12.5.sp
+                    )
+                }
+            }
+        }
+
+        if (capitalGainsTab == 2) {
+            // Crypto (Section 115BBH) View
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                cornerRadius = 16.dp
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = "Crypto & Virtual Digital Asset (VDA) Tax",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+
+                    CalculatorSliderField(
+                        label = "Crypto Acquisition Cost (Buy Price)",
+                        valueText = CurrencyFormatter.formatInr(cryptoBuyCost),
+                        currentValue = cryptoBuyCost.toFloat(),
+                        valueRange = 5_000f..2_000_000f,
+                        steps = 39,
+                        onValueChange = { cryptoBuyCost = it.toDouble() }
+                    )
+
+                    CalculatorSliderField(
+                        label = "Crypto Sale Consideration (Sell Price)",
+                        valueText = CurrencyFormatter.formatInr(cryptoSellValue),
+                        currentValue = cryptoSellValue.toFloat(),
+                        valueRange = 5_000f..3_000_000f,
+                        steps = 59,
+                        onValueChange = { cryptoSellValue = it.toDouble() }
+                    )
+                }
+            }
+
+            val cryptoSlices = remember(cryptoResult) {
+                listOf(
+                    ChartSlice("Net In-Hand", cryptoResult.netInHand, EmeraldPrimary),
+                    ChartSlice("Tax (31.2%)", cryptoResult.totalTaxPayable, Color(0xFFF43F5E)),
+                    ChartSlice("TDS 1%", cryptoResult.tds1Percent, Color(0xFFFBBF24))
+                )
+            }
+
+            val cryptoStandardData = StandardResultData(
+                calculatorTitle = "Crypto Tax (Section 115BBH)",
+                calculatorCategory = "Loans & Taxes",
+                description = "Flat 30% tax on Virtual Digital Assets (VDAs) + 4% health & education cess with 1% TDS under Section 194S.",
+                primaryResultLabel = "Net Realization In-Hand",
+                primaryResultValue = CurrencyFormatter.formatInr(cryptoResult.netInHand),
+                donutSlices = cryptoSlices,
+                donutCenterTitle = CurrencyFormatter.formatCompactInr(cryptoResult.netInHand),
+                donutCenterSubtitle = "Net Proceeds",
+                breakdownItems = listOf(
+                    ResultBreakdownItem("Net In-Hand Proceeds", CurrencyFormatter.formatInr(cryptoResult.netInHand), EmeraldPrimary, isPrimaryHighlight = true),
+                    ResultBreakdownItem("Flat 30% Tax + 4% Cess (31.2%)", CurrencyFormatter.formatInr(cryptoResult.totalTaxPayable), Color(0xFFFDA4AF), isPrimaryHighlight = true),
+                    ResultBreakdownItem("1% TDS Withheld (Sec 194S)", CurrencyFormatter.formatInr(cryptoResult.tds1Percent), Color(0xFFFBBF24)),
+                    ResultBreakdownItem("Net Crypto Capital Profit", CurrencyFormatter.formatInr(cryptoResult.profit), TextPrimary)
+                ),
+                metricChips = listOf(
+                    ResultMetricChip("Acquisition Cost", CurrencyFormatter.formatCompactInr(cryptoBuyCost), Icons.Default.Payments),
+                    ResultMetricChip("Sale Value", CurrencyFormatter.formatCompactInr(cryptoSellValue), Icons.Default.TrendingUp),
+                    ResultMetricChip("Gross Profit", CurrencyFormatter.formatCompactInr(cryptoResult.profit), Icons.Default.CurrencyBitcoin),
+                    ResultMetricChip("Tax Rate", "31.2% Flat", Icons.Default.Shield)
+                ),
+                goalStatement = "Net realization from crypto sale: ${CurrencyFormatter.formatInr(cryptoResult.netInHand)} after paying ${CurrencyFormatter.formatInr(cryptoResult.totalTaxPayable)} tax.",
+                planSummaryText = "Buy: ${CurrencyFormatter.formatInr(cryptoBuyCost)}, Sell: ${CurrencyFormatter.formatInr(cryptoSellValue)}, Profit: ${CurrencyFormatter.formatInr(cryptoResult.profit)}, Tax: ${CurrencyFormatter.formatInr(cryptoResult.totalTaxPayable)}, Net In-Hand: ${CurrencyFormatter.formatInr(cryptoResult.netInHand)}.",
+                additionalNotes = listOf(
+                    "Section 115BBH does not allow deduction of any expenses (such as internet, mining rigs, electricity) except acquisition cost.",
+                    "Losses in one crypto cannot be set off against gains in another crypto or any other income head.",
+                    "No basic exemption limit applies against VDA gains.",
+                    "TDS under Section 194S can be claimed as a credit when filing your Annual ITR-2 / ITR-3."
+                )
             )
-            Row(
+
+            StandardCalculatorResultCard(data = cryptoStandardData)
+        } else {
+            // ASSET CLASS SELECTOR (Horizontal Scroll Chips)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Select Asset Class (Statutory Classification)",
+                    color = TextSecondary,
+                    fontSize = 13.sp
+                )
+                Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
@@ -574,5 +694,6 @@ fun CapitalGainsCalculatorView(
         )
 
         StandardCalculatorResultCard(data = standardData)
+        }
     }
 }

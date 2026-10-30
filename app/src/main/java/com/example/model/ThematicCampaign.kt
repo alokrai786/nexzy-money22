@@ -48,7 +48,10 @@ enum class CampaignPack(
             CalculatorType.RULE_OF_72_114,
             CalculatorType.STEP_UP_SIP,
             CalculatorType.CURRENCY_CONVERTER,
-            CalculatorType.HEALTH_SCORE
+            CalculatorType.HEALTH_SCORE,
+            CalculatorType.LUMPSUM,
+            CalculatorType.CTC_INHAND,
+            CalculatorType.RD
         )
     ),
 
@@ -76,7 +79,9 @@ enum class CampaignPack(
             CalculatorType.NPS,
             CalculatorType.EPF,
             CalculatorType.PPF,
-            CalculatorType.FD
+            CalculatorType.FD,
+            CalculatorType.SSY,
+            CalculatorType.GRATUITY
         )
     ),
 
@@ -124,7 +129,11 @@ enum class CampaignPack(
             CalculatorType.HRA,
             CalculatorType.GST,
             CalculatorType.SIP,
-            CalculatorType.CAGR
+            CalculatorType.CAGR,
+            CalculatorType.CTC_INHAND,
+            CalculatorType.GRATUITY,
+            CalculatorType.SSY,
+            CalculatorType.LUMPSUM
         )
     );
 

@@ -293,15 +293,40 @@ private fun SavedPlanCard(
                             .size(32.dp)
                             .clip(CircleShape)
                             .background(
-                                if (plan.planType == "FIRE_ENGINE") Color(0xFFF59E0B).copy(alpha = 0.2f)
-                                else EmeraldPrimary.copy(alpha = 0.2f)
+                                when (plan.planType) {
+                                    "FIRE_ENGINE" -> Color(0xFFF59E0B).copy(alpha = 0.2f)
+                                    "LOAN_SWITCH" -> EmeraldPrimary.copy(alpha = 0.2f)
+                                    "LUMPSUM" -> Color(0xFF38BDF8).copy(alpha = 0.2f)
+                                    "CTC_INHAND" -> Color(0xFF34D399).copy(alpha = 0.2f)
+                                    "RD" -> Color(0xFFA78BFA).copy(alpha = 0.2f)
+                                    "SSY" -> Color(0xFFF43F5E).copy(alpha = 0.2f)
+                                    "GRATUITY" -> Color(0xFFFBBF24).copy(alpha = 0.2f)
+                                    else -> EmeraldPrimary.copy(alpha = 0.2f)
+                                }
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = if (plan.planType == "FIRE_ENGINE") Icons.Default.LocalFireDepartment else Icons.Default.SwapHoriz,
+                            imageVector = when (plan.planType) {
+                                "FIRE_ENGINE" -> Icons.Default.LocalFireDepartment
+                                "LOAN_SWITCH" -> Icons.Default.SwapHoriz
+                                "LUMPSUM" -> Icons.Default.TrendingUp
+                                "CTC_INHAND" -> Icons.Default.Payments
+                                "RD" -> Icons.Default.Savings
+                                "SSY" -> Icons.Default.ChildCare
+                                "GRATUITY" -> Icons.Default.AccountBalance
+                                else -> Icons.Default.Bookmark
+                            },
                             contentDescription = plan.planType,
-                            tint = if (plan.planType == "FIRE_ENGINE") Color(0xFFF59E0B) else EmeraldLight,
+                            tint = when (plan.planType) {
+                                "FIRE_ENGINE" -> Color(0xFFF59E0B)
+                                "LUMPSUM" -> Color(0xFF38BDF8)
+                                "CTC_INHAND" -> Color(0xFF34D399)
+                                "RD" -> Color(0xFFA78BFA)
+                                "SSY" -> Color(0xFFF43F5E)
+                                "GRATUITY" -> Color(0xFFFBBF24)
+                                else -> EmeraldLight
+                            },
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -354,7 +379,7 @@ private fun SavedPlanCard(
                     MetricMiniBlock("Current Net Worth", CurrencyFormatter.formatInr(plan.currentNetWorth ?: 0.0))
                     MetricMiniBlock("SWR", "${plan.safeWithdrawalRate ?: 3.5}%")
                 }
-            } else {
+            } else if (plan.planType == "LOAN_SWITCH") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -371,6 +396,22 @@ private fun SavedPlanCard(
                     MetricMiniBlock("Net Lifetime Savings", CurrencyFormatter.formatInr(plan.netLifetimeSavings ?: 0.0))
                     MetricMiniBlock("Breakeven", "${plan.breakevenMonths ?: 0} Months")
                     MetricMiniBlock("Tenure Saved", "${(plan.tenureMonthsSaved ?: 0) / 12} Yrs")
+                }
+            } else {
+                plan.rawResultJson?.let { summary ->
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0x1AFFFFFF),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = summary,
+                            color = TextSecondary,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(10.dp),
+                            lineHeight = 16.sp
+                        )
+                    }
                 }
             }
 

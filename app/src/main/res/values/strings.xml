@@ -1,3 +1,137 @@
 <resources>
     <string name="app_name">NexzyMoney</string>
+
+    <!-- Global Calculator Strings -->
+    <string name="calculator_educational_disclaimer">Educational estimate only, not financial, tax or legal advice.</string>
+    <string name="how_it_is_calculated">How this is calculated</string>
+    <string name="worked_example">Worked Example</string>
+    <string name="formula">Formula</string>
+    <string name="statutory_notes">Statutory Notes &amp; Assumptions</string>
+    <string name="save_to_history">Save to History</string>
+    <string name="share_whatsapp">Share via WhatsApp</string>
+    <string name="download_pdf">Download PDF Report</string>
+    <string name="ai_gemini_analysis">Ask Gemini Analysis</string>
+
+    <!-- Calculator 1: Lumpsum -->
+    <string name="calc_lumpsum_title">Lumpsum / Mutual Fund Returns</string>
+    <string name="calc_lumpsum_desc">Calculate one-time investment wealth compounding, inflation impact, and equity LTCG tax.</string>
+    <string name="label_investment_amount">Investment Amount</string>
+    <string name="label_expected_return">Expected Annual Return (%)</string>
+    <string name="label_tenure_years">Duration (Years)</string>
+    <string name="label_adjust_inflation">Adjust for Inflation</string>
+    <string name="label_expected_inflation">Expected Annual Inflation (%)</string>
+    <string name="label_estimate_ltcg">Estimate Equity LTCG Tax</string>
+    <string name="metric_total_investment">Total Investment</string>
+    <string name="metric_estimated_returns">Estimated Returns</string>
+    <string name="metric_maturity_value">Maturity Value</string>
+    <string name="metric_inflation_adjusted_value">Inflation-Adjusted Value</string>
+    <string name="metric_net_post_tax_value">Post-Tax Value</string>
+
+    <!-- Calculator 2: CTC to In-Hand -->
+    <string name="calc_ctc_inhand_title">CTC to In-Hand Salary</string>
+    <string name="calc_ctc_inhand_desc">Convert annual CTC to monthly take-home salary with PF, PT, Gratuity &amp; TDS.</string>
+    <string name="label_annual_ctc">Annual CTC</string>
+    <string name="label_basic_percent">Basic Salary (% of CTC)</string>
+    <string name="label_variable_percent">Variable Pay (% of CTC)</string>
+    <string name="label_employer_pf">Deduct Employer PF (12%)</string>
+    <string name="label_pf_ceiling">Cap PF on ₹15,000 wage ceiling</string>
+    <string name="label_gratuity_deduction">Deduct Gratuity (4.81% of Basic)</string>
+    <string name="label_tax_regime">Tax Regime</string>
+    <string name="label_regime_new">New Regime (FY 2024-25)</string>
+    <string name="label_regime_old">Old Regime</string>
+    <string name="label_pt_state">Professional Tax (State)</string>
+    <string name="label_monthly_rent">Monthly Rent Paid (Old Regime HRA)</string>
+    <string name="label_metro_city">Residing in Metro City (Delhi, Mumbai, Kolkata, Chennai)</string>
+    <string name="label_deduction_80c">Section 80C Deductions (ELSS, EPF, LIC)</string>
+    <string name="label_deduction_80d">Section 80D Health Insurance</string>
+    <string name="metric_monthly_inhand">Monthly In-Hand Salary</string>
+    <string name="metric_annual_inhand">Annual In-Hand Salary</string>
+    <string name="metric_monthly_gross">Monthly Gross</string>
+    <string name="metric_monthly_pf">Employee PF</string>
+    <string name="metric_monthly_pt">Professional Tax</string>
+    <string name="metric_monthly_tds">Monthly TDS (Income Tax)</string>
+
+    <!-- Calculator 3: Recurring Deposit (RD) -->
+    <string name="calc_rd_title">RD Calculator</string>
+    <string name="calc_rd_desc">Calculate recurring deposit maturity using standard Indian quarterly compounding.</string>
+    <string name="label_monthly_deposit">Monthly Deposit</string>
+    <string name="label_annual_interest_rate">Annual Interest Rate (%)</string>
+    <string name="label_rd_tenure_months">Tenure (Months)</string>
+    <string name="label_senior_citizen">Senior Citizen (+0.50% p.a.)</string>
+    <string name="metric_total_deposited">Total Deposited</string>
+    <string name="metric_interest_earned">Total Interest Earned</string>
+    <string name="metric_rd_maturity">Maturity Value</string>
+    <string name="note_rd_tds">TDS of 10% applies under Section 194A if total bank interest exceeds statutory limits.</string>
+
+    <!-- Calculator 4: Sukanya Samriddhi Yojana (SSY) -->
+    <string name="calc_ssy_title">Sukanya Samriddhi Yojana (SSY)</string>
+    <string name="calc_ssy_desc">Calculate tax-free wealth accumulation under Government of India girl child savings scheme.</string>
+    <string name="label_annual_ssy_deposit">Yearly Deposit (Min ₹250, Max ₹1.5 Lakh)</string>
+    <string name="label_girl_age">Girl Child\'s Current Age (Years)</string>
+    <string name="label_partial_withdrawal">Simulate 50% Higher Education Withdrawal at Age 18</string>
+    <string name="metric_ssy_maturity">Maturity Value (at 21 Years)</string>
+    <string name="metric_ssy_interest">Tax-Free Interest</string>
+    <string name="metric_ssy_total_investment">15-Year Total Investment</string>
+
+    <!-- Calculator 5: Gratuity -->
+    <string name="calc_gratuity_title">Gratuity Calculator</string>
+    <string name="calc_gratuity_desc">Calculate statutory gratuity payout under Payment of Gratuity Act 1972.</string>
+    <string name="label_monthly_basic_da">Monthly Basic + DA</string>
+    <string name="label_service_years">Completed Years of Service</string>
+    <string name="label_service_months">Additional Months</string>
+    <string name="label_covered_under_act">Covered under Payment of Gratuity Act (15/26 days)</string>
+    <string name="metric_gratuity_amount">Gratuity Payable</string>
+    <string name="metric_tax_exempt_amount">Tax-Exempt Amount</string>
+    <string name="metric_taxable_amount">Taxable Gratuity</string>
+
+    <!-- Consolidated Calculator Titles (<14 chars) & Subtitles -->
+    <string name="title_sip">SIP</string>
+    <string name="sub_sip">Systematic Investment Plan</string>
+    <string name="title_swp">SWP</string>
+    <string name="sub_swp">Systematic Withdrawal Plan</string>
+    <string name="title_stock_average">Stock Average</string>
+    <string name="sub_stock_average">Multi-lot buy &amp; break-even</string>
+    <string name="title_double_money">Double Money</string>
+    <string name="sub_double_money">Rule of 72, 114 &amp; 144</string>
+    <string name="title_prepay_saver">Prepay Saver</string>
+    <string name="sub_prepay_saver">Reduce loan tenure &amp; interest</string>
+    <string name="title_switch_save">Switch &amp; Save</string>
+    <string name="sub_switch_save">Balance transfer comparison</string>
+    <string name="title_debt_free">Debt Free</string>
+    <string name="sub_debt_free">Avalanche vs Snowball payoff</string>
+    <string name="title_gold_loan">Gold Loan</string>
+    <string name="sub_gold_loan">Eligibility, LTV &amp; EMI</string>
+    <string name="title_jewellery_cost">Jewellery Cost</string>
+    <string name="sub_jewellery_cost">Gold rate, making &amp; 3% GST</string>
+    <string name="title_hra">HRA</string>
+    <string name="sub_hra">Section 10(13A) tax relief</string>
+    <string name="title_cap_gains">Cap Gains</string>
+    <string name="sub_cap_gains">Budget 2024 LTCG &amp; STCG</string>
+    <string name="title_crypto_tax">Crypto Tax</string>
+    <string name="sub_crypto_tax">Flat 30% tax &amp; 1% TDS</string>
+    <string name="title_retire">Retire</string>
+    <string name="sub_retire">Corpus &amp; FIRE targets</string>
+    <string name="title_goals">Goals</string>
+    <string name="sub_goals">Target savings tracker</string>
+    <string name="title_money_score">Money Score</string>
+    <string name="sub_money_score">Financial health 0-100</string>
+    <string name="title_rent_or_buy">Rent or Buy?</string>
+    <string name="sub_rent_or_buy">Property vs investing math</string>
+    <string name="title_compare_offers">Compare Offers</string>
+    <string name="sub_compare_offers">Job CTC &amp; in-hand compare</string>
+    <string name="title_inhand_salary">In-Hand Salary</string>
+    <string name="sub_inhand_salary">CTC to monthly take-home</string>
+    <string name="title_forex">Forex</string>
+    <string name="sub_forex">Live rate currency converter</string>
+    <string name="title_ssy">Sukanya (SSY)</string>
+    <string name="sub_ssy">8.2% tax-free girl savings</string>
+    <string name="title_lumpsum">Lumpsum</string>
+    <string name="sub_lumpsum">Mutual fund compounding</string>
+    <string name="title_income_tax">Income Tax</string>
+    <string name="sub_income_tax">New vs Old regime slabs</string>
+    <string name="title_bank_deposits">Bank Deposits</string>
+    <string name="sub_bank_deposits">FD &amp; RD quarterly returns</string>
+    <string name="title_gratuity">Gratuity</string>
+    <string name="sub_gratuity">15/26 days statutory payout</string>
+    <string name="category_gold">Gold</string>
 </resources>

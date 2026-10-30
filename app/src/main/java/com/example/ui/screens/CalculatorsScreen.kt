@@ -47,7 +47,7 @@ fun CalculatorsScreen(
     val isDark = LocalIsDarkTheme.current
 
     val filteredList = remember(searchQuery, selectedCategory, selectedCampaign, favoriteIds) {
-        CalculatorType.entries.filter { calc ->
+        CalculatorType.activeGridCalculators.filter { calc ->
             val matchesCampaign = selectedCampaign == null || selectedCampaign!!.allCalculators.contains(calc)
             val matchesCategory = when {
                 selectedCategory == null -> true
@@ -88,7 +88,7 @@ fun CalculatorsScreen(
                     text = if (selectedCampaign != null)
                         selectedCampaign!!.headline
                     else
-                        "Grouped into thematic cultural packs or searchable across all ${CalculatorType.entries.size} calculators.",
+                        "Grouped into categories and searchable across all ${CalculatorType.activeGridCalculators.size} calculators.",
                     color = TextSecondary,
                     fontSize = 13.sp
                 )

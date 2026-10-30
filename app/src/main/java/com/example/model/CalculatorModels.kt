@@ -10,6 +10,7 @@ enum class CalculatorCategory(val title: String) {
     FAVORITES("★ Favorites"),
     INVESTING("Investing & Wealth"),
     LOANS_TAX("Loans & Taxes"),
+    GOLD("Gold"),
     CAREER_GOALS("Career & Planning")
 }
 
@@ -19,279 +20,389 @@ enum class CalculatorType(
     val shortDesc: String,
     val category: CalculatorCategory,
     val icon: ImageVector,
-    val badge: String? = null
+    val badge: String? = null,
+    val isGridCalculator: Boolean = true
 ) {
     SIP(
         id = "sip",
-        title = "SIP Calculator",
-        shortDesc = "Calculate future wealth from regular monthly mutual fund investments.",
+        title = "SIP",
+        shortDesc = "Systematic Investment Plan with regular, step-up & goal modes.",
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.TrendingUp,
-        badge = "Popular"
+        badge = "Popular",
+        isGridCalculator = true
     ),
     CROREPATI_SIP(
         id = "crorepati_sip",
-        title = "\"Crorepati\" SIP Calculator",
-        shortDesc = "Calculate exact monthly SIP & timeline needed to build ₹1 Crore to ₹10 Crore wealth with step-up speedup.",
+        title = "SIP Goal",
+        shortDesc = "Calculate monthly SIP & timeline needed to build ₹1 Crore to ₹10 Crore wealth.",
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.EmojiEvents,
-        badge = "👑 Crore Milestone"
+        badge = "👑 Crore Milestone",
+        isGridCalculator = false
     ),
     SWP(
         id = "swp",
-        title = "SWP (Systematic Withdrawal Plan)",
-        shortDesc = "Model monthly passive income cashflows, total withdrawals & remaining corpus for retirement.",
+        title = "SWP",
+        shortDesc = "Systematic Withdrawal Plan for monthly passive retirement cashflow.",
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.Payments,
-        badge = "🔥 Passive Income"
+        badge = "🔥 Passive Income",
+        isGridCalculator = true
     ),
     STEP_UP_SIP(
         id = "step_up_sip",
-        title = "Step-Up SIP Calculator",
-        shortDesc = "Boost returns by increasing your monthly SIP amount each year as income rises.",
+        title = "Step-Up SIP",
+        shortDesc = "Boost returns by increasing your monthly SIP amount each year.",
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.Timeline,
-        badge = "High Growth"
+        badge = "High Growth",
+        isGridCalculator = false
     ),
     INCOME_TAX(
         id = "income_tax",
-        title = "Income Tax Calculator",
-        shortDesc = "Compare New vs Old Tax Regime for FY 2024-25 & 2025-26 with slabs & rebate.",
+        title = "Income Tax",
+        shortDesc = "Budget 2025 New vs Old regime slabs, rebate & cess.",
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.ReceiptLong,
-        badge = "FY 24-25 / 25-26"
+        badge = "FY 24-25 / 25-26",
+        isGridCalculator = true
     ),
     HRA(
         id = "hra",
-        title = "HRA Exemption Calculator",
-        shortDesc = "Find your tax-exempt House Rent Allowance under Section 10(13A).",
+        title = "HRA",
+        shortDesc = "Section 10(13A) tax exemption & rent relief.",
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.Apartment,
-        badge = "Tax Saving"
+        badge = "Tax Saving",
+        isGridCalculator = true
     ),
     CAPITAL_GAINS(
         id = "capital_gains",
-        title = "Capital Gains Tax Calculator",
-        shortDesc = "Calculate Budget 2024 LTCG & STCG on Equity, Mutual Funds & Property.",
+        title = "Cap Gains",
+        shortDesc = "Budget 2024 LTCG & STCG for stocks, property & crypto.",
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.CurrencyExchange,
-        badge = "Budget 2024"
+        badge = "Budget 2024",
+        isGridCalculator = true
     ),
     CRYPTO_TAX(
         id = "crypto_tax",
-        title = "Crypto Tax Calculator",
-        shortDesc = "Compute flat 30% tax + 1% TDS on Virtual Digital Assets (Section 115BBH).",
+        title = "Crypto Tax",
+        shortDesc = "Flat 30% tax & 1% TDS on virtual digital assets.",
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.MonetizationOn,
-        badge = "Flat 30%"
+        badge = "Flat 30%",
+        isGridCalculator = false
     ),
     PERSONAL_LOAN(
         id = "personal_loan",
-        title = "Personal Loan EMI Calculator",
-        shortDesc = "Calculate monthly EMI, interest load, and total repayment for personal credit.",
+        title = "Personal Loan",
+        shortDesc = "Personal credit EMI, interest load & repayment.",
         category = CalculatorCategory.LOANS_TAX,
-        icon = Icons.Default.CreditCard
+        icon = Icons.Default.CreditCard,
+        isGridCalculator = false
     ),
     CAR_LOAN(
         id = "car_loan",
-        title = "Car Loan Calculator",
-        shortDesc = "Compute monthly installments and total ownership interest on your vehicle loan.",
+        title = "Car Loan",
+        shortDesc = "Vehicle loan installments & interest breakdown.",
         category = CalculatorCategory.LOANS_TAX,
-        icon = Icons.Default.DirectionsCar
+        icon = Icons.Default.DirectionsCar,
+        isGridCalculator = false
     ),
     HOME_LOAN_EMI(
         id = "home_loan_emi",
-        title = "Home Loan EMI Calculator",
-        shortDesc = "Compute monthly EMI, total interest payable, and amortization breakdown.",
+        title = "Loan EMI",
+        shortDesc = "Home, Personal, Car & Education EMI + Prepay saver.",
         category = CalculatorCategory.LOANS_TAX,
-        icon = Icons.Default.Home
+        icon = Icons.Default.Home,
+        badge = "All Loans",
+        isGridCalculator = true
     ),
     LOAN_PREPAYMENT(
         id = "loan_prepayment",
-        title = "Loan Prepayment Calculator",
-        shortDesc = "See how much interest and tenure you save by prepaying principal early.",
+        title = "Prepay Saver",
+        shortDesc = "Reduce loan tenure and save interest via prepayment.",
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.AccountBalance,
-        badge = "Save Lakhs"
+        badge = "Save Lakhs",
+        isGridCalculator = false
     ),
     RENT_VS_BUY(
         id = "rent_vs_buy",
-        title = "Rent vs Buy Calculator",
-        shortDesc = "Comprehensive wealth comparison between buying a home vs renting & investing.",
+        title = "Rent or Buy?",
+        shortDesc = "Real estate purchase vs renting & investing wealth.",
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.RealEstateAgent,
-        badge = "Decision Maker"
+        badge = "Decision Maker",
+        isGridCalculator = true
     ),
     RULE_OF_72_114(
         id = "rule_72_114",
-        title = "Rule of 72 / 114 / 144",
-        shortDesc = "Instant estimation of how many years it takes to double or triple your money.",
+        title = "Double Money",
+        shortDesc = "Rule of 72, 114 & 144 doubling time estimator.",
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.FlashOn,
-        badge = "Quick Math"
+        badge = "Quick Math",
+        isGridCalculator = false
     ),
     NPS(
         id = "nps",
-        title = "NPS Calculator",
-        shortDesc = "National Pension System corpus & monthly pension estimation with 80CCD tax benefits.",
+        title = "NPS",
+        shortDesc = "National Pension System corpus & 80CCD tax benefits.",
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.Elderly,
-        badge = "Pension"
+        badge = "Pension",
+        isGridCalculator = true
     ),
     EPF(
         id = "epf",
-        title = "EPF Calculator",
-        shortDesc = "Calculate Employee Provident Fund maturity corpus at 8.25% interest rate.",
+        title = "EPF",
+        shortDesc = "Employee Provident Fund maturity corpus at 8.25%.",
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.Work,
-        badge = "8.25% p.a."
+        badge = "8.25% p.a.",
+        isGridCalculator = true
     ),
     CAGR(
         id = "cagr",
-        title = "CAGR Calculator",
-        shortDesc = "Find the Compound Annual Growth Rate of your stock, mutual fund, or asset.",
+        title = "CAGR",
+        shortDesc = "Compound annual growth rate of your assets.",
         category = CalculatorCategory.INVESTING,
-        icon = Icons.Default.Percent
+        icon = Icons.Default.Percent,
+        isGridCalculator = true
     ),
     FD(
         id = "fd",
-        title = "FD Calculator",
-        shortDesc = "Determine maturity value and quarterly compounding interest for Fixed Deposits.",
+        title = "Bank Deposits",
+        shortDesc = "Fixed Deposit & Recurring Deposit quarterly returns.",
         category = CalculatorCategory.INVESTING,
-        icon = Icons.Default.Savings
+        icon = Icons.Default.Savings,
+        badge = "FD & RD",
+        isGridCalculator = true
     ),
     PPF(
         id = "ppf",
-        title = "PPF Calculator",
-        shortDesc = "Track tax-free compounding under Public Provident Fund at 7.1% interest.",
+        title = "PPF",
+        shortDesc = "Public Provident Fund tax-free compounding at 7.1%.",
         category = CalculatorCategory.INVESTING,
-        icon = Icons.Default.DateRange
+        icon = Icons.Default.DateRange,
+        isGridCalculator = true
     ),
     RETIREMENT(
         id = "retirement",
-        title = "Retirement Calculator",
-        shortDesc = "Estimate inflation-adjusted retirement corpus needed for financial independence.",
+        title = "Retire",
+        shortDesc = "Corpus targets & Lean, Standard, Fat FIRE planner.",
         category = CalculatorCategory.CAREER_GOALS,
-        icon = Icons.Default.Assessment
+        icon = Icons.Default.Assessment,
+        badge = "FIRE Ready",
+        isGridCalculator = true
     ),
     ONE_CRORE_GOAL(
         id = "one_crore",
-        title = "₹1 Crore Goal Calculator",
-        shortDesc = "Find exact monthly SIP required to reach the milestone of ₹1 Crore.",
+        title = "Goals",
+        shortDesc = "Find exact monthly SIP required to reach ₹1 Crore.",
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.EmojiEvents,
-        badge = "Milestone"
+        badge = "Milestone",
+        isGridCalculator = false
     ),
     SALARY_HIKE(
         id = "salary_hike",
-        title = "Salary Hike Calculator",
-        shortDesc = "Calculate your revised CTC and realistic monthly in-hand bump after appraisal.",
+        title = "Salary Hike",
+        shortDesc = "Calculate revised CTC and monthly take-home bump.",
         category = CalculatorCategory.CAREER_GOALS,
-        icon = Icons.Default.Payments
+        icon = Icons.Default.Payments,
+        isGridCalculator = false
     ),
     JOB_OFFER_COMPARE(
         id = "job_compare",
-        title = "Job Offer Comparison",
-        shortDesc = "Compare 2 job offers across fixed CTC, variable bonus, and monthly take-home.",
+        title = "Compare Offers",
+        shortDesc = "Compare 2 job offers across fixed CTC, bonus & take-home.",
         category = CalculatorCategory.CAREER_GOALS,
-        icon = Icons.Default.CompareArrows
+        icon = Icons.Default.CompareArrows,
+        isGridCalculator = true
     ),
     HEALTH_SCORE(
         id = "health_score",
-        title = "Financial Health Score",
-        shortDesc = "Get an explainable 0-100 score based on savings, EMI ratio & emergency buffer.",
+        title = "Money Score",
+        shortDesc = "Financial health score 0-100 across 5 pillars.",
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.HealthAndSafety,
-        badge = "Transparent"
+        badge = "Transparent",
+        isGridCalculator = true
     ),
     SAVINGS_GOAL_TRACKER(
         id = "savings_goal_tracker",
-        title = "Savings Goal Tracker",
-        shortDesc = "Define financial targets (travel, home down payment) & track progress with your monthly savings rate.",
+        title = "Goals",
+        shortDesc = "Target milestone savings tracker & roadmap.",
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.TrackChanges,
-        badge = "🎯 Interactive"
+        badge = "🎯 Interactive",
+        isGridCalculator = true
     ),
     CURRENCY_CONVERTER(
         id = "currency_converter",
-        title = "Currency Converter",
-        shortDesc = "Quickly convert between major currencies (USD, EUR, GBP, AED, SGD, JPY, THB, etc.) and INR for travel planning & personal wealth tracking.",
+        title = "Forex",
+        shortDesc = "Live foreign currency converter & trip budget.",
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.CurrencyExchange,
-        badge = "✈️ Forex & Trips"
+        badge = "✈️ Forex & Trips",
+        isGridCalculator = true
     ),
     EMI_REMINDER(
         id = "emi_reminder",
-        title = "EMI Payment Reminder & Calendar",
-        shortDesc = "Schedule automated notifications for upcoming loan EMIs & track due dates in an interactive calendar view.",
+        title = "EMI Reminder",
+        shortDesc = "Schedule automated notifications for upcoming loan EMIs.",
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.EventNote,
-        badge = "🔔 Automated Alerts"
+        badge = "🔔 Automated Alerts",
+        isGridCalculator = false
     ),
     FIRE_ENGINE(
         id = "fire_engine",
-        title = "FIRE Number Engine",
-        shortDesc = "Calculate Lean, Standard & Fat FIRE corpus, safe withdrawal rate (SWR), and timeline to early retirement.",
+        title = "FIRE Engine",
+        shortDesc = "Lean, Standard & Fat FIRE corpus and safe withdrawal rate.",
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.Whatshot,
-        badge = "🔥 Early Retire"
+        badge = "🔥 Early Retire",
+        isGridCalculator = false
     ),
     LOAN_SWITCH(
         id = "loan_switch",
-        title = "Loan Switch & Balance Transfer",
-        shortDesc = "Evaluate balance transfer to a lower interest rate bank with processing fees and breakeven payback period.",
+        title = "Switch & Save",
+        shortDesc = "Compare bank balance transfer savings and fees.",
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.SwapHoriz,
-        badge = "💡 Save Lakhs"
+        badge = "💡 Save Lakhs",
+        isGridCalculator = true
     ),
     GST(
         id = "gst",
-        title = "GST Calculator",
-        shortDesc = "Calculate Add/Remove GST, CGST, SGST, IGST and invoice breakdown for Goods & Services.",
+        title = "GST",
+        shortDesc = "Add/Remove GST with CGST, SGST & IGST breakdown.",
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.Receipt,
-        badge = "CBIC Compliant"
+        badge = "CBIC Compliant",
+        isGridCalculator = true
     ),
     DEBT_AVALANCHE_SNOWBALL(
         id = "debt_avalanche_snowball",
-        title = "Debt Avalanche vs Snowball",
-        shortDesc = "Input multiple debts and compare repayment strategies to eliminate loans faster with interest savings.",
+        title = "Debt Free",
+        shortDesc = "Avalanche vs Snowball debt payoff strategy.",
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.PriceCheck,
-        badge = "⚡ Debt Free"
+        badge = "⚡ Debt Free",
+        isGridCalculator = true
     ),
     SAVED_PLANS(
         id = "saved_plans",
-        title = "Saved Plans & Comparisons",
-        shortDesc = "Locally persisted financial calculation scenarios from FIRE engine and Loan Switcher for offline comparison.",
+        title = "Saved Plans",
+        shortDesc = "Locally persisted financial calculation scenarios for offline comparison.",
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.BookmarkBorder,
-        badge = "📁 Offline Saved"
+        badge = "📁 Offline Saved",
+        isGridCalculator = false
     ),
     GOLD_JEWELLERY(
         id = "gold_jewellery",
-        title = "Gold Jewellery & Making Charge",
-        shortDesc = "Estimate jewellery price across Indian cities with 24K/22K rates, making charges, wastage (V/A) & 3% GST.",
-        category = CalculatorCategory.LOANS_TAX,
+        title = "Jewellery Cost",
+        shortDesc = "Live gold rate, making charges, wastage & 3% GST.",
+        category = CalculatorCategory.GOLD,
         icon = Icons.Default.Diamond,
-        badge = "✨ 3% GST"
+        badge = "✨ 3% GST",
+        isGridCalculator = true
     ),
     STOCK_AVERAGE(
         id = "stock_average",
-        title = "Stock Average & P&L Calculator",
-        shortDesc = "Calculate weighted average purchase price across multiple stock tranches, break-even price & net P&L.",
+        title = "Stock Average",
+        shortDesc = "Multi-lot purchase averaging, break-even target & P&L.",
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.TrendingUp,
-        badge = "📈 Multi-Lot"
+        badge = "📈 Multi-Lot",
+        isGridCalculator = true
     ),
     GOLD_LOAN(
         id = "gold_loan",
-        title = "Gold Loan Eligibility & EMI",
-        shortDesc = "Assess collateral valuation, RBI 75% LTV ceiling, monthly EMI and bullet repayment schedules.",
-        category = CalculatorCategory.LOANS_TAX,
+        title = "Gold Loan",
+        shortDesc = "RBI 75% LTV eligibility, interest load & EMI.",
+        category = CalculatorCategory.GOLD,
         icon = Icons.Default.AccountBalance,
-        badge = "🏛️ RBI 75% LTV"
-    )
+        badge = "🏛️ RBI 75% LTV",
+        isGridCalculator = true
+    ),
+    LUMPSUM(
+        id = "lumpsum",
+        title = "Lumpsum",
+        shortDesc = "Mutual fund compounding, inflation & doubling time.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.Default.TrendingUp,
+        badge = "MF Lumpsum",
+        isGridCalculator = true
+    ),
+    CTC_INHAND(
+        id = "ctc_inhand",
+        title = "In-Hand Salary",
+        shortDesc = "CTC to monthly take-home salary & hike comparison.",
+        category = CalculatorCategory.CAREER_GOALS,
+        icon = Icons.Default.Payments,
+        badge = "Take-Home",
+        isGridCalculator = true
+    ),
+    RD(
+        id = "rd",
+        title = "RD",
+        shortDesc = "Recurring Deposit quarterly compounding returns.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.Default.Savings,
+        badge = "Quarterly Compounding",
+        isGridCalculator = false
+    ),
+    SSY(
+        id = "ssy",
+        title = "Sukanya (SSY)",
+        shortDesc = "8.2% tax-free girl child savings scheme & maturity.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.Default.ChildCare,
+        badge = "8.2% Tax-Free",
+        isGridCalculator = true
+    ),
+    GRATUITY(
+        id = "gratuity",
+        title = "Gratuity",
+        shortDesc = "15/26 days statutory payout under Gratuity Act 1972.",
+        category = CalculatorCategory.CAREER_GOALS,
+        icon = Icons.Default.AccountBalance,
+        badge = "₹20L Tax Free",
+        isGridCalculator = true
+    );
+
+    companion object {
+        fun mapToConsolidated(type: CalculatorType): Pair<CalculatorType, String?> {
+            return when (type) {
+                CROREPATI_SIP -> Pair(SIP, "GOAL")
+                ONE_CRORE_GOAL -> Pair(SIP, "GOAL")
+                STEP_UP_SIP -> Pair(SIP, "STEP_UP")
+                PERSONAL_LOAN -> Pair(HOME_LOAN_EMI, "PERSONAL")
+                CAR_LOAN -> Pair(HOME_LOAN_EMI, "CAR")
+                LOAN_PREPAYMENT -> Pair(HOME_LOAN_EMI, "PREPAY")
+                FIRE_ENGINE -> Pair(RETIREMENT, "FIRE")
+                SALARY_HIKE -> Pair(CTC_INHAND, "HIKE")
+                RD -> Pair(FD, "RD")
+                CRYPTO_TAX -> Pair(CAPITAL_GAINS, "CRYPTO")
+                RULE_OF_72_114 -> Pair(LUMPSUM, "DOUBLE_MONEY")
+                else -> Pair(type, null)
+            }
+        }
+
+        fun fromLegacyId(id: String): CalculatorType {
+            return entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: SIP
+        }
+
+        val activeGridCalculators: List<CalculatorType>
+            get() = entries.filter { it.isGridCalculator }
+    }
 }
 
 // -------------------------------------------------------------

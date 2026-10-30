@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,6 +59,7 @@ fun RetirementPlanningCalculatorView(
     var retirementAge by remember { mutableStateOf(60) }
     var monthlySavings by remember { mutableStateOf(25000.0) }
     var inflationRate by remember { mutableStateOf(6.0) }
+    var fireWithdrawalRatePercent by remember { mutableDoubleStateOf(3.5) }
 
     // Advanced Assumptions (collapsible)
     var monthlyExpenseToday by remember { mutableStateOf(50000.0) }
@@ -542,6 +544,185 @@ fun RetirementPlanningCalculatorView(
                 .fillMaxWidth()
                 .testTag("retirement_standard_result_card")
         )
+
+        // ==========================================
+        // 3B. FIRE MILESTONES (LEAN / STANDARD / FAT FIRE)
+        // ==========================================
+        val swrPercent = fireWithdrawalRatePercent
+        val leanFireCorpus = (result.futureAnnualExpense * 0.75) / (swrPercent / 100.0)
+        val standardFireCorpus = result.futureAnnualExpense / (swrPercent / 100.0)
+        val fatFireCorpus = (result.futureAnnualExpense * 1.50) / (swrPercent / 100.0)
+        val multiplierX = String.format(java.util.Locale.US, "%.1f", 100.0 / swrPercent)
+
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            border = BorderStroke(1.dp, Color(0x33FF2E93))
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Whatshot,
+                            contentDescription = "FIRE Engine",
+                            tint = Color(0xFFFF2E93),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "FIRE Targets (Adjustable Assumption)",
+                            color = TextPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0x26FF2E93)
+                    ) {
+                        Text(
+                            text = "Rule of ${multiplierX}x",
+                            color = Color(0xFFFF2E93),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Financial Independence, Retire Early targets based on your projected future lifestyle expenses of ${CurrencyFormatter.formatCompactInr(result.futureAnnualExpense)}/yr.",
+                    color = TextSecondary,
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp
+                )
+
+                // Interactive Safe Withdrawal Rate Slider & Label
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0x15FFFFFF))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "Safe Withdrawal Rate (SWR)",
+                                color = TextPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Adjustable assumption (3.0% – 4.0%, not an official rate)",
+                                color = TextMuted,
+                                fontSize = 10.sp
+                            )
+                        }
+                        Text(
+                            text = "${String.format(java.util.Locale.US, "%.1f", fireWithdrawalRatePercent)}%",
+                            color = Color(0xFFFF2E93),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+
+                    Slider(
+                        value = fireWithdrawalRatePercent.toFloat(),
+                        onValueChange = { fireWithdrawalRatePercent = (it * 10).roundToInt() / 10.0 },
+                        valueRange = 3.0f..4.0f,
+                        steps = 9,
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color(0xFFFF2E93),
+                            activeTrackColor = Color(0xFFFF2E93),
+                            inactiveTrackColor = Color(0x33FF2E93)
+                        ),
+                        modifier = Modifier.testTag("slider_fire_swr")
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Lean FIRE
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0x1F38BDF8))
+                            .border(1.dp, Color(0x3338BDF8), RoundedCornerShape(12.dp))
+                            .padding(10.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Lean FIRE", color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("75% Expenses", color = TextMuted, fontSize = 9.sp)
+                            Text(
+                                CurrencyFormatter.formatCompactInr(leanFireCorpus),
+                                color = TextPrimary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+
+                    // Standard FIRE
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0x1F10B981))
+                            .border(1.dp, GlassBorderEmerald, RoundedCornerShape(12.dp))
+                            .padding(10.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Standard FIRE", color = EmeraldPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("100% Expenses", color = TextMuted, fontSize = 9.sp)
+                            Text(
+                                CurrencyFormatter.formatCompactInr(standardFireCorpus),
+                                color = TextPrimary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+
+                    // Fat FIRE
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0x1FFF2E93))
+                            .border(1.dp, Color(0x33FF2E93), RoundedCornerShape(12.dp))
+                            .padding(10.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Fat FIRE", color = Color(0xFFFF2E93), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("150% Luxury", color = TextMuted, fontSize = 9.sp)
+                            Text(
+                                CurrencyFormatter.formatCompactInr(fatFireCorpus),
+                                color = TextPrimary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
         // ==========================================
         // 4. DETAILED FINANCIAL METRICS

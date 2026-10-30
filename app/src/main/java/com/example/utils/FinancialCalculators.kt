@@ -14,21 +14,10 @@ object FinancialCalculators {
         annualReturnRate: Double,
         tenureYears: Int
     ): SipResult {
-        val n = tenureYears * 12
-        val i = (annualReturnRate / 100.0) / 12.0
-        val invested = monthlyInvestment * n
-
-        val totalValue = if (i > 0) {
-            monthlyInvestment * (( (1.0 + i).pow(n.toDouble()) - 1.0 ) / i) * (1.0 + i)
-        } else {
-            invested
-        }
-        val returns = max(0.0, totalValue - invested)
-
-        return SipResult(
-            investedAmount = invested,
-            estReturns = returns,
-            totalValue = totalValue
+        return com.example.domain.calculator.FinanceEngine.calculateSip(
+            monthlyInvestment = monthlyInvestment,
+            annualReturnRate = annualReturnRate,
+            tenureYears = tenureYears
         )
     }
 
@@ -38,27 +27,11 @@ object FinancialCalculators {
         annualReturnRate: Double,
         tenureYears: Int
     ): StepUpSipResult {
-        val monthlyRate = (annualReturnRate / 100.0) / 12.0
-        var totalInvested = 0.0
-        var corpus = 0.0
-        var currentMonthly = initialMonthly
-
-        for (year in 1..tenureYears) {
-            for (month in 1..12) {
-                totalInvested += currentMonthly
-                corpus = (corpus + currentMonthly) * (1.0 + monthlyRate)
-            }
-            if (year < tenureYears) {
-                currentMonthly *= (1.0 + annualStepUpPercent / 100.0)
-            }
-        }
-
-        val returns = max(0.0, corpus - totalInvested)
-        return StepUpSipResult(
-            totalInvested = totalInvested,
-            estReturns = returns,
-            maturityValue = corpus,
-            finalMonthlySip = currentMonthly
+        return com.example.domain.calculator.FinanceEngine.calculateStepUpSip(
+            initialMonthlyInvestment = initialMonthly,
+            annualStepUpPercent = annualStepUpPercent,
+            expectedReturnRate = annualReturnRate,
+            tenureYears = tenureYears
         )
     }
 
@@ -330,22 +303,9 @@ object FinancialCalculators {
         buyCost: Double,
         sellValue: Double
     ): CryptoTaxResult {
-        val profit = max(0.0, sellValue - buyCost)
-        val flatTax30 = profit * 0.30
-        val cess4 = flatTax30 * 0.04
-        val totalTax = flatTax30 + cess4
-        val tds1 = sellValue * 0.01 // 1% TDS on sell consideration (Sec 194S)
-        val netInHand = sellValue - totalTax
-
-        return CryptoTaxResult(
-            sellValue = sellValue,
+        return com.example.domain.calculator.FinanceEngine.calculateCryptoTax(
             buyCost = buyCost,
-            profit = profit,
-            flatTax30 = flatTax30,
-            cess4 = cess4,
-            tds1Percent = tds1,
-            totalTaxPayable = totalTax,
-            netInHand = netInHand
+            sellValue = sellValue
         )
     }
 
@@ -365,14 +325,13 @@ object FinancialCalculators {
             principal * r * factor / (factor - 1.0)
         } else principal / n
 
-        val totalPayment = emi * n
-        val totalInterest = max(0.0, totalPayment - principal)
+        val emiRes = com.example.domain.calculator.FinanceEngine.calculateEmi(principal, annualRate, tenureYears)
         val fee = principal * 0.015 // approx 1.5% processing fee
 
         return PersonalLoanResult(
-            emi = emi,
-            totalInterest = totalInterest,
-            totalPayment = totalPayment,
+            emi = emiRes.monthlyEmi,
+            totalInterest = emiRes.totalInterest,
+            totalPayment = emiRes.totalPayment,
             processingFeeApprox = fee
         )
     }
@@ -387,24 +346,15 @@ object FinancialCalculators {
         tenureYears: Int
     ): CarLoanResult {
         val loanAmount = max(0.0, onRoadPrice - downPayment)
-        val r = (annualRate / 100.0) / 12.0
-        val n = tenureYears * 12
-
-        val emi = if (loanAmount > 0 && r > 0) {
-            val factor = (1.0 + r).pow(n.toDouble())
-            loanAmount * r * factor / (factor - 1.0)
-        } else if (loanAmount > 0) loanAmount / n else 0.0
-
-        val totalInterest = max(0.0, (emi * n) - loanAmount)
-        val totalCost = onRoadPrice + totalInterest
+        val emiRes = com.example.domain.calculator.FinanceEngine.calculateEmi(loanAmount, annualRate, tenureYears)
 
         return CarLoanResult(
             onRoadPrice = onRoadPrice,
             downPayment = downPayment,
             loanAmount = loanAmount,
-            emi = emi,
-            totalInterest = totalInterest,
-            totalCostOfCar = totalCost
+            emi = emiRes.monthlyEmi,
+            totalInterest = emiRes.totalInterest,
+            totalCostOfCar = onRoadPrice + emiRes.totalInterest
         )
     }
 
@@ -642,25 +592,14 @@ object FinancialCalculators {
         annualRate: Double,
         tenureYears: Int
     ): EmiResult {
-        val r = (annualRate / 100.0) / 12.0
-        val n = tenureYears * 12
-
-        val emi = if (r > 0) {
-            val factor = (1.0 + r).pow(n.toDouble())
-            principal * r * factor / (factor - 1.0)
-        } else {
-            principal / n
-        }
-
-        val totalPayment = emi * n
-        val totalInterest = max(0.0, totalPayment - principal)
-        val pRatio = if (totalPayment > 0) (principal / totalPayment).toFloat() else 0.5f
-        val iRatio = if (totalPayment > 0) (totalInterest / totalPayment).toFloat() else 0.5f
+        val emiRes = com.example.domain.calculator.FinanceEngine.calculateEmi(principal, annualRate, tenureYears)
+        val pRatio = if (emiRes.totalPayment > 0) (principal / emiRes.totalPayment).toFloat() else 0.5f
+        val iRatio = if (emiRes.totalPayment > 0) (emiRes.totalInterest / emiRes.totalPayment).toFloat() else 0.5f
 
         return EmiResult(
-            monthlyEmi = emi,
-            totalInterest = totalInterest,
-            totalPayment = totalPayment,
+            monthlyEmi = emiRes.monthlyEmi,
+            totalInterest = emiRes.totalInterest,
+            totalPayment = emiRes.totalPayment,
             principalRatio = pRatio,
             interestRatio = iRatio
         )

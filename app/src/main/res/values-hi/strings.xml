@@ -1,0 +1,137 @@
+<resources>
+    <string name="app_name">नेक्ज़ीमनी</string>
+
+    <!-- Global Calculator Strings (Hindi) -->
+    <string name="calculator_educational_disclaimer">केवल शैक्षणिक अनुमान, वित्तीय, कर या कानूनी सलाह नहीं।</string>
+    <string name="how_it_is_calculated">इसकी गणना कैसे की जाती है</string>
+    <string name="worked_example">हल किया गया उदाहरण</string>
+    <string name="formula">सूत्र (Formula)</string>
+    <string name="statutory_notes">वैधानिक नियम व शर्तें</string>
+    <string name="save_to_history">इतिहास में सहेजें</string>
+    <string name="share_whatsapp">व्हाट्सएप पर शेयर करें</string>
+    <string name="download_pdf">पीडीएफ रिपोर्ट डाउनलोड करें</string>
+    <string name="ai_gemini_analysis">जेमिनी एआई विश्लेषण</string>
+
+    <!-- Calculator 1: Lumpsum (Hindi) -->
+    <string name="calc_lumpsum_title">एकमुश्त / म्यूचुअल फंड रिटर्न</string>
+    <string name="calc_lumpsum_desc">एकमुश्त निवेश के चक्रवृद्धिकरण, मुद्रास्फीति और इक्विटी एलटीसीजी टैक्स का आकलन करें।</string>
+    <string name="label_investment_amount">निवेश राशि</string>
+    <string name="label_expected_return">अनुमानित वार्षिक रिटर्न (%)</string>
+    <string name="label_tenure_years">अवधि (वर्ष)</string>
+    <string name="label_adjust_inflation">मुद्रास्फीति (महंगाई) समायोजित करें</string>
+    <string name="label_expected_inflation">अनुमानित वार्षिक मुद्रास्फीति (%)</string>
+    <string name="label_estimate_ltcg">इक्विटी LTCG टैक्स का अनुमान लगाएं</string>
+    <string name="metric_total_investment">कुल निवेश</string>
+    <string name="metric_estimated_returns">अनुमानित रिटर्न</string>
+    <string name="metric_maturity_value">परिपक्वता मूल्य</string>
+    <string name="metric_inflation_adjusted_value">मुद्रास्फीति-समायोजित मूल्य</string>
+    <string name="metric_net_post_tax_value">टैक्स के बाद का मूल्य</string>
+
+    <!-- Calculator 2: CTC to In-Hand (Hindi) -->
+    <string name="calc_ctc_inhand_title">सीटीसी से इन-हैंड वेतन</string>
+    <string name="calc_ctc_inhand_desc">वार्षिक सीटीसी को पीएफ, पीटी, ग्रेच्युटी और टीडीएस काटकर मासिक वेतन में बदलें।</string>
+    <string name="label_annual_ctc">वार्षिक सीटीसी</string>
+    <string name="label_basic_percent">मूल वेतन (सीटीसी का %)</string>
+    <string name="label_variable_percent">परिवर्तनीय वेतन (वेरिएबल पे %)</string>
+    <string name="label_employer_pf">नियोक्ता पीएफ काटें (12%)</string>
+    <string name="label_pf_ceiling">₹15,000 वेतन सीमा पर पीएफ सीमित करें</string>
+    <string name="label_gratuity_deduction">ग्रेच्युटी कटौती (मूल वेतन का 4.81%)</string>
+    <string name="label_tax_regime">कर व्यवस्था (Tax Regime)</string>
+    <string name="label_regime_new">नई कर व्यवस्था (वित्तीय वर्ष 2024-25)</string>
+    <string name="label_regime_old">पुरानी कर व्यवस्था</string>
+    <string name="label_pt_state">व्यावसायिक कर (राज्य)</string>
+    <string name="label_monthly_rent">मासिक किराया भुगतान (एचआरए छूट हेतु)</string>
+    <string name="label_metro_city">मेट्रो शहर में निवास (दिल्ली, मुंबई, कोलकाता, चेन्नई)</string>
+    <string name="label_deduction_80c">धारा 80C कटौती (ईएलएसएस, ईपीएफ, एलआईसी)</string>
+    <string name="label_deduction_80d">धारा 80D स्वास्थ्य बीमा</string>
+    <string name="metric_monthly_inhand">मासिक इन-हैंड वेतन</string>
+    <string name="metric_annual_inhand">वार्षिक इन-हैंड वेतन</string>
+    <string name="metric_monthly_gross">मासिक सकल वेतन</string>
+    <string name="metric_monthly_pf">कर्मचारी पीएफ</string>
+    <string name="metric_monthly_pt">व्यावसायिक कर (PT)</string>
+    <string name="metric_monthly_tds">मासिक टीडीएस (आयकर)</string>
+
+    <!-- Calculator 3: Recurring Deposit (RD) (Hindi) -->
+    <string name="calc_rd_title">आरडी (आवर्ती जमा) कैलकुलेटर</string>
+    <string name="calc_rd_desc">भारतीय बैंकों की त्रैमासिक चक्रवृद्धि ब्याज प्रणाली के साथ आरडी परिपक्वता राशि जानें।</string>
+    <string name="label_monthly_deposit">मासिक जमा राशि</string>
+    <string name="label_annual_interest_rate">वार्षिक ब्याज दर (%)</string>
+    <string name="label_rd_tenure_months">अवधि (महीने)</string>
+    <string name="label_senior_citizen">वरिष्ठ नागरिक (+0.50% वार्षिक अतिरिक्त)</string>
+    <string name="metric_total_deposited">कुल जमा राशि</string>
+    <string name="metric_interest_earned">कुल अर्जित ब्याज</string>
+    <string name="metric_rd_maturity">परिपक्वता मूल्य</string>
+    <string name="note_rd_tds">यदि कुल ब्याज वैधानिक सीमा से अधिक है तो धारा 194A के तहत 10% टीडीएस लागू होता है।</string>
+
+    <!-- Calculator 4: Sukanya Samriddhi Yojana (SSY) (Hindi) -->
+    <string name="calc_ssy_title">सुकन्या समृद्धि योजना (SSY)</string>
+    <string name="calc_ssy_desc">बालिका बचत योजना के तहत कर-मुक्त ब्याज और 21 वर्ष बाद मिलने वाली परिपक्वता राशि जानें।</string>
+    <string name="label_annual_ssy_deposit">वार्षिक जमा (न्यूनतम ₹250, अधिकतम ₹1.5 लाख)</string>
+    <string name="label_girl_age">बालिका की वर्तमान आयु (वर्ष)</string>
+    <string name="label_partial_withdrawal">18 वर्ष की आयु में उच्च शिक्षा हेतु 50% निकासी का अनुकरण करें</string>
+    <string name="metric_ssy_maturity">परिपक्वता राशि (21 वर्ष पर)</string>
+    <string name="metric_ssy_interest">कर-मुक्त ब्याज</string>
+    <string name="metric_ssy_total_investment">15 वर्षों का कुल निवेश</string>
+
+    <!-- Calculator 5: Gratuity (Hindi) -->
+    <string name="calc_gratuity_title">ग्रेच्युटी कैलकुलेटर</string>
+    <string name="calc_gratuity_desc">ग्रेच्युटी भुगतान अधिनियम 1972 के तहत मिलने वाली कानूनी ग्रेच्युटी राशि का आकलन करें।</string>
+    <string name="label_monthly_basic_da">मासिक मूल वेतन + महंगाई भत्ता (DA)</string>
+    <string name="label_service_years">पूर्ण किए गए सेवा वर्ष</string>
+    <string name="label_service_months">अतिरिक्त महीने</string>
+    <string name="label_covered_under_act">ग्रेच्युटी अधिनियम के अंतर्गत कवर (15/26 दिन)</string>
+    <string name="metric_gratuity_amount">देय ग्रेच्युटी</string>
+    <string name="metric_tax_exempt_amount">कर-मुक्त राशि</string>
+    <string name="metric_taxable_amount">कर योग्य ग्रेच्युटी</string>
+
+    <!-- Consolidated Calculator Titles (<14 chars) & Subtitles (Hindi) -->
+    <string name="title_sip">एसआईपी (SIP)</string>
+    <string name="sub_sip">सिस्टेमैटिक इन्वेस्टमेंट प्लान</string>
+    <string name="title_swp">एसडब्ल्यूपी</string>
+    <string name="sub_swp">सिस्टेमैटिक विदड्रॉल प्लान</string>
+    <string name="title_stock_average">स्टॉक औसत</string>
+    <string name="sub_stock_average">मल्टी-लॉट खरीद व औसत</string>
+    <string name="title_double_money">धन दोगुना</string>
+    <string name="sub_double_money">रूल 72, 114 व 144</string>
+    <string name="title_prepay_saver">प्रीपे सेवर</string>
+    <string name="sub_prepay_saver">लोन अवधि व ब्याज घटाएं</string>
+    <string name="title_switch_save">लोन स्विच</string>
+    <string name="sub_switch_save">लोन ट्रांसफर तुलना</string>
+    <string name="title_debt_free">कर्ज मुक्ति</string>
+    <string name="sub_debt_free">कर्ज मुक्ति रणनीति</string>
+    <string name="title_gold_loan">गोल्ड लोन</string>
+    <string name="sub_gold_loan">पात्रता, एलटीवी व ईएमआई</string>
+    <string name="title_jewellery_cost">ज्वैलरी लागत</string>
+    <string name="sub_jewellery_cost">सोने का भाव, मेकिंग व जीएसटी</string>
+    <string name="title_hra">एचआरए छूट</string>
+    <string name="sub_hra">धारा 10(13A) टैक्स छूट</string>
+    <string name="title_cap_gains">पूंजीगत लाभ</string>
+    <string name="sub_cap_gains">बजट 2024 कैपिटल गेन</string>
+    <string name="title_crypto_tax">क्रिप्टो टैक्स</string>
+    <string name="sub_crypto_tax">फ्लैट 30% टैक्स व 1% टीडीएस</string>
+    <string name="title_retire">रिटायरमेंट</string>
+    <string name="sub_retire">रिटायरमेंट व फायर फंड</string>
+    <string name="title_goals">लक्ष्य ट्रैकर</string>
+    <string name="sub_goals">वित्तीय लक्ष्य ट्रैकर</string>
+    <string name="title_money_score">मनी स्कोर</string>
+    <string name="sub_money_score">वित्तीय स्वास्थ्य स्कोर</string>
+    <string name="title_rent_or_buy">किराया या घर?</string>
+    <string name="sub_rent_or_buy">मकान खरीदें या किराए पर</string>
+    <string name="title_compare_offers">ऑफर तुलना</string>
+    <string name="sub_compare_offers">जॉब ऑफर तुलना</string>
+    <string name="title_inhand_salary">इन-हैंड वेतन</string>
+    <string name="sub_inhand_salary">सीटीसी से इन-हैंड वेतन</string>
+    <string name="title_forex">विदेशी मुद्रा</string>
+    <string name="sub_forex">विदेशी मुद्रा परिवर्तक</string>
+    <string name="title_ssy">सुकन्या (SSY)</string>
+    <string name="sub_ssy">8.2% कर-मुक्त सुकन्या योजना</string>
+    <string name="title_lumpsum">एकमुश्त निवेश</string>
+    <string name="sub_lumpsum">म्यूचुअल फंड एकमुश्त रिटर्न</string>
+    <string name="title_income_tax">आयकर</string>
+    <string name="sub_income_tax">नई बनाम पुरानी कर व्यवस्था</string>
+    <string name="title_bank_deposits">बैंक जमा</string>
+    <string name="sub_bank_deposits">एफडी व आरडी त्रैमासिक रिटर्न</string>
+    <string name="title_gratuity">ग्रेच्युटी</string>
+    <string name="sub_gratuity">15/26 दिनों की वैधानिक राशि</string>
+    <string name="category_gold">स्वर्ण (Gold)</string>
+</resources>

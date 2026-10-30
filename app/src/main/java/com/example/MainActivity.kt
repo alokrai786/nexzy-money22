@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Home
@@ -57,6 +58,9 @@ class MainActivity : FragmentActivity() {
 
         // STEP 1: Configure Firebase App Check with launch intent before any UI or Firebase operations
         com.example.security.FirebaseAppCheckManager.configureAppCheck(this, intent)
+
+        // STEP 2: Initialize Firebase Remote Config for statutory rates and limits
+        com.example.utils.NexzyRemoteConfig.initialize()
 
         initialCalculatorId = intent?.getStringExtra("OPEN_CALCULATOR_ID")
         enableEdgeToEdge()
@@ -349,10 +353,10 @@ fun NexzyMoneyApp(
                 )
 
                 NavigationBarItem(
-                    selected = selectedTab == AppNavTab.AI_ADVISOR,
-                    onClick = { selectedTab = AppNavTab.AI_ADVISOR },
-                    icon = { Icon(Icons.Default.AutoAwesome, contentDescription = "AI Advisor") },
-                    label = { Text("AI Advisor", fontSize = 10.sp) },
+                    selected = selectedTab == AppNavTab.LOAN_EMI,
+                    onClick = { selectedTab = AppNavTab.LOAN_EMI },
+                    icon = { Icon(Icons.Default.AccountBalance, contentDescription = "Loan EMI") },
+                    label = { Text("Loan EMI", fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = EmeraldPrimary,
                         selectedTextColor = if (isDark) EmeraldLight else EmeraldDark,
@@ -360,7 +364,7 @@ fun NexzyMoneyApp(
                         unselectedIconColor = TextSecondary,
                         unselectedTextColor = TextSecondary
                     ),
-                    modifier = Modifier.testTag("nav_item_ai_advisor")
+                    modifier = Modifier.testTag("nav_item_loan_emi")
                 )
             }
         }

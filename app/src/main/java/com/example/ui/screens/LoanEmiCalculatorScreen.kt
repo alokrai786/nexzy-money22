@@ -72,12 +72,14 @@ fun LoanEmiCalculatorScreen(
 
     var selectedPresetIndex by remember { mutableIntStateOf(0) }
     var selectedCategory by remember { mutableStateOf(loanPresets[0].category) }
+    var activeModeIndex by remember { mutableIntStateOf(0) } // 0: Standard EMI, 1: Prepay Saver
 
     // Input States
     var principalText by remember { mutableStateOf("4500000") }
     var interestRateText by remember { mutableStateOf("8.5") }
     var tenureYearsText by remember { mutableStateOf("20") }
     var isTenureInMonths by remember { mutableStateOf(false) }
+    var isOldTaxRegimeSelected by remember { mutableStateOf(false) }
 
     // Recurring Reminder Inline States
     var reminderLoanTitle by remember { mutableStateOf("Home Loan EMI") }
@@ -298,6 +300,38 @@ fun LoanEmiCalculatorScreen(
                                 color = EmeraldPrimary
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        // Mode Selector: Standard EMI vs Prepay Saver
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0x1A00F2FE))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                listOf("Standard EMI", "Prepay Saver").forEachIndexed { index, title ->
+                    val isSelected = activeModeIndex == index
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (isSelected) (if (isDark) Color(0xFF00F2FE) else FiroziPrimary) else Color.Transparent)
+                            .clickable { activeModeIndex = index }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = title,
+                            color = if (isSelected) Color.Black else TextSecondary,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = 12.5.sp
+                        )
                     }
                 }
             }
@@ -675,6 +709,185 @@ fun LoanEmiCalculatorScreen(
                 data = standardData,
                 modifier = Modifier.testTag("standard_result_loan_emi")
             )
+        }
+
+        // 4B. Home Loan Tax Benefits (Section 24b & 80C) - Only for Home chip
+        if (selectedCategory == EmiLoanCategory.HOME) {
+            item {
+                val firstYear = amortizationSchedule.firstOrNull()
+                val firstYearInterest = firstYear?.interestPaidYear ?: (emiResult.totalInterest / tenureYears)
+                val firstYearPrincipal = firstYear?.principalPaidYear ?: (principal / tenureYears)
+                val taxDeductionInterest = minOf(200_000.0, firstYearInterest)
+                val taxDeductionPrincipal = minOf(150_000.0, firstYearPrincipal)
+                val totalTaxDeduction = taxDeductionInterest + taxDeductionPrincipal
+                val estimatedTaxSavings30 = totalTaxDeduction * 0.312
+
+                GlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_loan_tax_benefits_card"),
+                    cornerRadius = 16.dp,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3310B981))
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Shield,
+                                    contentDescription = null,
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "Home Loan Tax Benefits",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                            }
+                        }
+
+                        // Tax Regime Toggle Chips
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x15FFFFFF))
+                                .padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (!isOldTaxRegimeSelected) EmeraldPrimary else Color.Transparent)
+                                    .clickable { isOldTaxRegimeSelected = false }
+                                    .padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "New Regime (Default)",
+                                    fontSize = 11.sp,
+                                    fontWeight = if (!isOldTaxRegimeSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (!isOldTaxRegimeSelected) DarkBg else TextSecondary
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (isOldTaxRegimeSelected) EmeraldPrimary else Color.Transparent)
+                                    .clickable { isOldTaxRegimeSelected = true }
+                                    .padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Old Regime (Deductions)",
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isOldTaxRegimeSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isOldTaxRegimeSelected) DarkBg else TextSecondary
+                                )
+                            }
+                        }
+
+                        if (isOldTaxRegimeSelected) {
+                            // Old Regime: Section 24(b) (self-occupied up to 2L) and Section 80C
+                            Text(
+                                text = "Section 24(b) and 80C tax benefits apply strictly under the Old Tax Regime. Section 24(b) interest deduction is restricted to self-occupied property up to ₹2,00,000 per financial year.",
+                                fontSize = 11.sp,
+                                color = TextSecondary,
+                                lineHeight = 15.sp
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Color(0x1F10B981))
+                                        .padding(8.dp)
+                                ) {
+                                    Column {
+                                        Text("Sec 24(b) Self-Occupied", color = SageGreen, fontSize = 10.sp)
+                                        Text("Max ₹2,00,000", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text("Eligible: ${CurrencyFormatter.formatCompactInr(taxDeductionInterest)}", color = EmeraldLight, fontSize = 10.sp)
+                                    }
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Color(0x1F38BDF8))
+                                        .padding(8.dp)
+                                ) {
+                                    Column {
+                                        Text("Sec 80C Principal", color = Color(0xFF38BDF8), fontSize = 10.sp)
+                                        Text("Max ₹1,50,000", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text("Eligible: ${CurrencyFormatter.formatCompactInr(taxDeductionPrincipal)}", color = Color(0xFFBAE6FD), fontSize = 10.sp)
+                                    }
+                                }
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color(0x2210B981),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Estimated Tax Saved (@ 30% slab + 4% cess)", color = TextPrimary, fontSize = 11.sp)
+                                    Text(
+                                        text = CurrencyFormatter.formatInr(estimatedTaxSavings30) + "/yr",
+                                        color = EmeraldPrimary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        } else {
+                            // New Regime Active Message
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0x15FBBF24),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x33FBBF24)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Text(
+                                        text = "Section 24(b) and 80C Deductions Not Allowed Under New Regime",
+                                        color = Color(0xFFFBBF24),
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Under Section 115BAC (New Tax Regime), deductions under Section 24(b) for self-occupied property (up to ₹2L) and Section 80C principal repayments are disallowed. Switch to 'Old Regime' above to calculate your deductions under the old regime.",
+                                        color = TextSecondary,
+                                        fontSize = 10.5.sp,
+                                        lineHeight = 15.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // 5. CORE FEATURE: SAVE AS RECURRING DASHBOARD EMI REMINDER CARD

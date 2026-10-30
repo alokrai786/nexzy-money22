@@ -37,38 +37,96 @@ import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
 import com.example.utils.FinancialCalculators
 import com.example.utils.PdfReportData
+import com.example.domain.calculator.UnifiedCompoundingEngine
 import com.example.utils.PdfReportItem
 import kotlin.math.roundToInt
 
 @Composable
 fun SipCalculatorScreen(
+    initialMode: String = "REGULAR",
+    initialTargetCorpus: Double = 10_000_000.0,
     onConsultAi: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var selectedMode by remember { mutableStateOf(initialMode) } // "REGULAR", "STEP_UP", "GOAL"
     var monthlyInvestmentText by remember { mutableStateOf("10000") }
     var expectedReturnRateText by remember { mutableStateOf("12.0") }
     var timePeriodYearsText by remember { mutableStateOf("10") }
+    var stepUpRateText by remember { mutableStateOf("10.0") }
+    var targetGoalText by remember { mutableStateOf(initialTargetCorpus.toLong().toString()) }
     var showDownloadDialog by remember { mutableStateOf(false) }
 
     val monthlyInvestment = monthlyInvestmentText.toDoubleOrNull() ?: 10000.0
     val expectedReturnRate = expectedReturnRateText.toDoubleOrNull() ?: 12.0
     val timePeriodYears = (timePeriodYearsText.toIntOrNull() ?: 10).coerceIn(1, 40)
+    val stepUpRate = stepUpRateText.toDoubleOrNull() ?: 10.0
+    val targetGoal = targetGoalText.toDoubleOrNull() ?: 10_000_000.0
 
-    val sipResult = remember(monthlyInvestment, expectedReturnRate, timePeriodYears) {
-        FinancialCalculators.calculateSip(
+    // Calculations based on mode
+    val regularResult = remember(monthlyInvestment, expectedReturnRate, timePeriodYears) {
+        UnifiedCompoundingEngine.calculateRegularSip(
             monthlyInvestment = monthlyInvestment,
             annualReturnRate = expectedReturnRate,
             tenureYears = timePeriodYears
         )
     }
 
-    val wealthMultiplier = if (sipResult.investedAmount > 0) {
-        String.format(java.util.Locale.US, "%.1f", sipResult.totalValue / sipResult.investedAmount)
+    val stepUpResult = remember(monthlyInvestment, stepUpRate, expectedReturnRate, timePeriodYears) {
+        UnifiedCompoundingEngine.calculateStepUpSip(
+            initialMonthlyInvestment = monthlyInvestment,
+            annualStepUpPercent = stepUpRate,
+            expectedReturnRate = expectedReturnRate,
+            tenureYears = timePeriodYears
+        )
+    }
+
+    val goalResult = remember(targetGoal, timePeriodYears, expectedReturnRate, stepUpRate) {
+        UnifiedCompoundingEngine.calculateGoalSip(
+            targetCorpus = targetGoal,
+            targetYears = timePeriodYears,
+            expectedReturnRate = expectedReturnRate,
+            annualStepUpPercent = stepUpRate
+        )
+    }
+
+    // Active displayed metrics
+    val displayPrimaryValue = when (selectedMode) {
+        "GOAL" -> CurrencyFormatter.formatInr(goalResult.requiredMonthlySip) + "/mo"
+        "STEP_UP" -> CurrencyFormatter.formatInr(stepUpResult.maturityValue)
+        else -> CurrencyFormatter.formatInr(regularResult.totalValue)
+    }
+
+    val displayPrimaryLabel = when (selectedMode) {
+        "GOAL" -> "Required Monthly SIP"
+        "STEP_UP" -> "Estimated Step-Up Corpus"
+        else -> "Estimated Total Maturity Corpus"
+    }
+
+    val displayTotalInvested = when (selectedMode) {
+        "GOAL" -> goalResult.totalInvested
+        "STEP_UP" -> stepUpResult.totalInvested
+        else -> regularResult.investedAmount
+    }
+
+    val displayEstReturns = when (selectedMode) {
+        "GOAL" -> goalResult.wealthGained
+        "STEP_UP" -> stepUpResult.estReturns
+        else -> regularResult.estReturns
+    }
+
+    val displayFinalValue = when (selectedMode) {
+        "GOAL" -> goalResult.targetCorpus
+        "STEP_UP" -> stepUpResult.maturityValue
+        else -> regularResult.totalValue
+    }
+
+    val wealthMultiplier = if (displayTotalInvested > 0) {
+        String.format(java.util.Locale.US, "%.1f", displayFinalValue / displayTotalInvested)
     } else "1.0"
 
     val growthSchedule = remember(monthlyInvestment, expectedReturnRate, timePeriodYears) {
-        FinancialCalculators.generateSipGrowthSchedule(
-            monthlyInvestment = monthlyInvestment,
+        UnifiedCompoundingEngine.generateSipGrowthSchedule(
+            monthlyInvestment = if (selectedMode == "GOAL") goalResult.requiredMonthlySip else monthlyInvestment,
             annualReturnRate = expectedReturnRate,
             tenureYears = timePeriodYears
         )
@@ -147,11 +205,44 @@ fun SipCalculatorScreen(
                 }
 
                 Text(
-                    text = "Estimate how regular monthly investments grow over time with the power of compounding.",
+                    text = "Estimate wealth compounding across regular SIP, annual step-up growth, and target milestone goals.",
                     color = TextSecondary,
                     fontSize = 13.sp,
                     lineHeight = 18.sp
                 )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // Mode Selector Chips [Regular, Step-Up, Goal]
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(DarkSurfaceElevated)
+                        .border(1.dp, GlassBorderSubtle, RoundedCornerShape(14.dp))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf("REGULAR" to "Regular SIP", "STEP_UP" to "Step-Up SIP", "GOAL" to "Goal Planner").forEach { (mode, label) ->
+                        val isSelected = selectedMode == mode
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (isSelected) EmeraldPrimary else Color.Transparent)
+                                .clickable { selectedMode = mode }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -227,12 +318,12 @@ fun SipCalculatorScreen(
                     // Large Total Wealth Display
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "Estimated Total Maturity Corpus",
+                            text = displayPrimaryLabel,
                             color = TextSecondary,
                             fontSize = 12.sp
                         )
                         Text(
-                            text = CurrencyFormatter.formatInr(sipResult.totalValue),
+                            text = displayPrimaryValue,
                             color = TextPrimary,
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Black,
@@ -248,15 +339,15 @@ fun SipCalculatorScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val slices = listOf(
-                            ChartSlice("Invested", sipResult.investedAmount, Color(0xFF64748B)),
-                            ChartSlice("Returns", sipResult.estReturns, EmeraldPrimary)
+                            ChartSlice("Invested", displayTotalInvested, Color(0xFF64748B)),
+                            ChartSlice("Returns", displayEstReturns, EmeraldPrimary)
                         )
 
                         DonutChart(
                             slices = slices,
                             modifier = Modifier.size(110.dp),
                             strokeWidth = 16.dp,
-                            centerTitle = CurrencyFormatter.formatCompactInr(sipResult.totalValue)
+                            centerTitle = CurrencyFormatter.formatCompactInr(displayFinalValue)
                         )
 
                         Spacer(modifier = Modifier.width(18.dp))
@@ -277,7 +368,7 @@ fun SipCalculatorScreen(
                                     Text(text = "Total Invested", color = TextSecondary, fontSize = 11.sp)
                                 }
                                 Text(
-                                    text = CurrencyFormatter.formatInr(sipResult.investedAmount),
+                                    text = CurrencyFormatter.formatInr(displayTotalInvested),
                                     color = TextPrimary,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold
@@ -296,7 +387,7 @@ fun SipCalculatorScreen(
                                     Text(text = "Wealth Gain (Gains)", color = EmeraldLight, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 Text(
-                                    text = "+${CurrencyFormatter.formatInr(sipResult.estReturns)}",
+                                    text = "+${CurrencyFormatter.formatInr(displayEstReturns)}",
                                     color = EmeraldPrimary,
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.ExtraBold
@@ -309,14 +400,14 @@ fun SipCalculatorScreen(
                     FinancialResultActionsRow(
                         calculatorTitle = "SIP Wealth Planner",
                         category = "Investing & Wealth",
-                        goalStatement = "My goal: Accumulate ${CurrencyFormatter.formatInr(sipResult.totalValue)} in $timePeriodYears years.",
+                        goalStatement = "My goal: Accumulate ${CurrencyFormatter.formatInr(displayFinalValue)} in $timePeriodYears years.",
                         metrics = listOf(
-                            "Monthly SIP" to CurrencyFormatter.formatInr(monthlyInvestment),
-                            "Total Invested" to CurrencyFormatter.formatInr(sipResult.investedAmount),
-                            "Est. Wealth Gain" to CurrencyFormatter.formatInr(sipResult.estReturns),
-                            "Maturity Corpus" to CurrencyFormatter.formatInr(sipResult.totalValue)
+                            (if (selectedMode == "GOAL") "Required SIP" else "Monthly SIP") to (if (selectedMode == "GOAL") CurrencyFormatter.formatInr(goalResult.requiredMonthlySip) else CurrencyFormatter.formatInr(monthlyInvestment)),
+                            "Total Invested" to CurrencyFormatter.formatInr(displayTotalInvested),
+                            "Est. Wealth Gain" to CurrencyFormatter.formatInr(displayEstReturns),
+                            "Maturity Corpus" to CurrencyFormatter.formatInr(displayFinalValue)
                         ),
-                        planSummaryText = "Monthly SIP: ${CurrencyFormatter.formatInr(monthlyInvestment)}, Tenure: $timePeriodYears years, Return: ${expectedReturnRate}%, Invested: ${CurrencyFormatter.formatInr(sipResult.investedAmount)}, Wealth Gain: ${CurrencyFormatter.formatInr(sipResult.estReturns)}, Total Corpus: ${CurrencyFormatter.formatInr(sipResult.totalValue)}."
+                        planSummaryText = "Mode: $selectedMode, Tenure: $timePeriodYears years, Return: ${expectedReturnRate}%, Invested: ${CurrencyFormatter.formatInr(displayTotalInvested)}, Wealth Gain: ${CurrencyFormatter.formatInr(displayEstReturns)}, Total Corpus: ${CurrencyFormatter.formatInr(displayFinalValue)}."
                     )
                 }
             }
@@ -339,86 +430,202 @@ fun SipCalculatorScreen(
                         fontWeight = FontWeight.Bold
                     )
 
-                    // 1. Monthly Investment Amount Field
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Monthly Investment Amount",
-                                color = TextSecondary,
-                                fontSize = 13.sp
-                            )
-                            Text(
-                                text = CurrencyFormatter.formatInr(monthlyInvestment),
-                                color = EmeraldPrimary,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                    if (selectedMode == "GOAL") {
+                        // Target Wealth Goal (replaces crorepati_sip and one_crore)
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Target Wealth Goal",
+                                    color = TextSecondary,
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    text = CurrencyFormatter.formatInr(targetGoal),
+                                    color = EmeraldPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
 
-                        OutlinedTextField(
-                            value = monthlyInvestmentText,
-                            onValueChange = { input ->
-                                if (input.all { it.isDigit() }) {
-                                    monthlyInvestmentText = input
-                                }
-                            },
-                            prefix = { Text("₹ ", color = EmeraldLight, fontWeight = FontWeight.Bold) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = EmeraldPrimary,
-                                unfocusedBorderColor = GlassBorderSubtle,
-                                focusedContainerColor = DarkSurfaceElevated,
-                                unfocusedContainerColor = DarkSurfaceElevated,
-                                focusedTextColor = TextPrimary,
-                                unfocusedTextColor = TextPrimary
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("sip_input_amount")
-                        )
-
-                        Slider(
-                            value = monthlyInvestment.toFloat().coerceIn(500f, 150_000f),
-                            onValueChange = { monthlyInvestmentText = it.roundToInt().toString() },
-                            valueRange = 500f..150_000f,
-                            steps = 149,
-                            colors = SliderDefaults.colors(
-                                thumbColor = EmeraldPrimary,
-                                activeTrackColor = EmeraldPrimary,
-                                inactiveTrackColor = Color(0x22FFFFFF)
+                            OutlinedTextField(
+                                value = targetGoalText,
+                                onValueChange = { input ->
+                                    if (input.all { it.isDigit() }) {
+                                        targetGoalText = input
+                                    }
+                                },
+                                prefix = { Text("₹ ", color = EmeraldLight, fontWeight = FontWeight.Bold) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = EmeraldPrimary,
+                                    unfocusedBorderColor = GlassBorderSubtle,
+                                    focusedContainerColor = DarkSurfaceElevated,
+                                    unfocusedContainerColor = DarkSurfaceElevated,
+                                    focusedTextColor = TextPrimary,
+                                    unfocusedTextColor = TextPrimary
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("sip_goal_input_amount")
                             )
-                        )
 
-                        // Quick Preset Chips for Monthly Amount
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf(2500, 5000, 10000, 25000, 50000).forEach { preset ->
-                                val isSelected = monthlyInvestment.roundToInt() == preset
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(if (isSelected) EmeraldPrimary else Color(0x18FFFFFF))
-                                        .clickable { monthlyInvestmentText = preset.toString() }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                                ) {
-                                    Text(
-                                        text = CurrencyFormatter.formatCompactInr(preset.toDouble()),
-                                        color = if (isSelected) Color(0xFF022C22) else TextSecondary,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                            // Quick Milestone Chips
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    5_000_000L to "₹50 Lakh",
+                                    10_000_000L to "₹1 Crore",
+                                    25_000_000L to "₹2.5 Crore",
+                                    50_000_000L to "₹5 Crore",
+                                    100_000_000L to "₹10 Crore"
+                                ).forEach { (preset, label) ->
+                                    val isSelected = targetGoal.toLong() == preset
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(if (isSelected) EmeraldPrimary else Color(0x18FFFFFF))
+                                            .clickable { targetGoalText = preset.toString() }
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
+                        }
+                    } else {
+                        // 1. Monthly Investment Amount Field (for Regular & Step-Up)
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (selectedMode == "STEP_UP") "Initial Monthly Investment" else "Monthly Investment Amount",
+                                    color = TextSecondary,
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    text = CurrencyFormatter.formatInr(monthlyInvestment),
+                                    color = EmeraldPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            OutlinedTextField(
+                                value = monthlyInvestmentText,
+                                onValueChange = { input ->
+                                    if (input.all { it.isDigit() }) {
+                                        monthlyInvestmentText = input
+                                    }
+                                },
+                                prefix = { Text("₹ ", color = EmeraldLight, fontWeight = FontWeight.Bold) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = EmeraldPrimary,
+                                    unfocusedBorderColor = GlassBorderSubtle,
+                                    focusedContainerColor = DarkSurfaceElevated,
+                                    unfocusedContainerColor = DarkSurfaceElevated,
+                                    focusedTextColor = TextPrimary,
+                                    unfocusedTextColor = TextPrimary
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("sip_input_amount")
+                            )
+
+                            Slider(
+                                value = monthlyInvestment.toFloat().coerceIn(500f, 150_000f),
+                                onValueChange = { monthlyInvestmentText = it.roundToInt().toString() },
+                                valueRange = 500f..150_000f,
+                                steps = 149,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = EmeraldPrimary,
+                                    activeTrackColor = EmeraldPrimary,
+                                    inactiveTrackColor = Color(0x22FFFFFF)
+                                )
+                            )
+
+                            // Quick Preset Chips for Monthly Amount
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(2500, 5000, 10000, 25000, 50000).forEach { preset ->
+                                    val isSelected = monthlyInvestment.roundToInt() == preset
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(if (isSelected) EmeraldPrimary else Color(0x18FFFFFF))
+                                            .clickable { monthlyInvestmentText = preset.toString() }
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    ) {
+                                        Text(
+                                            text = CurrencyFormatter.formatCompactInr(preset.toDouble()),
+                                            color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (selectedMode == "STEP_UP") {
+                        HorizontalDivider(color = Color(0x1AFFFFFF), thickness = 1.dp)
+
+                        // Annual Step-Up %
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Annual Step-Up Increment (% p.a.)",
+                                    color = TextSecondary,
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    text = "${stepUpRate.roundToInt()}%",
+                                    color = LimeAccent,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            Slider(
+                                value = stepUpRate.toFloat().coerceIn(1f, 30f),
+                                onValueChange = { stepUpRateText = it.roundToInt().toString() },
+                                valueRange = 1f..30f,
+                                steps = 29,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = LimeAccent,
+                                    activeTrackColor = LimeAccent,
+                                    inactiveTrackColor = Color(0x22FFFFFF)
+                                )
+                            )
                         }
                     }
 
@@ -685,9 +892,9 @@ fun SipCalculatorScreen(
                         PdfReportItem("Monthly Investment", CurrencyFormatter.formatInr(monthlyInvestment)),
                         PdfReportItem("Expected Return (p.a.)", "${expectedReturnRate.roundToInt()}%"),
                         PdfReportItem("Time Horizon", "$timePeriodYears Years"),
-                        PdfReportItem("Total Invested", CurrencyFormatter.formatInr(sipResult.investedAmount)),
-                        PdfReportItem("Estimated Returns", CurrencyFormatter.formatInr(sipResult.estReturns)),
-                        PdfReportItem("Projected Corpus", CurrencyFormatter.formatInr(sipResult.totalValue), isHighlight = true),
+                        PdfReportItem("Total Invested", CurrencyFormatter.formatInr(displayTotalInvested)),
+                        PdfReportItem("Estimated Returns", CurrencyFormatter.formatInr(displayEstReturns)),
+                        PdfReportItem("Projected Corpus", CurrencyFormatter.formatInr(displayFinalValue), isHighlight = true),
                         PdfReportItem("Wealth Multiplier", "${wealthMultiplier}x", isHighlight = true)
                     ),
                     tableHeaders = listOf("Horizon", "Invested", "Returns", "Total Corpus"),
