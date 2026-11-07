@@ -27,10 +27,15 @@ import kotlinx.coroutines.launch
 
 import androidx.room.migration.Migration
 
+import androidx.room.TypeConverters
+import com.example.data.local.converters.ReminderConverters
+import com.example.data.local.dao.ReminderDao
+import com.example.data.local.entity.ReminderEntity
+
 /**
  * NexzyMoney Core Room Database for offline-first financial calculations,
  * currency conversion logging, user savings goal tracking, saved calculation plans,
- * versioned financial rules, and local AI quality feedback.
+ * versioned financial rules, local AI quality feedback, and unified due date reminders.
  */
 @Database(
     entities = [
@@ -40,11 +45,14 @@ import androidx.room.migration.Migration
         CachedExchangeRateEntity::class,
         SavedCalculationPlanEntity::class,
         FinancialRuleEntity::class,
-        AIFeedbackEntity::class
+        AIFeedbackEntity::class,
+        ReminderEntity::class,
+        com.example.data.local.entity.HistoryEntryEntity::class
     ],
-    version = 5,
+    version = 7,
     exportSchema = false
 )
+@TypeConverters(ReminderConverters::class)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun currencyConversionDao(): CurrencyConversionDao
@@ -54,6 +62,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun savedCalculationPlanDao(): SavedCalculationPlanDao
     abstract fun financialRuleDao(): FinancialRuleDao
     abstract fun aiFeedbackDao(): AIFeedbackDao
+    abstract fun reminderDao(): ReminderDao
+    abstract fun historyDao(): com.example.data.local.dao.HistoryDao
 
     companion object {
         private const val DATABASE_NAME = "nexzymoney_offline.db"
@@ -87,6 +97,109 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS reminders (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        type TEXT NOT NULL,
+                        title TEXT NOT NULL,
+                        amount TEXT NOT NULL,
+                        frequency TEXT NOT NULL,
+                        dueDay INTEGER,
+                        nextDueDate INTEGER NOT NULL,
+                        leadDays TEXT NOT NULL,
+                        notifyTime TEXT NOT NULL,
+                        status TEXT NOT NULL,
+                        lastPaidDate INTEGER,
+                        linkedHistoryId TEXT,
+                        createdAt INTEGER NOT NULL,
+                        notes TEXT,
+                        snoozedUntilDate INTEGER
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_reminders_nextDueDate ON reminders (nextDueDate)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_reminders_type ON reminders (type)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_reminders_status ON reminders (status)")
+            }
+        }
+
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.beginTransaction()
+                try {
+                    db.execSQL("""
+                        CREATE TABLE IF NOT EXISTS history_entry (
+                            id TEXT NOT NULL PRIMARY KEY,
+                            calculatorId TEXT NOT NULL,
+                            mode TEXT,
+                            title TEXT NOT NULL,
+                            inputsJson TEXT NOT NULL,
+                            resultSummaryJson TEXT NOT NULL,
+                            createdAt INTEGER NOT NULL,
+                            isFavorite INTEGER NOT NULL,
+                            isSaved INTEGER NOT NULL,
+                            shareCount INTEGER NOT NULL,
+                            rulesVersion TEXT NOT NULL DEFAULT 'TY2026-27',
+                            inputsHash TEXT NOT NULL DEFAULT ''
+                        )
+                    """.trimIndent())
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_history_entry_calculatorId ON history_entry (calculatorId)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_history_entry_createdAt ON history_entry (createdAt)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_history_entry_isFavorite ON history_entry (isFavorite)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_history_entry_isSaved ON history_entry (isSaved)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_history_entry_inputsHash ON history_entry (inputsHash)")
+
+                    // In a single atomic transaction, copy saved_plans into history_entry
+                    // Mapping legacy IDs to consolidated IDs and modes, keeping saved_calculation_plans intact
+                    db.execSQL("""
+                        INSERT INTO history_entry (
+                            id, calculatorId, mode, title, inputsJson, resultSummaryJson, createdAt, isFavorite, isSaved, shareCount, rulesVersion, inputsHash
+                        )
+                        SELECT 
+                            id,
+                            CASE 
+                                WHEN planType = 'crorepati_sip' THEN 'sip'
+                                WHEN planType = 'one_crore' THEN 'sip'
+                                WHEN planType = 'loan_prepayment' THEN 'home_loan_emi'
+                                WHEN planType = 'fire_engine' THEN 'retirement'
+                                WHEN planType = 'salary_hike' THEN 'ctc_inhand'
+                                WHEN planType = 'crypto_tax' THEN 'capital_gains'
+                                WHEN planType = 'rule_72_114' THEN 'lumpsum'
+                                WHEN planType = 'LOAN_SWITCH' THEN 'home_loan_emi'
+                                WHEN planType = 'FIRE_ENGINE' THEN 'retirement'
+                                ELSE planType
+                            END AS calculatorId,
+                            CASE 
+                                WHEN planType = 'crorepati_sip' THEN 'GOAL'
+                                WHEN planType = 'one_crore' THEN 'GOAL'
+                                WHEN planType = 'loan_prepayment' THEN 'PREPAY'
+                                WHEN planType = 'fire_engine' THEN 'FIRE'
+                                WHEN planType = 'salary_hike' THEN 'HIKE'
+                                WHEN planType = 'crypto_tax' THEN 'CRYPTO'
+                                WHEN planType = 'rule_72_114' THEN 'DOUBLE_MONEY'
+                                WHEN planType = 'LOAN_SWITCH' THEN 'SWITCH'
+                                WHEN planType = 'FIRE_ENGINE' THEN 'FIRE'
+                                ELSE NULL
+                            END AS mode,
+                            title,
+                            COALESCE(rawResultJson, '{}') AS inputsJson,
+                            COALESCE(rawResultJson, '{}') AS resultSummaryJson,
+                            createdAtEpochMs AS createdAt,
+                            0 AS isFavorite,
+                            1 AS isSaved,
+                            0 AS shareCount,
+                            'TY2026-27' AS rulesVersion,
+                            '' AS inputsHash
+                        FROM saved_calculation_plans
+                    """.trimIndent())
+                    db.setTransactionSuccessful()
+                } finally {
+                    db.endTransaction()
+                }
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -97,8 +210,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
-                    .fallbackToDestructiveMigration()
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .addCallback(DatabasePrepopulateCallback())
                     .build()
                 INSTANCE = instance

@@ -1,90 +1,95 @@
 package com.example.utils
 
 import com.example.model.GstResult
+import java.math.BigDecimal
+import java.math.RoundingMode
 import kotlin.math.max
-import kotlin.math.roundToLong
 
 /**
  * Deterministic, offline calculation engine for Goods and Services Tax (GST) in India.
  * Verified against Central Board of Indirect Taxes and Customs (CBIC) statutory guidelines:
- * - CGST Act, 2017
- * - SGST/UTGST Act, 2017
+ * - CGST Act, 2017 & SGST/UTGST Acts, 2017
  * - IGST Act, 2017
+ * - Uses BigDecimal for exact financial calculations and strictly preserves odd-paise integrity.
  */
 object GstEngine {
 
     /**
-     * Calculates GST for both Exclusive (Add GST) and Inclusive (Remove/Extract GST) modes.
-     * Handles Intra-State supplies (CGST 50% + SGST/UTGST 50%) and Inter-State supplies (IGST 100%).
-     *
-     * @param amount The input monetary amount (Taxable value if Exclusive; Gross invoice amount if Inclusive).
-     * @param ratePercent The statutory GST rate percentage (e.g. 0.0, 5.0, 12.0, 18.0, 28.0, or custom).
-     * @param isGstInclusive True if input amount already includes GST (Remove GST mode), false if Exclusive (Add GST mode).
-     * @param isInterState True if transaction is Inter-State (IGST applies), false if Intra-State (CGST + SGST apply).
-     * @param reverseChargeApplicable True if Reverse Charge Mechanism (RCM) applies under Section 9(3)/9(4).
+     * Calculates GST with BigDecimal arithmetic for precision and compliance with Indian GST rules.
+     * Odd-paisa rule: CGST is rounded to 2 decimals using HALF_UP, and SGST = Total GST - CGST.
      */
     fun calculateGst(
-        amount: Double,
-        ratePercent: Double,
+        amount: BigDecimal,
+        ratePercent: BigDecimal,
         isGstInclusive: Boolean,
         isInterState: Boolean = false,
+        roundToNearestRupee: Boolean = false,
         reverseChargeApplicable: Boolean = false
     ): GstResult {
-        val safeAmount = max(0.0, amount)
-        val safeRate = max(0.0, ratePercent)
+        val safeAmount = amount.max(BigDecimal.ZERO)
+        val safeRate = ratePercent.max(BigDecimal.ZERO)
 
-        val taxableAmount: Double
-        val totalGstAmount: Double
-        val finalTotalAmount: Double
+        val taxableBd: BigDecimal
+        val totalGstBd: BigDecimal
+        val finalTotalBd: BigDecimal
 
-        if (safeRate == 0.0 || safeAmount == 0.0) {
-            taxableAmount = safeAmount
-            totalGstAmount = 0.0
-            finalTotalAmount = safeAmount
+        if (safeRate.compareTo(BigDecimal.ZERO) == 0 || safeAmount.compareTo(BigDecimal.ZERO) == 0) {
+            taxableBd = safeAmount.setScale(2, RoundingMode.HALF_UP)
+            totalGstBd = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+            finalTotalBd = safeAmount.setScale(2, RoundingMode.HALF_UP)
         } else if (isGstInclusive) {
-            // Inclusive Mode (Remove GST):
-            // Formula: Taxable Value = Gross Amount / (1 + Rate / 100)
-            // GST Amount = Gross Amount - Taxable Value = (Gross Amount * Rate) / (100 + Rate)
-            taxableAmount = roundTo2Decimals(safeAmount / (1.0 + (safeRate / 100.0)))
-            totalGstAmount = roundTo2Decimals(safeAmount - taxableAmount)
-            finalTotalAmount = safeAmount
+            // Inclusive Mode (Extract/Remove GST):
+            // Base = Gross * 100 / (100 + Rate)
+            // GST = Gross - Base
+            val denominator = BigDecimal(100).add(safeRate)
+            taxableBd = safeAmount.multiply(BigDecimal(100))
+                .divide(denominator, 2, RoundingMode.HALF_UP)
+            val grossRounded = safeAmount.setScale(2, RoundingMode.HALF_UP)
+            totalGstBd = grossRounded.subtract(taxableBd)
+            finalTotalBd = grossRounded
         } else {
             // Exclusive Mode (Add GST):
-            // Formula: GST Amount = Taxable Value * (Rate / 100)
-            // Final Total = Taxable Value + GST Amount
-            taxableAmount = safeAmount
-            totalGstAmount = roundTo2Decimals(safeAmount * (safeRate / 100.0))
-            finalTotalAmount = roundTo2Decimals(taxableAmount + totalGstAmount)
+            // GST = Base * (Rate / 100)
+            // Final Total = Base + GST
+            taxableBd = safeAmount.setScale(2, RoundingMode.HALF_UP)
+            totalGstBd = taxableBd.multiply(safeRate)
+                .divide(BigDecimal(100), 2, RoundingMode.HALF_UP)
+            finalTotalBd = taxableBd.add(totalGstBd)
         }
 
-        val cgst: Double
-        val sgst: Double
-        val igst: Double
+        val cgstBd: BigDecimal
+        val sgstBd: BigDecimal
+        val igstBd: BigDecimal
 
         if (isInterState) {
-            igst = totalGstAmount
-            cgst = 0.0
-            sgst = 0.0
+            igstBd = totalGstBd
+            cgstBd = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+            sgstBd = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
         } else {
             // Dual GST structure: Split equally between Centre (CGST) and State (SGST/UTGST)
-            cgst = roundTo2Decimals(totalGstAmount / 2.0)
-            sgst = roundTo2Decimals(totalGstAmount - cgst) // Guarantees cgst + sgst == totalGstAmount without rounding leak
-            igst = 0.0
+            // When the tax has an odd paisa, round CGST and set SGST = total tax - CGST
+            cgstBd = totalGstBd.divide(BigDecimal(2), 2, RoundingMode.HALF_UP)
+            sgstBd = totalGstBd.subtract(cgstBd)
+            igstBd = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
         }
 
-        val effectiveRateString = if (safeRate % 1.0 == 0.0) {
-            "${safeRate.toInt()}%"
+        val finalEffectiveTaxable = if (roundToNearestRupee) taxableBd.setScale(0, RoundingMode.HALF_UP).setScale(2, RoundingMode.HALF_UP) else taxableBd
+        val finalEffectiveGst = if (roundToNearestRupee) totalGstBd.setScale(0, RoundingMode.HALF_UP).setScale(2, RoundingMode.HALF_UP) else totalGstBd
+        val finalEffectiveTotal = if (roundToNearestRupee) finalTotalBd.setScale(0, RoundingMode.HALF_UP).setScale(2, RoundingMode.HALF_UP) else finalTotalBd
+
+        val rateDouble = safeRate.toDouble()
+        val effectiveRateString = if (rateDouble % 1.0 == 0.0) {
+            "${rateDouble.toInt()}%"
         } else {
-            "%.2f%%".format(safeRate)
+            "%.2f%%".format(rateDouble)
         }
 
         val statutoryNotes = mutableListOf<String>()
         if (isInterState) {
             statutoryNotes.add("Inter-State Supply: IGST of $effectiveRateString levied under Section 5 of the IGST Act, 2017.")
         } else {
-            val halfRate = safeRate / 2.0
-            val halfRateStr = if (halfRate % 1.0 == 0.0) "${halfRate.toInt()}%" else "%.2f%%".format(halfRate)
-            statutoryNotes.add("Intra-State Supply: Dual GST levied with CGST at $halfRateStr and SGST/UTGST at $halfRateStr under Section 9 of CGST/SGST Acts.")
+            val halfRate = safeRate.divide(BigDecimal(2), 2, RoundingMode.HALF_UP)
+            statutoryNotes.add("Intra-State Supply: Dual GST levied with CGST at ${halfRate.stripTrailingZeros().toPlainString()}% and SGST/UTGST at ${halfRate.stripTrailingZeros().toPlainString()}% under Section 9 of CGST/SGST Acts.")
         }
 
         if (reverseChargeApplicable) {
@@ -97,24 +102,52 @@ object GstEngine {
             statutoryNotes.add("Exclusive Mode: Tax computed on Base Value using formula: GST = Base × (Rate / 100).")
         }
 
+        if (roundToNearestRupee) {
+            statutoryNotes.add("Amounts rounded to nearest whole rupee for invoice settlement.")
+        }
+
         return GstResult(
-            amountInput = safeAmount,
+            amountInput = safeAmount.toDouble(),
             isGstInclusive = isGstInclusive,
-            ratePercent = safeRate,
-            taxableAmount = taxableAmount,
-            totalGstAmount = totalGstAmount,
-            finalTotalAmount = finalTotalAmount,
+            ratePercent = rateDouble,
+            taxableAmount = finalEffectiveTaxable.toDouble(),
+            totalGstAmount = finalEffectiveGst.toDouble(),
+            finalTotalAmount = finalEffectiveTotal.toDouble(),
             isInterState = isInterState,
-            cgst = cgst,
-            sgst = sgst,
-            igst = igst,
+            cgst = cgstBd.toDouble(),
+            sgst = sgstBd.toDouble(),
+            igst = igstBd.toDouble(),
             effectiveRateString = effectiveRateString,
             reverseChargeApplicable = reverseChargeApplicable,
-            statutoryNotes = statutoryNotes
+            statutoryNotes = statutoryNotes,
+            isRoundedToNearestRupee = roundToNearestRupee,
+            taxableAmountBd = finalEffectiveTaxable,
+            totalGstAmountBd = finalEffectiveGst,
+            finalTotalAmountBd = finalEffectiveTotal,
+            cgstBd = cgstBd,
+            sgstBd = sgstBd,
+            igstBd = igstBd
         )
     }
 
-    private fun roundTo2Decimals(value: Double): Double {
-        return (value * 100.0).roundToLong() / 100.0
+    /**
+     * Backward-compatible convenience overload accepting Double arguments.
+     */
+    fun calculateGst(
+        amount: Double,
+        ratePercent: Double,
+        isGstInclusive: Boolean,
+        isInterState: Boolean = false,
+        reverseChargeApplicable: Boolean = false
+    ): GstResult {
+        return calculateGst(
+            amount = BigDecimal.valueOf(max(0.0, amount)),
+            ratePercent = BigDecimal.valueOf(max(0.0, ratePercent)),
+            isGstInclusive = isGstInclusive,
+            isInterState = isInterState,
+            roundToNearestRupee = false,
+            reverseChargeApplicable = reverseChargeApplicable
+        )
     }
 }
+

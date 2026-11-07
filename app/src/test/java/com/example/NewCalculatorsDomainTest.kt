@@ -191,9 +191,9 @@ class NewCalculatorsDomainTest {
         val res18L = CtcInHandDomainCalculator.calculate(ctc18LNew)
         printBreakdown("CASE 2: ₹18L CTC (New Regime)", res18L)
         assertEquals(BigDecimal("1800000.00"), res18L.annualCtc)
-        assertEquals(BigDecimal("97339.01"), res18L.annualTds)
-        assertEquals(BigDecimal("8111.58"), res18L.monthlyTds)
-        assertEquals(BigDecimal("109394.09"), res18L.monthlyInHand)
+        assertEquals(BigDecimal("125625.34"), res18L.annualTds)
+        assertEquals(BigDecimal("10468.78"), res18L.monthlyTds)
+        assertEquals(BigDecimal("107036.89"), res18L.monthlyInHand)
 
         // Case 3: ₹30L CTC New Regime
         val ctc30LNew = CtcInHandInputs(
@@ -209,9 +209,9 @@ class NewCalculatorsDomainTest {
         val res30L = CtcInHandDomainCalculator.calculate(ctc30LNew)
         printBreakdown("CASE 3: ₹30L CTC (New Regime)", res30L)
         assertEquals(BigDecimal("3000000.00"), res30L.annualCtc)
-        assertEquals(BigDecimal("319263.36"), res30L.annualTds)
-        assertEquals(BigDecimal("26605.28"), res30L.monthlyTds)
-        assertEquals(BigDecimal("169376.39"), res30L.monthlyInHand)
+        assertEquals(BigDecimal("412863.36"), res30L.annualTds)
+        assertEquals(BigDecimal("34405.28"), res30L.monthlyTds)
+        assertEquals(BigDecimal("161576.39"), res30L.monthlyInHand)
 
         // Case 4: ₹18L CTC Old Regime with ₹3L rent in a metro and ₹1.5L 80C
         val ctc18LOld = CtcInHandInputs(
@@ -230,9 +230,9 @@ class NewCalculatorsDomainTest {
         val res18LOld = CtcInHandDomainCalculator.calculate(ctc18LOld)
         printBreakdown("CASE 4: ₹18L CTC (Old Regime, Metro Rent ₹3L, 80C ₹1.5L)", res18LOld)
         assertEquals(BigDecimal("228000.00"), res18LOld.hraExemption)
-        assertEquals(BigDecimal("139142.02"), res18LOld.annualTds)
-        assertEquals(BigDecimal("11595.17"), res18LOld.monthlyTds)
-        assertEquals(BigDecimal("105910.50"), res18LOld.monthlyInHand)
+        assertEquals(BigDecimal("195302.02"), res18LOld.annualTds)
+        assertEquals(BigDecimal("16275.17"), res18LOld.monthlyTds)
+        assertEquals(BigDecimal("101230.50"), res18LOld.monthlyInHand)
     }
 
     private fun printBreakdown(title: String, res: CtcInHandResult) {

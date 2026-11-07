@@ -25,6 +25,7 @@ import androidx.compose.ui.window.Dialog
 import com.example.ui.theme.*
 import com.example.utils.PdfReportData
 import com.example.utils.PdfReportGenerator
+import kotlinx.coroutines.launch
 
 @Composable
 fun DownloadReportDialog(
@@ -34,6 +35,7 @@ fun DownloadReportDialog(
     buildReportData: (userEmail: String, userMobile: String) -> PdfReportData
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     var email by remember { mutableStateOf("") }
     var mobile by remember { mutableStateOf("") }
     var emailError by remember { mutableStateOf<String?>(null) }
@@ -205,6 +207,27 @@ fun DownloadReportDialog(
                                 isGenerating = false
 
                                 result.onSuccess {
+                                    // Record to history on explicit PDF export action
+                                    coroutineScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                        try {
+                                            val historyRepo = com.example.data.repository.HistoryRepository.getInstance(context)
+                                            val summaryJson = org.json.JSONObject().apply {
+                                                reportData.summaryMetrics.forEach { metric ->
+                                                    put(metric.label, metric.value)
+                                                }
+                                            }.toString()
+                                            historyRepo.recordCalculation(
+                                                calculatorId = calculatorTitle.lowercase().replace(" ", "_"),
+                                                mode = "PDF_EXPORT",
+                                                title = calculatorTitle,
+                                                inputsJson = summaryJson,
+                                                resultSummaryJson = summaryJson,
+                                                isSaved = false
+                                            )
+                                        } catch (e: Exception) {
+                                            // Non-blocking
+                                        }
+                                    }
                                     Toast.makeText(context, "Dark Theme PDF Report generated successfully!", Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                 }.onFailure { err ->

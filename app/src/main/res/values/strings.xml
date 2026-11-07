@@ -108,7 +108,7 @@
     <string name="title_cap_gains">Cap Gains</string>
     <string name="sub_cap_gains">Budget 2024 LTCG &amp; STCG</string>
     <string name="title_crypto_tax">Crypto Tax</string>
-    <string name="sub_crypto_tax">Flat 30% tax &amp; 1% TDS</string>
+    <string name="sub_crypto_tax" formatted="false">Flat 30% tax &amp; 1% TDS</string>
     <string name="title_retire">Retire</string>
     <string name="sub_retire">Corpus &amp; FIRE targets</string>
     <string name="title_goals">Goals</string>
@@ -134,4 +134,15 @@
     <string name="title_gratuity">Gratuity</string>
     <string name="sub_gratuity">15/26 days statutory payout</string>
     <string name="category_gold">Gold</string>
+
+    <!-- GST Calculator Strings -->
+    <string name="title_gst">GST</string>
+    <string name="sub_gst">Accurate CGST, SGST &amp; IGST</string>
+    <string name="gst_exclusive_mode">Add GST (Exclusive)</string>
+    <string name="gst_inclusive_mode">Remove GST (Inclusive)</string>
+    <string name="gst_intra_state">Intra-State (CGST + SGST)</string>
+    <string name="gst_inter_state">Inter-State (IGST)</string>
+    <string name="gst_luxury_sin_goods">Luxury &amp; Sin Goods (40%)</string>
+    <string name="gst_job_work">Job Work (Customer-supplied Gold)</string>
+    <string name="gst_round_nearest_rupee">Round to Nearest Rupee</string>
 </resources>

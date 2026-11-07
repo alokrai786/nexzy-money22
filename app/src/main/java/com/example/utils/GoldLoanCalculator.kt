@@ -158,8 +158,22 @@ object GoldLoanCalculator {
             }
         }
 
-        val processingFee = approvedLoanAmount * (max(0.0, input.processingFeePercent) / 100.0)
-        val totalBorrowingCost = totalInterestPayable + processingFee
+        val processingFeeBd = java.math.BigDecimal.valueOf(approvedLoanAmount)
+            .multiply(java.math.BigDecimal.valueOf(max(0.0, input.processingFeePercent)))
+            .divide(java.math.BigDecimal(100), 2, java.math.RoundingMode.HALF_UP)
+
+        val gstResult = com.example.domain.calculator.FinanceEngine.calculateGst(
+            amount = processingFeeBd,
+            ratePercent = NexzyRemoteConfig.gstRateServices,
+            isGstInclusive = false
+        )
+        val processingFee = processingFeeBd.toDouble()
+        val processingFeeGst = gstResult.totalGstAmountBd.toDouble()
+        val totalBorrowingCost = java.math.BigDecimal.valueOf(totalInterestPayable)
+            .add(processingFeeBd)
+            .add(gstResult.totalGstAmountBd)
+            .setScale(2, java.math.RoundingMode.HALF_UP)
+            .toDouble()
         val collateralSafetyMargin = max(0.0, collateralValuation - approvedLoanAmount)
         val effectiveLtvAchieved = if (collateralValuation > 0) (approvedLoanAmount / collateralValuation) * 100.0 else 0.0
 
@@ -173,6 +187,7 @@ object GoldLoanCalculator {
             totalInterestPayable = totalInterestPayable,
             totalRepaymentAmount = totalRepaymentAmount,
             processingFeeAmount = processingFee,
+            processingFeeGstAmount = processingFeeGst,
             totalBorrowingCost = totalBorrowingCost,
             collateralSafetyMargin = collateralSafetyMargin,
             effectiveLtvPercent = effectiveLtvAchieved,

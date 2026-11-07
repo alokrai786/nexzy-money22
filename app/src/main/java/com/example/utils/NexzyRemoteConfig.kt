@@ -65,6 +65,17 @@ object NexzyRemoteConfig {
     const val KEY_PT_GUJARAT_ANNUAL = "pt_gujarat_annual"
     const val KEY_PT_TAMIL_NADU_ANNUAL = "pt_tamil_nadu_annual"
 
+    // Per-Tax-Year JSON Configuration Keys (Income-tax Act, 2025)
+    const val KEY_TAX_CONFIG_2026_27 = "tax_config_2026_27"
+    const val KEY_TAX_CONFIG_2025_26 = "tax_config_2025_26"
+
+    // GST Slabs & Jewellery Configuration Keys
+    const val KEY_GST_RATE_SCHEDULE = "gst_rate_schedule"
+    const val KEY_GST_GOLD_RATE = "gst_rate_gold"
+    const val KEY_GST_JOB_WORK_RATE = "gst_rate_job_work"
+    const val KEY_BIS_HALLMARKING_FEE_INR = "bis_hallmarking_fee_inr"
+    const val KEY_GST_SERVICES_RATE = "gst_rate_services"
+
     // Safe In-App String Defaults
     private val DEFAULTS = mapOf<String, Any>(
         KEY_SSY_INTEREST_RATE to "8.2",
@@ -115,10 +126,34 @@ object NexzyRemoteConfig {
         KEY_PT_WEST_BENGAL_ANNUAL to "2400.0",
         KEY_PT_TELANGANA_ANNUAL to "2400.0",
         KEY_PT_GUJARAT_ANNUAL to "2400.0",
-        KEY_PT_TAMIL_NADU_ANNUAL to "2500.0"
+        KEY_PT_TAMIL_NADU_ANNUAL to "2500.0",
+
+        KEY_TAX_CONFIG_2026_27 to """{"standard_deduction_new":75000.0,"standard_deduction_old":50000.0,"rebate_limit_new":1200000.0,"rebate_limit_old":500000.0,"new_slabs":[{"cap":400000.0,"rate":0.0},{"cap":800000.0,"rate":5.0},{"cap":1200000.0,"rate":10.0},{"cap":1600000.0,"rate":15.0},{"cap":2000000.0,"rate":20.0},{"cap":2400000.0,"rate":25.0},{"cap":null,"rate":30.0}],"old_slabs":[{"cap":250000.0,"rate":0.0},{"cap":500000.0,"rate":5.0},{"cap":1000000.0,"rate":20.0},{"cap":null,"rate":30.0}],"surcharge":[{"threshold":5000000.0,"rate":10.0},{"threshold":10000000.0,"rate":15.0},{"threshold":20000000.0,"rate":25.0}],"cess_rate":4.0}""",
+        KEY_TAX_CONFIG_2025_26 to """{"standard_deduction_new":75000.0,"standard_deduction_old":50000.0,"rebate_limit_new":1200000.0,"rebate_limit_old":500000.0,"new_slabs":[{"cap":400000.0,"rate":0.0},{"cap":800000.0,"rate":5.0},{"cap":1200000.0,"rate":10.0},{"cap":1600000.0,"rate":15.0},{"cap":2000000.0,"rate":20.0},{"cap":2400000.0,"rate":25.0},{"cap":null,"rate":30.0}],"old_slabs":[{"cap":250000.0,"rate":0.0},{"cap":500000.0,"rate":5.0},{"cap":1000000.0,"rate":20.0},{"cap":null,"rate":30.0}],"surcharge":[{"threshold":5000000.0,"rate":10.0},{"threshold":10000000.0,"rate":15.0},{"threshold":20000000.0,"rate":25.0}],"cess_rate":4.0}""",
+        KEY_GST_RATE_SCHEDULE to """[{"effective_from":"2025-09-22","rates":[0.0,3.0,5.0,18.0,40.0]},{"effective_from":"2017-07-01","effective_to":"2025-09-21","rates":[0.0,3.0,5.0,12.0,18.0,28.0]}]""",
+        KEY_GST_GOLD_RATE to "3.0",
+        KEY_GST_JOB_WORK_RATE to "5.0",
+        KEY_BIS_HALLMARKING_FEE_INR to "45.0",
+        KEY_GST_SERVICES_RATE to "18.0"
     )
 
     private var remoteConfigInstance: FirebaseRemoteConfig? = null
+
+    private fun safeLogW(tag: String, message: String) {
+        try {
+            Log.w(tag, message)
+        } catch (_: Throwable) {
+            // Silent fallback in pure JUnit testing where android.util.Log is unmocked
+        }
+    }
+
+    private fun safeLogD(tag: String, message: String) {
+        try {
+            Log.d(tag, message)
+        } catch (_: Throwable) {
+            // Silent fallback in pure JUnit testing where android.util.Log is unmocked
+        }
+    }
 
     /**
      * Initializes Firebase Remote Config with safe defaults and triggers asynchronous fetch.
@@ -135,13 +170,13 @@ object NexzyRemoteConfig {
             remoteConfig.setDefaultsAsync(DEFAULTS)
             remoteConfig.fetchAndActivate()
                 .addOnSuccessListener {
-                    Log.d(TAG, "Remote Config fetched and activated successfully")
+                    safeLogD(TAG, "Remote Config fetched and activated successfully")
                 }
                 .addOnFailureListener { e ->
-                    Log.w(TAG, "Remote Config fetch failed, using in-app defaults: ${e.message}")
+                    safeLogW(TAG, "Remote Config fetch failed, using in-app defaults: ${e.message}")
                 }
-        } catch (e: Exception) {
-            Log.w(TAG, "Firebase Remote Config not available; operating with in-app defaults: ${e.message}")
+        } catch (e: Throwable) {
+            safeLogW(TAG, "Firebase Remote Config not available; operating with in-app defaults: ${e.message}")
         }
     }
 
@@ -168,11 +203,11 @@ object NexzyRemoteConfig {
             if (candidate in min..max) {
                 candidate
             } else {
-                Log.w(TAG, "Remote config key '$key' value $candidate out of sanity range [$min, $max]. Falling back to $defaultVal")
+                safeLogW(TAG, "Remote config key '$key' value $candidate out of sanity range [$min, $max]. Falling back to $defaultVal")
                 defaultVal
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to parse remote config key '$key'. Falling back to $defaultVal. Reason: ${e.message}")
+        } catch (e: Throwable) {
+            safeLogW(TAG, "Failed to parse remote config key '$key'. Falling back to $defaultVal. Reason: ${e.message}")
             defaultVal
         }
     }
@@ -300,4 +335,154 @@ object NexzyRemoteConfig {
             else -> BigDecimal.ZERO
         }
     }
+
+    /**
+     * Parses per-tax-year Remote Config JSON keys with strict boundary sanitization
+     * and fallback to TaxSlabConfig as mandated by the Income-tax Act, 2025.
+     */
+    fun getTaxConfig(financialYear: String): TaxConfigYear {
+        val fallback = TaxSlabConfig.getFallbackConfig(financialYear)
+        val rc = remoteConfigInstance ?: return fallback
+        val key = if (financialYear.contains("2026")) KEY_TAX_CONFIG_2026_27 else KEY_TAX_CONFIG_2025_26
+        val jsonStr = try {
+            rc.getString(key).takeIf { it.isNotBlank() } ?: (DEFAULTS[key] as? String)
+        } catch (_: Throwable) {
+            null
+        }
+
+        if (jsonStr.isNullOrBlank() || jsonStr == DEFAULTS[key]) return fallback
+
+        return try {
+            val json = org.json.JSONObject(jsonStr)
+            val stdNew = BigDecimal(json.optDouble("standard_deduction_new", 75000.0)).coerceIn(BigDecimal("50000.0"), BigDecimal("150000.0"))
+            val stdOld = BigDecimal(json.optDouble("standard_deduction_old", 50000.0)).coerceIn(BigDecimal("40000.0"), BigDecimal("100000.0"))
+            val rebateNew = BigDecimal(json.optDouble("rebate_limit_new", 1200000.0)).coerceIn(BigDecimal("700000.0"), BigDecimal("2000000.0"))
+            val rebateOld = BigDecimal(json.optDouble("rebate_limit_old", 500000.0)).coerceIn(BigDecimal("300000.0"), BigDecimal("1000000.0"))
+            val cess = BigDecimal(json.optDouble("cess_rate", 4.0)).coerceIn(BigDecimal("1.0"), BigDecimal("10.0"))
+
+            val newSlabsJson = json.optJSONArray("new_slabs")
+            val newSlabs = if (newSlabsJson != null && newSlabsJson.length() > 0) {
+                val list = mutableListOf<TaxSlabEntry>()
+                for (i in 0 until newSlabsJson.length()) {
+                    val item = newSlabsJson.getJSONObject(i)
+                    val cap = if (item.isNull("cap")) null else BigDecimal(item.getDouble("cap"))
+                    val rate = BigDecimal(item.getDouble("rate"))
+                    list.add(TaxSlabEntry(cap, rate, "Slab ${i + 1} (${rate}%)"))
+                }
+                list
+            } else fallback.newRegimeSlabs
+
+            val oldSlabsJson = json.optJSONArray("old_slabs")
+            val oldSlabs = if (oldSlabsJson != null && oldSlabsJson.length() > 0) {
+                val list = mutableListOf<TaxSlabEntry>()
+                for (i in 0 until oldSlabsJson.length()) {
+                    val item = oldSlabsJson.getJSONObject(i)
+                    val cap = if (item.isNull("cap")) null else BigDecimal(item.getDouble("cap"))
+                    val rate = BigDecimal(item.getDouble("rate"))
+                    list.add(TaxSlabEntry(cap, rate, "Old Slab ${i + 1} (${rate}%)"))
+                }
+                list
+            } else fallback.oldRegimeSlabs
+
+            val surchargeJson = json.optJSONArray("surcharge")
+            val surchargeTiers = if (surchargeJson != null && surchargeJson.length() > 0) {
+                val list = mutableListOf<SurchargeTier>()
+                for (i in 0 until surchargeJson.length()) {
+                    val item = surchargeJson.getJSONObject(i)
+                    val threshold = BigDecimal(item.getDouble("threshold"))
+                    val rate = BigDecimal(item.getDouble("rate"))
+                    list.add(SurchargeTier(threshold, rate))
+                }
+                list
+            } else fallback.surchargeTiers
+
+            TaxConfigYear(
+                taxYearLabel = fallback.taxYearLabel,
+                financialYear = fallback.financialYear,
+                actCitation = fallback.actCitation,
+                standardDeductionNewRegime = stdNew,
+                standardDeductionOldRegime = stdOld,
+                rebateLimitNewRegime87A = rebateNew,
+                rebateLimitOldRegime87A = rebateOld,
+                newRegimeSlabs = newSlabs,
+                oldRegimeSlabs = oldSlabs,
+                surchargeTiers = surchargeTiers,
+                cessRatePercent = cess
+            )
+        } catch (e: Throwable) {
+            safeLogW(TAG, "Failed to parse tax config JSON from Remote Config for $financialYear: ${e.message}")
+            fallback
+        }
+    }
+
+    val defaultGstSchedule: List<GstScheduleEntry> = listOf(
+        GstScheduleEntry(effectiveFrom = "2025-09-22", rates = listOf(0.0, 3.0, 5.0, 18.0, 40.0)),
+        GstScheduleEntry(effectiveFrom = "2017-07-01", effectiveTo = "2025-09-21", rates = listOf(0.0, 3.0, 5.0, 12.0, 18.0, 28.0))
+    )
+
+    fun getGstRateSchedule(): List<GstScheduleEntry> {
+        val rc = remoteConfigInstance ?: return defaultGstSchedule
+        val jsonStr = try {
+            rc.getString(KEY_GST_RATE_SCHEDULE).takeIf { it.isNotBlank() }
+                ?: (DEFAULTS[KEY_GST_RATE_SCHEDULE] as? String)
+        } catch (_: Throwable) {
+            null
+        } ?: return defaultGstSchedule
+
+        if (jsonStr == DEFAULTS[KEY_GST_RATE_SCHEDULE]) return defaultGstSchedule
+
+        return try {
+            val jsonArray = org.json.JSONArray(jsonStr)
+            val list = mutableListOf<GstScheduleEntry>()
+            for (i in 0 until jsonArray.length()) {
+                val obj = jsonArray.getJSONObject(i)
+                val from = obj.getString("effective_from")
+                val to = if (obj.has("effective_to") && !obj.isNull("effective_to")) obj.getString("effective_to") else null
+                val ratesArray = obj.getJSONArray("rates")
+                val ratesList = mutableListOf<Double>()
+                for (j in 0 until ratesArray.length()) {
+                    ratesList.add(ratesArray.getDouble(j))
+                }
+                list.add(GstScheduleEntry(effectiveFrom = from, effectiveTo = to, rates = ratesList))
+            }
+            if (list.isNotEmpty()) list else defaultGstSchedule
+        } catch (e: Throwable) {
+            safeLogW(TAG, "Malformed gst_rate_schedule JSON; using in-app defaults: ${e.message}")
+            defaultGstSchedule
+        }
+    }
+
+    fun getGstRatesForDate(dateStr: String?): List<Double> {
+        val schedule = getGstRateSchedule()
+        if (dateStr.isNullOrBlank()) {
+            return schedule.firstOrNull { it.effectiveTo == null }?.rates
+                ?: schedule.firstOrNull()?.rates
+                ?: listOf(0.0, 3.0, 5.0, 18.0, 40.0)
+        }
+        val trimmedDate = dateStr.trim()
+        val matched = schedule.firstOrNull { entry ->
+            val afterFrom = trimmedDate >= entry.effectiveFrom
+            val beforeTo = entry.effectiveTo == null || trimmedDate <= entry.effectiveTo
+            afterFrom && beforeTo
+        }
+        return matched?.rates ?: schedule.firstOrNull()?.rates ?: listOf(0.0, 3.0, 5.0, 18.0, 40.0)
+    }
+
+    val gstRateGold: BigDecimal
+        get() = getSanitizedBigDecimal(KEY_GST_GOLD_RATE, BigDecimal("3.0"), BigDecimal("0.0"), BigDecimal("28.0"))
+
+    val gstRateJobWork: BigDecimal
+        get() = getSanitizedBigDecimal(KEY_GST_JOB_WORK_RATE, BigDecimal("5.0"), BigDecimal("0.0"), BigDecimal("28.0"))
+
+    val bisHallmarkingFeeInr: BigDecimal
+        get() = getSanitizedBigDecimal(KEY_BIS_HALLMARKING_FEE_INR, BigDecimal("45.0"), BigDecimal("0.0"), BigDecimal("500.0"))
+
+    val gstRateServices: BigDecimal
+        get() = getSanitizedBigDecimal(KEY_GST_SERVICES_RATE, BigDecimal("18.0"), BigDecimal("0.0"), BigDecimal("40.0"))
 }
+
+data class GstScheduleEntry(
+    val effectiveFrom: String,
+    val effectiveTo: String? = null,
+    val rates: List<Double>
+)

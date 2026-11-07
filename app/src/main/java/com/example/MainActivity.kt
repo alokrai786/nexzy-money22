@@ -68,6 +68,10 @@ class MainActivity : FragmentActivity() {
         // Schedule daily background sync for verified financial rules and rates
         com.example.worker.FinancialDataSyncScheduler.scheduleDailySync(this)
 
+        // Schedule primary daily reminders worker and notification channels
+        com.example.utils.ReminderScheduler.scheduleDailyWorker(this)
+        com.example.utils.UnifiedNotificationHelper.createNotificationChannels(this)
+
         setContent {
             val context = LocalContext.current
             var themeMode by remember { mutableStateOf(com.example.utils.ThemeManager.getThemeMode(context)) }
@@ -103,13 +107,14 @@ fun NexzyMoneyApp(
     onThemeModeChange: (com.example.utils.ThemeMode) -> Unit = {}
 ) {
     val context = LocalContext.current
-    var selectedTab by remember { mutableStateOf(AppNavTab.HOME) }
-    var dashboardState by remember { mutableStateOf(FinancialDashboardState()) }
-    var activeCalculator by remember {
+    var selectedTab by remember {
         mutableStateOf(
-            if (initialCalculatorId == "emi_reminder") CalculatorType.EMI_REMINDER else null
+            if (initialCalculatorId == "reminders" || initialCalculatorId == "emi_reminder") AppNavTab.REMINDERS
+            else AppNavTab.HOME
         )
     }
+    var dashboardState by remember { mutableStateOf(FinancialDashboardState()) }
+    var activeCalculator by remember { mutableStateOf<CalculatorType?>(null) }
     var pendingAiPrompt by remember { mutableStateOf<String?>(null) }
     var favoriteIds by remember { mutableStateOf(FavoritesManager.getFavorites(context)) }
 
@@ -403,6 +408,27 @@ fun NexzyMoneyApp(
                         onExploreCampaign = { campaign ->
                             activeCampaign = campaign
                             selectedTab = AppNavTab.CALCULATORS
+                        }
+                    )
+                }
+                AppNavTab.REMINDERS -> {
+                    com.example.ui.screens.RemindersScreen()
+                }
+                AppNavTab.HISTORY -> {
+                    com.example.ui.screens.HistoryScreen(
+                        onNavigateBack = {
+                            selectedTab = AppNavTab.HOME
+                        },
+                        onOpenCalculator = { calc ->
+                            if (calc == CalculatorType.SIP) {
+                                selectedTab = AppNavTab.SIP_CALC
+                            } else if (calc == CalculatorType.FIRE_ENGINE) {
+                                selectedTab = AppNavTab.FIRE_CALC
+                            } else if (calc == CalculatorType.HOME_LOAN_EMI) {
+                                selectedTab = AppNavTab.LOAN_EMI
+                            } else {
+                                activeCalculator = calc
+                            }
                         }
                     )
                 }

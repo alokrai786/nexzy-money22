@@ -47,7 +47,12 @@ data class GoldJewelleryCalculationInput(
     val wastagePercent: Double = 2.0,
     val stonesAndHallmarkingCharge: Double = 45.0, // Default ₹45 BIS Hallmarking fee
     val discountAmount: Double = 0.0,
-    val gstRatePercent: Double = 3.0 // Statutory 3% GST on Gold Jewellery in India
+    val gstRatePercent: Double = 3.0, // Statutory 3% GST on Gold Jewellery in India
+    val isJobWork: Boolean = false, // Customer-supplied gold job work (making charges taxed at 5%)
+    val hallmarkingFeePerPiece: Double = 45.0,
+    val numberOfPieces: Int = 1,
+    val hallmarkingGstRatePercent: Double = 18.0,
+    val jobWorkGstRatePercent: Double = 5.0
 )
 
 data class GoldJewelleryCalculationResult(
@@ -66,7 +71,11 @@ data class GoldJewelleryCalculationResult(
     val effectiveMakingPercentage: Double,
     val goldComponentPercentage: Double,
     val makingAndWastagePercentage: Double,
-    val taxPercentage: Double
+    val taxPercentage: Double,
+    val goldGstAmount: Double = 0.0,
+    val makingGstAmount: Double = 0.0,
+    val hallmarkingGstAmount: Double = 0.0,
+    val isJobWork: Boolean = false
 )
 
 data class JewellerComparisonResult(
@@ -179,6 +188,7 @@ data class GoldLoanCalculationResult(
     val isRbiLtvCompliant: Boolean, // Must be <= 75.0%
     val isRbiBulletCompliant: Boolean = true, // Must be <= 12 months and <= ₹4 Lakhs for Bullet Repayment
     val bulletComplianceNote: String? = null,
+    val processingFeeGstAmount: Double = 0.0,
     val repaymentSchedule: List<GoldLoanRepaymentScheduleItem> = emptyList()
 )
 

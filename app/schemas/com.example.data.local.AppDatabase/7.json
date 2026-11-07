@@ -1,0 +1,137 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 7,
+    "identityHash": "db_version_7_hash",
+    "entities": [
+      {
+        "tableName": "currency_conversions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `sourceCurrency` TEXT NOT NULL, `targetCurrency` TEXT NOT NULL, `sourceAmount` REAL NOT NULL, `convertedAmount` REAL NOT NULL, `exchangeRate` REAL NOT NULL, `timestampEpochMs` INTEGER NOT NULL, `userNotes` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          { "fieldPath": "id", "columnName": "id", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "sourceCurrency", "columnName": "sourceCurrency", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "targetCurrency", "columnName": "targetCurrency", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "sourceAmount", "columnName": "sourceAmount", "affinity": "REAL", "notNull": true },
+          { "fieldPath": "convertedAmount", "columnName": "convertedAmount", "affinity": "REAL", "notNull": true },
+          { "fieldPath": "exchangeRate", "columnName": "exchangeRate", "affinity": "REAL", "notNull": true },
+          { "fieldPath": "timestampEpochMs", "columnName": "timestampEpochMs", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "userNotes", "columnName": "userNotes", "affinity": "TEXT", "notNull": false }
+        ],
+        "primaryKey": { "columnNames": ["id"], "autoGenerate": false }
+      },
+      {
+        "tableName": "savings_goals",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `category` TEXT NOT NULL, `targetAmount` REAL NOT NULL, `currentSaved` REAL NOT NULL, `monthlySavingsRate` REAL NOT NULL, `targetDeadline` TEXT NOT NULL, `isCompleted` INTEGER NOT NULL, `isPinned` INTEGER NOT NULL, `createdAtEpochMs` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          { "fieldPath": "id", "columnName": "id", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "name", "columnName": "name", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "category", "columnName": "category", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "targetAmount", "columnName": "targetAmount", "affinity": "REAL", "notNull": true },
+          { "fieldPath": "currentSaved", "columnName": "currentSaved", "affinity": "REAL", "notNull": true },
+          { "fieldPath": "monthlySavingsRate", "columnName": "monthlySavingsRate", "affinity": "REAL", "notNull": true },
+          { "fieldPath": "targetDeadline", "columnName": "targetDeadline", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "isCompleted", "columnName": "isCompleted", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "isPinned", "columnName": "isPinned", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "createdAtEpochMs", "columnName": "createdAtEpochMs", "affinity": "INTEGER", "notNull": true }
+        ],
+        "primaryKey": { "columnNames": ["id"], "autoGenerate": false }
+      },
+      {
+        "tableName": "saved_calculation_plans",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `planType` TEXT NOT NULL, `title` TEXT NOT NULL, `createdAtEpochMs` INTEGER NOT NULL, `userNotes` TEXT, `currentAge` INTEGER, `targetFireAge` INTEGER, `monthlyExpense` REAL, `currentNetWorth` REAL, `monthlySavings` REAL, `safeWithdrawalRate` REAL, `requiredCorpus` REAL, `leanFireCorpus` REAL, `fatFireCorpus` REAL, `baristaFireCorpus` REAL, `readinessPercent` INTEGER, `requiredMonthlySavings` REAL, `isFireAchieved` INTEGER, `projectedFireAge` INTEGER, `yearsToFire` REAL, `outstandingPrincipal` REAL, `remainingTenureMonths` INTEGER, `currentRatePercent` REAL, `newRatePercent` REAL, `currentMonthlyEmi` REAL, `newMonthlyEmi` REAL, `monthlyEmiSavings` REAL, `grossInterestSavings` REAL, `totalSwitchingCost` REAL, `netLifetimeSavings` REAL, `breakevenMonths` INTEGER, `isSwitchRecommended` INTEGER, `recommendationSummary` TEXT, `alternativeTenureMonths` INTEGER, `tenureMonthsSaved` INTEGER, `rawResultJson` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          { "fieldPath": "id", "columnName": "id", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "planType", "columnName": "planType", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "title", "columnName": "title", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "createdAtEpochMs", "columnName": "createdAtEpochMs", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "userNotes", "columnName": "userNotes", "affinity": "TEXT", "notNull": false },
+          { "fieldPath": "currentAge", "columnName": "currentAge", "affinity": "INTEGER", "notNull": false },
+          { "fieldPath": "targetFireAge", "columnName": "targetFireAge", "affinity": "INTEGER", "notNull": false },
+          { "fieldPath": "monthlyExpense", "columnName": "monthlyExpense", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "currentNetWorth", "columnName": "currentNetWorth", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "monthlySavings", "columnName": "monthlySavings", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "safeWithdrawalRate", "columnName": "safeWithdrawalRate", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "requiredCorpus", "columnName": "requiredCorpus", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "leanFireCorpus", "columnName": "leanFireCorpus", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "fatFireCorpus", "columnName": "fatFireCorpus", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "baristaFireCorpus", "columnName": "baristaFireCorpus", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "readinessPercent", "columnName": "readinessPercent", "affinity": "INTEGER", "notNull": false },
+          { "fieldPath": "requiredMonthlySavings", "columnName": "requiredMonthlySavings", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "isFireAchieved", "columnName": "isFireAchieved", "affinity": "INTEGER", "notNull": false },
+          { "fieldPath": "projectedFireAge", "columnName": "projectedFireAge", "affinity": "INTEGER", "notNull": false },
+          { "fieldPath": "yearsToFire", "columnName": "yearsToFire", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "outstandingPrincipal", "columnName": "outstandingPrincipal", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "remainingTenureMonths", "columnName": "remainingTenureMonths", "affinity": "INTEGER", "notNull": false },
+          { "fieldPath": "currentRatePercent", "columnName": "currentRatePercent", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "newRatePercent", "columnName": "newRatePercent", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "currentMonthlyEmi", "columnName": "currentMonthlyEmi", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "newMonthlyEmi", "columnName": "newMonthlyEmi", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "monthlyEmiSavings", "columnName": "monthlyEmiSavings", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "grossInterestSavings", "columnName": "grossInterestSavings", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "totalSwitchingCost", "columnName": "totalSwitchingCost", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "netLifetimeSavings", "columnName": "netLifetimeSavings", "affinity": "REAL", "notNull": false },
+          { "fieldPath": "breakevenMonths", "columnName": "breakevenMonths", "affinity": "INTEGER", "notNull": false },
+          { "fieldPath": "isSwitchRecommended", "columnName": "isSwitchRecommended", "affinity": "INTEGER", "notNull": false },
+          { "fieldPath": "recommendationSummary", "columnName": "recommendationSummary", "affinity": "TEXT", "notNull": false },
+          { "fieldPath": "alternativeTenureMonths", "columnName": "alternativeTenureMonths", "affinity": "INTEGER", "notNull": false },
+          { "fieldPath": "tenureMonthsSaved", "columnName": "tenureMonthsSaved", "affinity": "INTEGER", "notNull": false },
+          { "fieldPath": "rawResultJson", "columnName": "rawResultJson", "affinity": "TEXT", "notNull": false }
+        ],
+        "primaryKey": { "columnNames": ["id"], "autoGenerate": false }
+      },
+      {
+        "tableName": "reminders",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `title` TEXT NOT NULL, `amount` TEXT NOT NULL, `frequency` TEXT NOT NULL, `dueDay` INTEGER, `nextDueDate` INTEGER NOT NULL, `leadDays` TEXT NOT NULL, `notifyTime` TEXT NOT NULL, `status` TEXT NOT NULL, `lastPaidDate` INTEGER, `linkedHistoryId` TEXT, `createdAt` INTEGER NOT NULL, `notes` TEXT, `snoozedUntilDate` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          { "fieldPath": "id", "columnName": "id", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "type", "columnName": "type", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "title", "columnName": "title", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "amount", "columnName": "amount", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "frequency", "columnName": "frequency", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "dueDay", "columnName": "dueDay", "affinity": "INTEGER", "notNull": false },
+          { "fieldPath": "nextDueDate", "columnName": "nextDueDate", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "leadDays", "columnName": "leadDays", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "notifyTime", "columnName": "notifyTime", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "status", "columnName": "status", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "lastPaidDate", "columnName": "lastPaidDate", "affinity": "INTEGER", "notNull": false },
+          { "fieldPath": "linkedHistoryId", "columnName": "linkedHistoryId", "affinity": "TEXT", "notNull": false },
+          { "fieldPath": "createdAt", "columnName": "createdAt", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "notes", "columnName": "notes", "affinity": "TEXT", "notNull": false },
+          { "fieldPath": "snoozedUntilDate", "columnName": "snoozedUntilDate", "affinity": "INTEGER", "notNull": false }
+        ],
+        "primaryKey": { "columnNames": ["id"], "autoGenerate": false },
+        "indices": [
+          { "name": "index_reminders_nextDueDate", "unique": false, "columnNames": ["nextDueDate"] },
+          { "name": "index_reminders_type", "unique": false, "columnNames": ["type"] },
+          { "name": "index_reminders_status", "unique": false, "columnNames": ["status"] }
+        ]
+      },
+      {
+        "tableName": "history_entry",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `calculatorId` TEXT NOT NULL, `mode` TEXT, `title` TEXT NOT NULL, `inputsJson` TEXT NOT NULL, `resultSummaryJson` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `isFavorite` INTEGER NOT NULL, `isSaved` INTEGER NOT NULL, `shareCount` INTEGER NOT NULL, `rulesVersion` TEXT NOT NULL, `inputsHash` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          { "fieldPath": "id", "columnName": "id", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "calculatorId", "columnName": "calculatorId", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "mode", "columnName": "mode", "affinity": "TEXT", "notNull": false },
+          { "fieldPath": "title", "columnName": "title", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "inputsJson", "columnName": "inputsJson", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "resultSummaryJson", "columnName": "resultSummaryJson", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "createdAt", "columnName": "createdAt", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "isFavorite", "columnName": "isFavorite", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "isSaved", "columnName": "isSaved", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "shareCount", "columnName": "shareCount", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "rulesVersion", "columnName": "rulesVersion", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "inputsHash", "columnName": "inputsHash", "affinity": "TEXT", "notNull": true }
+        ],
+        "primaryKey": { "columnNames": ["id"], "autoGenerate": false },
+        "indices": [
+          { "name": "index_history_entry_calculatorId", "unique": false, "columnNames": ["calculatorId"] },
+          { "name": "index_history_entry_createdAt", "unique": false, "columnNames": ["createdAt"] },
+          { "name": "index_history_entry_isFavorite", "unique": false, "columnNames": ["isFavorite"] },
+          { "name": "index_history_entry_isSaved", "unique": false, "columnNames": ["isSaved"] },
+          { "name": "index_history_entry_inputsHash", "unique": false, "columnNames": ["inputsHash"] }
+        ]
+      }
+    ]
+  }
+}

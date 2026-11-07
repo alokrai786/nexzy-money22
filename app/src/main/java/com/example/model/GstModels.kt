@@ -23,9 +23,10 @@ enum class GstRateOption(val ratePercent: Double, val label: String, val example
     THREE(3.0, "3%", "Gold, silver, platinum jewellery & precious metals"),
     FIVE(5.0, "5%", "Packaged staples, sugar, tea, edible oil, domestic LPG, medicines, economy transport"),
     SIX(6.0, "6%", "Special composite scheme items, specific non-notified brick manufacturing"),
-    TWELVE(12.0, "12%", "Processed foods, mobile phones, computers, apparel > ₹1,000, business class air tickets"),
+    TWELVE(12.0, "12%", "Pre-22 Sep 2025: Processed foods, mobile phones, computers, apparel > ₹1,000"),
     EIGHTEEN(18.0, "18%", "Standard goods & IT/Banking/SaaS services, capital goods, hair oil, toothpaste"),
-    TWENTY_EIGHT(28.0, "28%", "Luxury goods, automobiles, air conditioners, cement, carbonated drinks, aerated water"),
+    TWENTY_EIGHT(28.0, "28%", "Pre-22 Sep 2025: Luxury goods, automobiles, air conditioners, cement"),
+    FORTY(40.0, "Luxury & sin goods", "Luxury & sin goods — e.g. tobacco, pan masala, sugary/aerated drinks, large luxury cars and bikes above 350 cc. See the official CBIC rate notification."),
     CUSTOM(-1.0, "Custom %", "Enter custom notified rate or concession rate")
 }
 
@@ -84,5 +85,12 @@ data class GstResult(
     val igst: Double,
     val effectiveRateString: String,
     val reverseChargeApplicable: Boolean = false,
-    val statutoryNotes: List<String> = emptyList()
+    val statutoryNotes: List<String> = emptyList(),
+    val isRoundedToNearestRupee: Boolean = false,
+    val taxableAmountBd: java.math.BigDecimal = java.math.BigDecimal.valueOf(taxableAmount).setScale(2, java.math.RoundingMode.HALF_UP),
+    val totalGstAmountBd: java.math.BigDecimal = java.math.BigDecimal.valueOf(totalGstAmount).setScale(2, java.math.RoundingMode.HALF_UP),
+    val finalTotalAmountBd: java.math.BigDecimal = java.math.BigDecimal.valueOf(finalTotalAmount).setScale(2, java.math.RoundingMode.HALF_UP),
+    val cgstBd: java.math.BigDecimal = java.math.BigDecimal.valueOf(cgst).setScale(2, java.math.RoundingMode.HALF_UP),
+    val sgstBd: java.math.BigDecimal = java.math.BigDecimal.valueOf(sgst).setScale(2, java.math.RoundingMode.HALF_UP),
+    val igstBd: java.math.BigDecimal = java.math.BigDecimal.valueOf(igst).setScale(2, java.math.RoundingMode.HALF_UP)
 )

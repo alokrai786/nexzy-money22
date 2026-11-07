@@ -769,8 +769,19 @@ object FinanceCalculators {
         val grossInterestSavings = max(0.0, curTotalInterest - newTotalInterest)
 
         // Switching costs
-        val rawProcessingFee = outstandingPrincipal * (processingFeePercent / 100.0)
-        val processingFeeCost = if (includeGstOnProcessingFee) rawProcessingFee * 1.18 else rawProcessingFee
+        val rawProcessingFeeBd = java.math.BigDecimal.valueOf(outstandingPrincipal)
+            .multiply(java.math.BigDecimal.valueOf(processingFeePercent))
+            .divide(java.math.BigDecimal(100), 2, java.math.RoundingMode.HALF_UP)
+        val processingFeeCost = if (includeGstOnProcessingFee) {
+            val gstResult = com.example.domain.calculator.FinanceEngine.calculateGst(
+                amount = rawProcessingFeeBd,
+                ratePercent = com.example.utils.NexzyRemoteConfig.gstRateServices,
+                isGstInclusive = false
+            )
+            gstResult.finalTotalAmountBd.toDouble()
+        } else {
+            rawProcessingFeeBd.toDouble()
+        }
         val foreclosureCost = outstandingPrincipal * (foreclosureFeePercent / 100.0)
         val totalSwitchingCost = processingFeeCost + legalAndStampCharges + foreclosureCost
 

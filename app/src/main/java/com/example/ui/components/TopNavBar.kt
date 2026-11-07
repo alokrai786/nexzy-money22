@@ -41,10 +41,12 @@ import androidx.compose.material.icons.filled.Whatshot
 
 enum class AppNavTab(val title: String) {
     HOME("Home"),
+    REMINDERS("Reminders"),
     SIP_CALC("SIP Calculator"),
     FIRE_CALC("FIRE Calculator"),
     LOAN_EMI("Loan EMI"),
     CALCULATORS("All Calculators"),
+    HISTORY("History"),
     AI_ADVISOR("AI Advisor"),
     GUIDES("Financial Guides"),
     ABOUT("About")
@@ -293,6 +295,8 @@ fun TopNavBar(
             val isDark = LocalIsDarkTheme.current
             val visibleTabs = listOf(
                 AppNavTab.HOME,
+                AppNavTab.HISTORY,
+                AppNavTab.REMINDERS,
                 AppNavTab.SIP_CALC,
                 AppNavTab.FIRE_CALC,
                 AppNavTab.LOAN_EMI,

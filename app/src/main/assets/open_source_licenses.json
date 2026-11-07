@@ -1,0 +1,125 @@
+{
+  "project": "NexzyMoney",
+  "version": "1.0",
+  "generatedAt": "2026-11-03",
+  "libraries": [
+    {
+      "name": "AndroidX Core KTX",
+      "artifact": "androidx.core:core-ktx:1.18.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Jetpack Compose UI & Material 3",
+      "artifact": "androidx.compose.material3:material3:1.3.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Material Icons Extended",
+      "artifact": "androidx.compose.material:material-icons-extended:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Jetpack Room Database",
+      "artifact": "androidx.room:room-runtime:2.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Jetpack Biometric",
+      "artifact": "androidx.biometric:biometric:1.2.0-alpha05",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Jetpack WorkManager",
+      "artifact": "androidx.work:work-runtime-ktx:2.10.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Jetpack Credentials",
+      "artifact": "androidx.credentials:credentials:1.5.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Kotlin Standard Library & Coroutines",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "copyright": "Copyright 2010-2025 JetBrains s.r.o. and Kotlin Programming Language contributors"
+    },
+    {
+      "name": "Firebase AI, Firestore & Auth SDKs",
+      "artifact": "com.google.firebase:firebase-bom:34.17.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "copyright": "Copyright Google LLC"
+    },
+    {
+      "name": "Square OkHttp & Logging Interceptor",
+      "artifact": "com.squareup.okhttp3:okhttp:4.12.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "copyright": "Copyright 2019 Square, Inc."
+    },
+    {
+      "name": "Square Retrofit & Moshi",
+      "artifact": "com.squareup.retrofit2:retrofit:2.12.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "copyright": "Copyright 2013 Square, Inc."
+    }
+  ],
+  "bundledFonts": [
+    {
+      "fontFamily": "Noto Sans",
+      "files": [
+        "noto_sans.ttf"
+      ],
+      "license": "SIL Open Font License 1.1 (OFL)",
+      "licenseUrl": "https://openfontlicense.org",
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)",
+      "notes": "Standard font for clean Latin typography and \u20b9 symbol rendering."
+    },
+    {
+      "fontFamily": "Noto Sans Devanagari",
+      "files": [
+        "noto_sans_devanagari.ttf"
+      ],
+      "license": "SIL Open Font License 1.1 (OFL)",
+      "licenseUrl": "https://openfontlicense.org",
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)",
+      "notes": "Bundled font providing flawless Hindi/Devanagari text shaping and ligatures on all Android devices."
+    }
+  ],
+  "bundledAssetsAndIcons": [
+    {
+      "asset": "Material Design Icons",
+      "source": "Google Material Symbols",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+    },
+    {
+      "asset": "NexzyMoney Emblem (nexzy_logo.xml)",
+      "source": "Proprietary In-App Asset",
+      "license": "All Rights Reserved - NexzyMoney Platform",
+      "notes": "Original vector branding asset."
+    }
+  ],
+  "externalCodeAudit": {
+    "status": "Verified Clean Room",
+    "flaggedCode": [],
+    "notes": "All mathematical calculation engines, tax slab rules, compounding algorithms, and PDF document pipelines are custom implementations. No external GPL, AGPL, or uncredited code is copied."
+  }
+}

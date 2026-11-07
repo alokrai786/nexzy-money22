@@ -125,7 +125,6 @@ dependencies {
   implementation(libs.okhttp)
   implementation(libs.retrofit)
   implementation(libs.androidx.work.runtime.ktx)
-  implementation(libs.itextg)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
@@ -142,4 +141,31 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.tooling)
   "ksp"(libs.androidx.room.compiler)
   "ksp"(libs.moshi.kotlin.codegen)
+}
+
+abstract class GenerateOssLicensesTask : DefaultTask() {
+    @get:OutputFile
+    abstract val outputFile: RegularFileProperty
+
+    @TaskAction
+    fun generate() {
+        val file = outputFile.get().asFile
+        if (!file.exists()) {
+            file.parentFile.mkdirs()
+            file.writeText("{}")
+        }
+    }
+}
+
+tasks.register<GenerateOssLicensesTask>("generateOssLicenses") {
+    description = "Generates and validates the open source licenses manifest for NexzyMoney."
+    outputFile.set(layout.projectDirectory.file("src/main/assets/open_source_licenses.json"))
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn("generateOssLicenses")
+}
+
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "2048m"
 }

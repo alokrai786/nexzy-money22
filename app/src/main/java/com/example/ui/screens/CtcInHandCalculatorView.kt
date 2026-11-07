@@ -50,6 +50,7 @@ fun CtcInHandCalculatorView(
     val planRepository = remember { SavedCalculationPlanRepository(database.savedCalculationPlanDao()) }
 
     // Input States
+    var selectedFinancialYear by remember { mutableStateOf("FY 2025-26") }
     var ctcText by remember { mutableStateOf("1200000") } // ₹12 Lakhs default
     var basicPercentText by remember { mutableStateOf("40") }
     var variablePercentText by remember { mutableStateOf("10") }
@@ -104,7 +105,7 @@ fun CtcInHandCalculatorView(
     val result = remember(
         safeCtc, safeBasicPercent, safeVariablePercent, isEmployerPfEnabled,
         isPfWageCeilingEnabled, isGratuityEnabled, isNewRegime, selectedPtState,
-        safeRent, isMetroCity, safe80C, safe80D, isValid
+        safeRent, isMetroCity, safe80C, safe80D, isValid, selectedFinancialYear
     ) {
         CtcInHandDomainCalculator.calculate(
             CtcInHandInputs(
@@ -119,7 +120,8 @@ fun CtcInHandCalculatorView(
                 monthlyRentPaid = safeRent,
                 isMetroCity = isMetroCity,
                 deduction80C = safe80C,
-                deduction80D = safe80D
+                deduction80D = safe80D,
+                financialYear = selectedFinancialYear
             )
         )
     }
@@ -418,6 +420,30 @@ fun CtcInHandCalculatorView(
 
                 HorizontalDivider(color = Color(0x1AFFFFFF))
 
+                // Tax Year Selector (Notified Income-tax Act, 2025)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Tax Year", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = selectedFinancialYear == "FY 2025-26",
+                            onClick = { selectedFinancialYear = "FY 2025-26" },
+                            label = { Text("Tax Year 2025-26 (FY 2025-26)", fontSize = 12.sp) },
+                            leadingIcon = { if (selectedFinancialYear == "FY 2025-26") Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp)) },
+                            modifier = Modifier.weight(1f).testTag("chip_fy_2025_26")
+                        )
+                        FilterChip(
+                            selected = selectedFinancialYear == "FY 2026-27",
+                            onClick = { selectedFinancialYear = "FY 2026-27" },
+                            label = { Text("Tax Year 2026-27 (FY 2026-27)", fontSize = 12.sp) },
+                            leadingIcon = { if (selectedFinancialYear == "FY 2026-27") Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp)) },
+                            modifier = Modifier.weight(1f).testTag("chip_fy_2026_27")
+                        )
+                    }
+                }
+
                 // Tax Regime Selector
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Income Tax Regime", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
@@ -428,7 +454,7 @@ fun CtcInHandCalculatorView(
                         FilterChip(
                             selected = isNewRegime,
                             onClick = { isNewRegime = true },
-                            label = { Text("New Regime (FY 24-25 / 25-26)", fontSize = 12.sp) },
+                            label = { Text("New Regime ($selectedFinancialYear)", fontSize = 12.sp) },
                             leadingIcon = { if (isNewRegime) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp)) },
                             modifier = Modifier.weight(1f).testTag("chip_new_regime")
                         )
@@ -448,7 +474,7 @@ fun CtcInHandCalculatorView(
                     ) {
                         Text(
                             text = if (isNewRegime)
-                                "Note: HRA, Section 80C, and 80D deductions do not apply under the New Tax Regime (₹75,000 standard deduction applied)."
+                                "Note: Slabs 0-4L (0%), 4-8L (5%), 8-12L (10%), 12-16L (15%), 16-20L (20%), 20-24L (25%), >24L (30%) with ₹12L Sec 87A rebate and ₹75,000 standard deduction."
                             else
                                 "Note: Old Tax Regime allows claiming HRA, Section 80C (up to ₹1.5L), and 80D with ₹50,000 standard deduction.",
                             fontSize = 11.sp,
@@ -555,16 +581,25 @@ fun CtcInHandCalculatorView(
                 ChartSlice("Variable Bonus", result.annualVariablePay.toDouble(), Color(0xFFEC4899))
             ).filter { it.value > 0 }
 
+            val taxWithoutVariable = if (result.annualVariablePay > BigDecimal.ZERO) {
+                val taxableBase = result.taxableIncome.subtract(result.annualVariablePay).max(BigDecimal.ZERO)
+                CtcInHandDomainCalculator.computeTax(taxableBase, isNewRegime)
+            } else result.annualTds
+            val estimatedTdsOnVariable = result.annualTds.subtract(taxWithoutVariable).max(BigDecimal.ZERO)
+
             val breakdown = listOf(
-                ResultBreakdownItem("Monthly In-Hand Salary", "${CurrencyFormatter.formatInr(result.monthlyInHand)} / mo", EmeraldPrimary, isPrimaryHighlight = true),
-                ResultBreakdownItem("Annual In-Hand (12 Months)", CurrencyFormatter.formatInr(result.annualInHand), EmeraldLight, isPrimaryHighlight = true),
-                ResultBreakdownItem("Gross Monthly Salary", CurrencyFormatter.formatInr(result.grossMonthlySalary), Color(0xFF38BDF8)),
+                ResultBreakdownItem("Monthly Regular In-Hand", "${CurrencyFormatter.formatInr(result.monthlyInHand)} / mo", EmeraldPrimary, isPrimaryHighlight = true),
+                ResultBreakdownItem("Annual Regular In-Hand (12 Months)", CurrencyFormatter.formatInr(result.annualInHand), EmeraldLight, isPrimaryHighlight = true),
+                ResultBreakdownItem("Annual Variable Pay (Separate Payout)", CurrencyFormatter.formatInr(result.annualVariablePay), Color(0xFFEC4899), isPrimaryHighlight = true),
+                ResultBreakdownItem("Estimated TDS on Variable Pay", "- ${CurrencyFormatter.formatInr(estimatedTdsOnVariable)}", Color(0xFFFB7185)),
+                ResultBreakdownItem("Total Annual Take-Home (Fixed + Variable)", CurrencyFormatter.formatInr(result.totalAnnualTakeHome), Color(0xFF38BDF8), isPrimaryHighlight = true),
+                ResultBreakdownItem("Gross Monthly Fixed Salary", CurrencyFormatter.formatInr(result.grossMonthlySalary), Color(0xFF67E8F9)),
                 ResultBreakdownItem("Employee PF (Deducted Monthly)", "- ${CurrencyFormatter.formatInr(result.monthlyEmployeePf)}", Color(0xFFA78BFA)),
                 ResultBreakdownItem("Monthly TDS (Income Tax / 12)", "- ${CurrencyFormatter.formatInr(result.monthlyTds)}", Color(0xFFF43F5E), isPrimaryHighlight = true),
                 ResultBreakdownItem("Professional Tax", "- ${CurrencyFormatter.formatInr(result.monthlyProfessionalTax)}", TextMuted),
-                ResultBreakdownItem("Employer PF (Non-Cash Component)", CurrencyFormatter.formatInr(result.monthlyEmployerPf) + " / mo", Color(0xFF64748B)),
-                ResultBreakdownItem("Gratuity Provision", CurrencyFormatter.formatInr(result.monthlyGratuity) + " / mo", Color(0xFFFBBF24)),
-                ResultBreakdownItem("Annual Variable Bonus (Paid Yearly)", CurrencyFormatter.formatInr(result.annualVariablePay), Color(0xFFEC4899))
+                ResultBreakdownItem("Employer PF (Part of CTC)", CurrencyFormatter.formatInr(result.monthlyEmployerPf) + " / mo", Color(0xFF64748B)),
+                ResultBreakdownItem("Gratuity Provision (Part of CTC)", CurrencyFormatter.formatInr(result.monthlyGratuity) + " / mo", Color(0xFFFBBF24)),
+                ResultBreakdownItem("Taxable Income (Gross - Deductions)", CurrencyFormatter.formatInr(result.taxableIncome), EmeraldLight)
             )
 
             val chips = listOf(
@@ -579,21 +614,21 @@ fun CtcInHandCalculatorView(
                 category = "Career & Planning",
                 badgeTitle = "SALARY STRUCTURE BREAKDOWN",
                 badgeIcon = Icons.Default.Payments,
-                highlightBadgeText = "${String.format(java.util.Locale.US, "%.1f", if (result.annualCtc > BigDecimal.ZERO) result.annualInHand.divide(result.annualCtc, 4, RoundingMode.HALF_UP).toDouble() * 100 else 0.0)}% In-Hand Ratio",
+                highlightBadgeText = "${String.format(java.util.Locale.US, "%.1f", if (result.annualCtc > BigDecimal.ZERO) result.totalAnnualTakeHome.divide(result.annualCtc, 4, RoundingMode.HALF_UP).toDouble() * 100 else 0.0)}% In-Hand Ratio",
                 primaryResultLabel = "Estimated Monthly In-Hand Salary",
                 primaryResultValue = "${CurrencyFormatter.formatInr(result.monthlyInHand)} / mo",
-                primaryResultSubValue = "Annual Take-Home: ${CurrencyFormatter.formatInr(result.annualInHand)}  |  Total Deductions: ${CurrencyFormatter.formatInr(result.annualTds.add(result.monthlyEmployeePf.multiply(BigDecimal(12))))}",
+                primaryResultSubValue = "Total Take-Home: ${CurrencyFormatter.formatInr(result.totalAnnualTakeHome)} (incl. ₹${CurrencyFormatter.formatCompactInr(result.annualVariablePay)} variable) | Taxable: ${CurrencyFormatter.formatInr(result.taxableIncome)}",
                 breakdownItems = breakdown,
                 chartSlices = chartSlices,
                 chartCenterTitle = CurrencyFormatter.formatCompactInr(result.monthlyInHand),
                 chartCenterSubtitle = "Monthly In-Hand",
                 metricChips = chips,
-                goalStatement = "Convert annual CTC of ${CurrencyFormatter.formatInr(result.annualCtc)} to realistic take-home of ${CurrencyFormatter.formatInr(result.monthlyInHand)}/month.",
-                planSummaryText = "Annual CTC: ${CurrencyFormatter.formatInr(result.annualCtc)}, Monthly Take-Home: ${CurrencyFormatter.formatInr(result.monthlyInHand)}, Monthly TDS: ${CurrencyFormatter.formatInr(result.monthlyTds)}, PF: ${CurrencyFormatter.formatInr(result.monthlyEmployeePf)}.",
+                goalStatement = "Convert annual CTC of ${CurrencyFormatter.formatInr(result.annualCtc)} to regular monthly in-hand of ${CurrencyFormatter.formatInr(result.monthlyInHand)} plus annual variable payout of ${CurrencyFormatter.formatInr(result.annualVariablePay)}.",
+                planSummaryText = "Annual CTC: ${CurrencyFormatter.formatInr(result.annualCtc)}, Monthly Take-Home: ${CurrencyFormatter.formatInr(result.monthlyInHand)}, Annual Variable: ${CurrencyFormatter.formatInr(result.annualVariablePay)}, Annual TDS: ${CurrencyFormatter.formatInr(result.annualTds)}.",
                 additionalNotes = listOf(
-                    "Income Tax Deductions: TDS is calculated on annual taxable income of ${CurrencyFormatter.formatInr(result.taxableIncome)} after standard deduction.",
-                    "Provident Fund: Employee & Employer contribute 12% of basic pay to EPFO.",
-                    "Variable Pay Note: Variable bonuses and performance incentives are disbursed periodically (quarterly or annually) and are not included in regular monthly in-hand."
+                    "Income-tax Act, 2025: Calculated pursuant to notified provisions (salary standard deduction ₹75,000, revised tax slabs, chapter deductions, and statutory rebate).",
+                    "Estimated TDS on Variable Pay: Variable bonus (${CurrencyFormatter.formatInr(result.annualVariablePay)}) is taxable (Estimated TDS: ${CurrencyFormatter.formatInr(estimatedTdsOnVariable)}) and shown as a separate annual payout in take-home summary.",
+                    "Provident Fund: Employee & Employer contribute 12% of basic pay to EPFO."
                 )
             )
         }
@@ -602,6 +637,107 @@ fun CtcInHandCalculatorView(
             data = standardData,
             modifier = Modifier.testTag("ctc_inhand_result_card")
         )
+
+        // Dynamic Tax Slab Breakdown Card
+        val dynamicSlabs = remember(result.taxableIncome, isNewRegime) {
+            CtcInHandDomainCalculator.computeTaxSlabBreakdown(result.taxableIncome, isNewRegime)
+        }
+
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("tax_slab_breakdown_card"),
+            cornerRadius = 16.dp,
+            border = BorderStroke(1.dp, Color(0x3338BDF8))
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Statutory Tax Slabs ($selectedFinancialYear)",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF38BDF8)
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (isNewRegime) Color(0x2210B981) else Color(0x22FBBF24)
+                    ) {
+                        Text(
+                            text = if (isNewRegime) "NEW REGIME" else "OLD REGIME",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isNewRegime) EmeraldPrimary else Color(0xFFFBBF24),
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Taxable Income: ${CurrencyFormatter.formatInr(result.taxableIncome)}  |  Total Deductions: ${CurrencyFormatter.formatInr(result.totalDeductions)}",
+                    fontSize = 11.sp,
+                    color = TextSecondary
+                )
+
+                HorizontalDivider(color = Color(0x1AFFFFFF))
+
+                // Slab headers
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Income Slab", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextSecondary, modifier = Modifier.weight(1.8f))
+                    Text("Taxable", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextSecondary, modifier = Modifier.weight(1.2f))
+                    Text("Rate", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextSecondary, modifier = Modifier.weight(0.8f))
+                    Text("Tax (₹)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextSecondary, modifier = Modifier.weight(1.2f))
+                }
+
+                dynamicSlabs.forEach { item ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(item.slabLabel, fontSize = 11.sp, color = TextPrimary, modifier = Modifier.weight(1.8f))
+                        Text(CurrencyFormatter.formatCompactInr(item.slabTaxableAmount), fontSize = 11.sp, color = TextSecondary, modifier = Modifier.weight(1.2f))
+                        Text("${item.taxRatePercent}%", fontSize = 11.sp, color = if (item.taxRatePercent > BigDecimal.ZERO) Color(0xFFF43F5E) else TextMuted, modifier = Modifier.weight(0.8f))
+                        Text(CurrencyFormatter.formatInr(item.taxCalculated), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = TextPrimary, modifier = Modifier.weight(1.2f))
+                    }
+                }
+
+                HorizontalDivider(color = Color(0x1AFFFFFF))
+
+                if (isNewRegime && result.taxableIncome <= BigDecimal("1200000") && result.taxableIncome > BigDecimal.ZERO) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0x2210B981),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "✓ Section 87A Full Rebate: ₹0 Tax Payable for Taxable Income up to ₹12,00,000 under $selectedFinancialYear.",
+                            fontSize = 11.sp,
+                            color = EmeraldPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Total Annual Tax Payable (incl. 4% cess):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text(CurrencyFormatter.formatInr(result.annualTds), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (result.annualTds > BigDecimal.ZERO) Color(0xFFF43F5E) else EmeraldPrimary)
+                }
+            }
+        }
 
         // Save Scenario Button
         Button(

@@ -56,6 +56,7 @@ fun AboutScreen(
     val lastVerifiedTs by ruleRepo.lastVerifiedTimestamp.collectAsState(initial = null)
     var isSyncing by remember { mutableStateOf(false) }
     var showRulesDialog by remember { mutableStateOf(false) }
+    var showLicensesDialog by remember { mutableStateOf(false) }
 
     val formattedVerifiedDate = remember(lastVerifiedTs) {
         val ts = lastVerifiedTs ?: System.currentTimeMillis()
@@ -396,6 +397,42 @@ fun AboutScreen(
 
         item {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Open Source & Software Transparency",
+                        color = LimeAccent,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "NexzyMoney is built using verified permissive open-source libraries (Apache 2.0, MIT) and SIL Open Font typography. No copyleft GPL or AGPL code is included.",
+                        color = TextPrimary,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
+                    )
+                    OutlinedButton(
+                        onClick = { showLicensesDialog = true },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = EmeraldLight),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_source_licenses_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.VerifiedUser,
+                            contentDescription = "Open Source Licenses",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Open Source Licenses", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        item {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Disclaimer",
@@ -417,6 +454,12 @@ fun AboutScreen(
     if (showRulesDialog) {
         VerifiedRulesDialog(
             onDismissRequest = { showRulesDialog = false }
+        )
+    }
+
+    if (showLicensesDialog) {
+        com.example.ui.components.OpenSourceLicensesDialog(
+            onDismissRequest = { showLicensesDialog = false }
         )
     }
 }

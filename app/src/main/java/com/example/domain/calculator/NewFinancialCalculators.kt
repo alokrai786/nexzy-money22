@@ -157,7 +157,15 @@ data class CtcInHandInputs(
     val monthlyRentPaid: BigDecimal = BigDecimal.ZERO,
     val isMetroCity: Boolean = false,
     val deduction80C: BigDecimal = BigDecimal.ZERO,
-    val deduction80D: BigDecimal = BigDecimal.ZERO
+    val deduction80D: BigDecimal = BigDecimal.ZERO,
+    val financialYear: String = "FY 2025-26" // Options: "FY 2025-26", "FY 2026-27"
+)
+
+data class TaxSlabBreakdownItem(
+    val slabLabel: String,
+    val slabTaxableAmount: BigDecimal,
+    val taxRatePercent: BigDecimal,
+    val taxCalculated: BigDecimal
 )
 
 data class CtcInHandResult(
@@ -172,9 +180,11 @@ data class CtcInHandResult(
     val monthlyTds: BigDecimal,
     val annualTds: BigDecimal,
     val annualVariablePay: BigDecimal,
+    val totalAnnualTakeHome: BigDecimal,
     val taxableIncome: BigDecimal,
     val hraExemption: BigDecimal,
-    val totalDeductions: BigDecimal
+    val totalDeductions: BigDecimal,
+    val financialYear: String = "FY 2025-26"
 )
 
 object CtcInHandDomainCalculator {
@@ -193,9 +203,11 @@ object CtcInHandDomainCalculator {
                 monthlyTds = BigDecimal.ZERO,
                 annualTds = BigDecimal.ZERO,
                 annualVariablePay = BigDecimal.ZERO,
+                totalAnnualTakeHome = BigDecimal.ZERO,
                 taxableIncome = BigDecimal.ZERO,
                 hraExemption = BigDecimal.ZERO,
-                totalDeductions = BigDecimal.ZERO
+                totalDeductions = BigDecimal.ZERO,
+                financialYear = inputs.financialYear
             )
         }
 
@@ -226,9 +238,13 @@ object CtcInHandDomainCalculator {
         } else BigDecimal.ZERO
         val gratuityMonthly = gratuityAnnual.divide(BigDecimal(12), 2, RoundingMode.HALF_UP)
 
-        // Gross salary excludes employer PF, gratuity, and variable bonus
-        val grossAnnual = ctc.subtract(variableAnnual).subtract(employerPfAnnual).subtract(gratuityAnnual).max(BigDecimal.ZERO)
-        val grossMonthly = grossAnnual.divide(BigDecimal(12), 2, RoundingMode.HALF_UP)
+        // Fixed Gross salary excludes employer PF, gratuity, and variable bonus (paid annually/periodically)
+        val fixedGrossAnnual = ctc.subtract(variableAnnual).subtract(employerPfAnnual).subtract(gratuityAnnual).max(BigDecimal.ZERO)
+        val fixedGrossMonthly = fixedGrossAnnual.divide(BigDecimal(12), 2, RoundingMode.HALF_UP)
+
+        // Total Gross Salary includes variable pay because Variable Pay is fully taxable!
+        // Total Gross Annual = CTC - Employer PF - Gratuity = Fixed Gross + Variable Pay
+        val totalGrossAnnual = fixedGrossAnnual.add(variableAnnual)
 
         // Professional Tax
         val ptAnnual = inputs.professionalTaxState.annualTax
@@ -265,24 +281,26 @@ object CtcInHandDomainCalculator {
             stdDeduction.add(deductions80C).add(deductions80D).add(hraExemption)
         }
 
-        val taxableIncome = grossAnnual.subtract(totalDeductions).max(BigDecimal.ZERO)
+        // Taxable income includes variable pay minus statutory deductions
+        val taxableIncome = totalGrossAnnual.subtract(totalDeductions).max(BigDecimal.ZERO)
         val annualTax = computeTax(taxableIncome, inputs.isNewTaxRegime)
         val monthlyTds = annualTax.divide(BigDecimal(12), 2, RoundingMode.HALF_UP)
 
-        // In-Hand Monthly = Gross Monthly - Employee PF - Professional Tax - Monthly TDS
-        val monthlyInHand = grossMonthly
+        // Monthly In-Hand = Fixed Gross Monthly - Employee PF - Professional Tax - Monthly TDS
+        val monthlyInHand = fixedGrossMonthly
             .subtract(employeePfMonthly)
             .subtract(ptMonthly)
             .subtract(monthlyTds)
             .max(BigDecimal.ZERO)
 
         val annualInHand = monthlyInHand.multiply(BigDecimal(12))
+        val totalAnnualTakeHome = annualInHand.add(variableAnnual)
 
         return CtcInHandResult(
             annualCtc = ctc,
             monthlyInHand = monthlyInHand,
             annualInHand = annualInHand,
-            grossMonthlySalary = grossMonthly,
+            grossMonthlySalary = fixedGrossMonthly,
             monthlyEmployeePf = employeePfMonthly,
             monthlyEmployerPf = employerPfMonthly,
             monthlyGratuity = gratuityMonthly,
@@ -290,37 +308,22 @@ object CtcInHandDomainCalculator {
             monthlyTds = monthlyTds,
             annualTds = annualTax,
             annualVariablePay = variableAnnual,
+            totalAnnualTakeHome = totalAnnualTakeHome,
             taxableIncome = taxableIncome,
             hraExemption = hraExemption,
-            totalDeductions = totalDeductions
+            totalDeductions = totalDeductions,
+            financialYear = inputs.financialYear
         )
     }
 
     /**
-     * Computes annual tax according to statutory tax slabs, Section 87A rebate,
-     * and statutory Marginal Relief for incomes marginally above rebate thresholds.
+     * Computes base slab tax before rebate, marginal relief, and surcharge.
      */
-    fun computeTax(taxable: BigDecimal, isNewRegime: Boolean): BigDecimal {
-        if (taxable <= BigDecimal.ZERO) return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
-        val cessRate = NexzyRemoteConfig.cessRate.divide(BigDecimal(100), 4, RoundingMode.HALF_UP)
-        val cessFactor = BigDecimal.ONE.add(cessRate)
+    fun computeBaseSlabTax(taxable: BigDecimal, isNewRegime: Boolean): BigDecimal {
+        if (taxable <= BigDecimal.ZERO) return BigDecimal.ZERO
+        var slabTax = BigDecimal.ZERO
 
-        return if (isNewRegime) {
-            val rebateLimit = NexzyRemoteConfig.newRegimeRebateLimit87A // ₹12,00,000
-
-            // If taxable income <= ₹12,00,000, 100% Section 87A rebate applies -> ₹0 tax
-            if (taxable <= rebateLimit) return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
-
-            // Slabs under New Tax Regime (Budget 2025):
-            // 0 - 4L: 0%
-            // 4L - 8L: 5% (max ₹20,000)
-            // 8L - 12L: 10% (max ₹40,000)
-            // 12L - 16L: 15% (max ₹60,000)
-            // 16L - 20L: 20% (max ₹80,000)
-            // 20L - 24L: 25% (max ₹1,00,000)
-            // > 24L: 30%
-            var slabTax = BigDecimal.ZERO
-
+        if (isNewRegime) {
             if (taxable > BigDecimal("400000")) {
                 val s1 = taxable.min(BigDecimal("800000")).subtract(BigDecimal("400000"))
                 slabTax = slabTax.add(s1.multiply(BigDecimal("0.05")))
@@ -345,25 +348,7 @@ object CtcInHandDomainCalculator {
                 val s6 = taxable.subtract(BigDecimal("2400000"))
                 slabTax = slabTax.add(s6.multiply(BigDecimal("0.30")))
             }
-
-            // Statutory Marginal Relief under Section 87A:
-            // For taxable income in excess of ₹12,00,000, tax before cess cannot exceed
-            // the excess income earned above ₹12,00,000 (i.e. Tax <= Income - 12L).
-            val excessIncomeOverRebate = taxable.subtract(rebateLimit).max(BigDecimal.ZERO)
-            val taxBeforeCess = slabTax.min(excessIncomeOverRebate)
-
-            taxBeforeCess.multiply(cessFactor).setScale(2, RoundingMode.HALF_UP)
         } else {
-            val rebateLimit = NexzyRemoteConfig.oldRegimeRebateLimit87A // ₹5,00,000
-
-            // Old Regime Slabs:
-            // 0 - 2.5L: Nil
-            // 2.5L - 5L: 5% (max ₹12,500)
-            // 5L - 10L: 20% (max ₹1,00,000)
-            // > 10L: 30%
-            if (taxable <= rebateLimit) return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
-
-            var slabTax = BigDecimal.ZERO
             if (taxable > BigDecimal("250000")) {
                 val s1 = taxable.min(BigDecimal("500000")).subtract(BigDecimal("250000"))
                 slabTax = slabTax.add(s1.multiply(BigDecimal("0.05")))
@@ -376,13 +361,254 @@ object CtcInHandDomainCalculator {
                 val s3 = taxable.subtract(BigDecimal("1000000"))
                 slabTax = slabTax.add(s3.multiply(BigDecimal("0.30")))
             }
-
-            // Marginal relief for income just above 5L
-            val excessIncome = taxable.subtract(rebateLimit).max(BigDecimal.ZERO)
-            val taxBeforeCess = slabTax.min(excessIncome)
-
-            taxBeforeCess.multiply(cessFactor).setScale(2, RoundingMode.HALF_UP)
         }
+        return slabTax.setScale(2, RoundingMode.HALF_UP)
+    }
+
+    /**
+     * Computes annual tax according to statutory tax slabs, Section 87A rebate,
+     * statutory Marginal Relief, and Surcharge under Income-tax Act, 2025.
+     */
+    fun computeTax(taxable: BigDecimal, isNewRegime: Boolean): BigDecimal {
+        if (taxable <= BigDecimal.ZERO) return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+        val cessRate = NexzyRemoteConfig.cessRate.divide(BigDecimal(100), 4, RoundingMode.HALF_UP)
+        val cessFactor = BigDecimal.ONE.add(cessRate)
+
+        val rebateLimit = if (isNewRegime) NexzyRemoteConfig.newRegimeRebateLimit87A else NexzyRemoteConfig.oldRegimeRebateLimit87A
+        if (taxable <= rebateLimit) return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+
+        val slabTax = computeBaseSlabTax(taxable, isNewRegime)
+
+        // Marginal Relief for Section 87A rebate:
+        // For income marginally exceeding rebate threshold, tax before surcharge/cess
+        // cannot exceed the excess income above rebate limit.
+        val excessIncome = taxable.subtract(rebateLimit).max(BigDecimal.ZERO)
+        val taxBeforeSurcharge = slabTax.min(excessIncome)
+
+        // Surcharge with statutory Marginal Relief under Income-tax Act, 2025
+        val (_, taxBeforeCess) = computeTaxWithSurchargeMarginalRelief(
+            taxable = taxable,
+            baseTaxPayable = taxBeforeSurcharge,
+            isNewRegime = isNewRegime
+        )
+
+        return taxBeforeCess.multiply(cessFactor).setScale(2, RoundingMode.HALF_UP)
+    }
+
+    /**
+     * Calculates tax and surcharge with statutory Marginal Relief under Income-tax Act, 2025.
+     * Marginal Relief applies when total income marginally exceeds a surcharge threshold:
+     * - Threshold 1: ₹50,00,000 (Surcharge 10%). Tax + Surcharge cannot exceed Tax(₹50L) + (Income - ₹50L)
+     * - Threshold 2: ₹1,00,00,000 (Surcharge 15%). Tax + Surcharge cannot exceed [Tax(₹1Cr) + 10% Surcharge] + (Income - ₹1Cr)
+     * - Threshold 3: ₹2,00,00,000 (Surcharge 25%). Tax + Surcharge cannot exceed [Tax(₹2Cr) + 15% Surcharge] + (Income - ₹2Cr)
+     * In the new regime, surcharge is strictly capped at 25%.
+     */
+    fun computeTaxWithSurchargeMarginalRelief(
+        taxable: BigDecimal,
+        baseTaxPayable: BigDecimal,
+        isNewRegime: Boolean
+    ): Pair<BigDecimal, BigDecimal> { // Pair(surchargeAmount, taxBeforeCess)
+        val t50L = BigDecimal("5000000.00")
+        val t1Cr = BigDecimal("10000000.00")
+        val t2Cr = BigDecimal("20000000.00")
+
+        if (taxable <= t50L) {
+            return Pair(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP), baseTaxPayable)
+        }
+
+        val surchargeRate: BigDecimal
+        val capTaxBeforeCess: BigDecimal
+
+        when {
+            taxable > t2Cr -> {
+                // Surcharge is 25% (capped at 25% in new regime)
+                surchargeRate = BigDecimal("0.25")
+                // Threshold is 2 Cr where previous tier surcharge rate was 15%
+                val baseTaxAt2Cr = computeBaseSlabTax(t2Cr, isNewRegime)
+                val surchargeAt2Cr = baseTaxAt2Cr.multiply(BigDecimal("0.15")).setScale(2, RoundingMode.HALF_UP)
+                val taxPlusSurchargeAt2Cr = baseTaxAt2Cr.add(surchargeAt2Cr)
+                val excessOver2Cr = taxable.subtract(t2Cr)
+                capTaxBeforeCess = taxPlusSurchargeAt2Cr.add(excessOver2Cr)
+            }
+            taxable > t1Cr -> {
+                // Surcharge is 15%
+                surchargeRate = BigDecimal("0.15")
+                // Threshold is 1 Cr where previous tier surcharge rate was 10%
+                val baseTaxAt1Cr = computeBaseSlabTax(t1Cr, isNewRegime)
+                val surchargeAt1Cr = baseTaxAt1Cr.multiply(BigDecimal("0.10")).setScale(2, RoundingMode.HALF_UP)
+                val taxPlusSurchargeAt1Cr = baseTaxAt1Cr.add(surchargeAt1Cr)
+                val excessOver1Cr = taxable.subtract(t1Cr)
+                capTaxBeforeCess = taxPlusSurchargeAt1Cr.add(excessOver1Cr)
+            }
+            else -> { // taxable > 50L up to 1 Cr
+                // Surcharge is 10%
+                surchargeRate = BigDecimal("0.10")
+                // Threshold is 50L where surcharge was 0%
+                val baseTaxAt50L = computeBaseSlabTax(t50L, isNewRegime)
+                val excessOver50L = taxable.subtract(t50L)
+                capTaxBeforeCess = baseTaxAt50L.add(excessOver50L)
+            }
+        }
+
+        val normalSurcharge = baseTaxPayable.multiply(surchargeRate).setScale(2, RoundingMode.HALF_UP)
+        val normalTaxPlusSurcharge = baseTaxPayable.add(normalSurcharge)
+
+        val finalTaxBeforeCess = normalTaxPlusSurcharge.min(capTaxBeforeCess)
+        val finalSurcharge = finalTaxBeforeCess.subtract(baseTaxPayable).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+        return Pair(finalSurcharge, finalTaxBeforeCess.setScale(2, RoundingMode.HALF_UP))
+    }
+
+    data class ComprehensiveTaxResult(
+        val normalIncome: BigDecimal,
+        val equityStcg: BigDecimal,
+        val equityLtcg: BigDecimal,
+        val totalTaxableIncome: BigDecimal,
+        val normalTaxBeforeRebate: BigDecimal,
+        val section87aRebate: BigDecimal,
+        val normalTaxAfterRebate: BigDecimal,
+        val stcgTax: BigDecimal,
+        val ltcgTax: BigDecimal,
+        val totalTaxBeforeSurcharge: BigDecimal,
+        val surchargeAmount: BigDecimal,
+        val cessAmount: BigDecimal,
+        val totalTaxPayable: BigDecimal
+    )
+
+    /**
+     * Computes comprehensive tax on combined Salary and Special-rate Capital Gains.
+     * Rebate applies ONLY to normal salary tax when total income <= ₹12L;
+     * rebate is strictly NOT allowable against special-rate equity STCG (@ 20%)
+     * or equity LTCG (@ 12.5% above ₹1.25L).
+     */
+    fun computeComprehensiveTax(
+        normalTaxableIncome: BigDecimal,
+        equityStcgGain: BigDecimal = BigDecimal.ZERO,
+        equityLtcgGainAbove125k: BigDecimal = BigDecimal.ZERO,
+        isNewRegime: Boolean = true
+    ): ComprehensiveTaxResult {
+        val normal = normalTaxableIncome.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+        val stcg = equityStcgGain.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+        val ltcg = equityLtcgGainAbove125k.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+        val totalIncome = normal.add(stcg).add(ltcg).setScale(2, RoundingMode.HALF_UP)
+
+        val rebateLimit = if (isNewRegime) NexzyRemoteConfig.newRegimeRebateLimit87A else NexzyRemoteConfig.oldRegimeRebateLimit87A
+
+        val normalSlabTax = computeBaseSlabTax(normal, isNewRegime)
+
+        // Rebate applies ONLY to normal tax and ONLY if total income <= rebateLimit
+        val rebate87A = if (totalIncome <= rebateLimit) {
+            normalSlabTax
+        } else {
+            BigDecimal.ZERO
+        }
+        val normalTaxAfterRebate = normalSlabTax.subtract(rebate87A).max(BigDecimal.ZERO)
+
+        // Special rate taxes:
+        // STCG on listed equity @ 20%
+        // LTCG on listed equity exceeding ₹1.25L (equity LTCG) @ 12.5%
+        val stcgTax = stcg.multiply(BigDecimal("0.20")).setScale(2, RoundingMode.HALF_UP)
+        val ltcgTax = ltcg.multiply(BigDecimal("0.125")).setScale(2, RoundingMode.HALF_UP)
+
+        val taxBeforeSurcharge = normalTaxAfterRebate.add(stcgTax).add(ltcgTax)
+
+        val (surcharge, taxBeforeCess) = computeTaxWithSurchargeMarginalRelief(
+            taxable = totalIncome,
+            baseTaxPayable = taxBeforeSurcharge,
+            isNewRegime = isNewRegime
+        )
+
+        val cessRate = NexzyRemoteConfig.cessRate.divide(BigDecimal(100), 4, RoundingMode.HALF_UP)
+        val cess = taxBeforeCess.multiply(cessRate).setScale(2, RoundingMode.HALF_UP)
+        val totalTax = taxBeforeCess.add(cess)
+
+        return ComprehensiveTaxResult(
+            normalIncome = normal,
+            equityStcg = stcg,
+            equityLtcg = ltcg,
+            totalTaxableIncome = totalIncome,
+            normalTaxBeforeRebate = normalSlabTax,
+            section87aRebate = rebate87A,
+            normalTaxAfterRebate = normalTaxAfterRebate,
+            stcgTax = stcgTax,
+            ltcgTax = ltcgTax,
+            totalTaxBeforeSurcharge = taxBeforeSurcharge,
+            surchargeAmount = surcharge,
+            cessAmount = cess,
+            totalTaxPayable = totalTax
+        )
+    }
+
+    /**
+     * Generates exact itemized tax slab breakdown from the exact engine data structure.
+     */
+    fun computeTaxSlabBreakdown(taxable: BigDecimal, isNewRegime: Boolean): List<TaxSlabBreakdownItem> {
+        val list = mutableListOf<TaxSlabBreakdownItem>()
+        if (taxable <= BigDecimal.ZERO) return list
+
+        if (isNewRegime) {
+            // Slab 1: Up to ₹4,00,000 (0%)
+            val s1Amt = taxable.min(BigDecimal("400000"))
+            list.add(TaxSlabBreakdownItem("₹0 to ₹4,00,000", s1Amt, BigDecimal.ZERO, BigDecimal.ZERO))
+
+            // Slab 2: ₹4,00,001 to ₹8,00,000 (5%)
+            if (taxable > BigDecimal("400000")) {
+                val s2Amt = taxable.min(BigDecimal("800000")).subtract(BigDecimal("400000"))
+                val s2Tax = s2Amt.multiply(BigDecimal("0.05")).setScale(2, RoundingMode.HALF_UP)
+                list.add(TaxSlabBreakdownItem("₹4,00,001 to ₹8,00,000", s2Amt, BigDecimal("5.0"), s2Tax))
+            }
+            // Slab 3: ₹8,00,001 to ₹12,00,000 (10%)
+            if (taxable > BigDecimal("800000")) {
+                val s3Amt = taxable.min(BigDecimal("1200000")).subtract(BigDecimal("800000"))
+                val s3Tax = s3Amt.multiply(BigDecimal("0.10")).setScale(2, RoundingMode.HALF_UP)
+                list.add(TaxSlabBreakdownItem("₹8,00,001 to ₹12,00,000", s3Amt, BigDecimal("10.0"), s3Tax))
+            }
+            // Slab 4: ₹12,00,001 to ₹16,00,000 (15%)
+            if (taxable > BigDecimal("1200000")) {
+                val s4Amt = taxable.min(BigDecimal("1600000")).subtract(BigDecimal("1200000"))
+                val s4Tax = s4Amt.multiply(BigDecimal("0.15")).setScale(2, RoundingMode.HALF_UP)
+                list.add(TaxSlabBreakdownItem("₹12,00,001 to ₹16,00,000", s4Amt, BigDecimal("15.0"), s4Tax))
+            }
+            // Slab 5: ₹16,00,001 to ₹20,00,000 (20%)
+            if (taxable > BigDecimal("1600000")) {
+                val s5Amt = taxable.min(BigDecimal("2000000")).subtract(BigDecimal("1600000"))
+                val s5Tax = s5Amt.multiply(BigDecimal("0.20")).setScale(2, RoundingMode.HALF_UP)
+                list.add(TaxSlabBreakdownItem("₹16,00,001 to ₹20,00,000", s5Amt, BigDecimal("20.0"), s5Tax))
+            }
+            // Slab 6: ₹20,00,001 to ₹24,00,000 (25%)
+            if (taxable > BigDecimal("2000000")) {
+                val s6Amt = taxable.min(BigDecimal("2400000")).subtract(BigDecimal("2000000"))
+                val s6Tax = s6Amt.multiply(BigDecimal("0.25")).setScale(2, RoundingMode.HALF_UP)
+                list.add(TaxSlabBreakdownItem("₹20,00,001 to ₹24,00,000", s6Amt, BigDecimal("25.0"), s6Tax))
+            }
+            // Slab 7: Above ₹24,00,000 (30%)
+            if (taxable > BigDecimal("2400000")) {
+                val s7Amt = taxable.subtract(BigDecimal("2400000"))
+                val s7Tax = s7Amt.multiply(BigDecimal("0.30")).setScale(2, RoundingMode.HALF_UP)
+                list.add(TaxSlabBreakdownItem("Above ₹24,00,000", s7Amt, BigDecimal("30.0"), s7Tax))
+            }
+        } else {
+            // Old Regime
+            val s1Amt = taxable.min(BigDecimal("250000"))
+            list.add(TaxSlabBreakdownItem("₹0 to ₹2,50,000", s1Amt, BigDecimal.ZERO, BigDecimal.ZERO))
+
+            if (taxable > BigDecimal("250000")) {
+                val s2Amt = taxable.min(BigDecimal("500000")).subtract(BigDecimal("250000"))
+                val s2Tax = s2Amt.multiply(BigDecimal("0.05")).setScale(2, RoundingMode.HALF_UP)
+                list.add(TaxSlabBreakdownItem("₹2,50,001 to ₹5,00,000", s2Amt, BigDecimal("5.0"), s2Tax))
+            }
+            if (taxable > BigDecimal("500000")) {
+                val s3Amt = taxable.min(BigDecimal("1000000")).subtract(BigDecimal("500000"))
+                val s3Tax = s3Amt.multiply(BigDecimal("0.20")).setScale(2, RoundingMode.HALF_UP)
+                list.add(TaxSlabBreakdownItem("₹5,00,001 to ₹10,00,000", s3Amt, BigDecimal("20.0"), s3Tax))
+            }
+            if (taxable > BigDecimal("1000000")) {
+                val s4Amt = taxable.subtract(BigDecimal("1000000"))
+                val s4Tax = s4Amt.multiply(BigDecimal("0.30")).setScale(2, RoundingMode.HALF_UP)
+                list.add(TaxSlabBreakdownItem("Above ₹10,00,000", s4Amt, BigDecimal("30.0"), s4Tax))
+            }
+        }
+
+        return list
     }
 }
 

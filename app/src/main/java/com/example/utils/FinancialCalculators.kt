@@ -612,37 +612,21 @@ object FinancialCalculators {
         extraMonthlyPrepayment: Double,
         oneTimeLumpSum: Double = 0.0
     ): PrepaymentResult {
-        val baseResult = calculateHomeLoanEmi(loanAmount, annualRate, tenureYears)
-        val r = (annualRate / 100.0) / 12.0
-        val origEmi = baseResult.monthlyEmi
-        val origTotalInterest = baseResult.totalInterest
-
-        var balance = max(0.0, loanAmount - oneTimeLumpSum)
-        var months = 0
-        var newTotalInterest = 0.0
-        val monthlyTotalPay = origEmi + extraMonthlyPrepayment
-
-        while (balance > 0.0 && months < tenureYears * 12 * 2) {
-            months++
-            val interestMonth = balance * r
-            newTotalInterest += interestMonth
-            val principalMonth = monthlyTotalPay - interestMonth
-            balance -= principalMonth
-            if (balance <= 0.0) break
-        }
-
-        val originalMonths = tenureYears * 12
-        val monthsSaved = max(0, originalMonths - months)
-        val interestSaved = max(0.0, origTotalInterest - newTotalInterest)
-
+        val res = com.example.domain.calculator.UnifiedEmiEngine.calculatePrepayment(
+            principal = loanAmount,
+            annualRatePercent = annualRate,
+            originalTenureMonths = tenureYears * 12,
+            extraMonthlyPayment = extraMonthlyPrepayment,
+            lumpSumPrepayment = oneTimeLumpSum
+        )
         return PrepaymentResult(
-            originalEmi = origEmi,
-            originalTotalInterest = origTotalInterest,
-            newTotalInterest = newTotalInterest,
-            totalInterestSaved = interestSaved,
-            originalTenureMonths = originalMonths,
-            newTenureMonths = months,
-            monthsSaved = monthsSaved
+            originalEmi = res.originalEmi,
+            originalTotalInterest = res.originalTotalInterest,
+            newTotalInterest = res.newTotalInterest,
+            totalInterestSaved = res.totalInterestSaved,
+            originalTenureMonths = res.originalTenureMonths,
+            newTenureMonths = res.newTenureMonths,
+            monthsSaved = res.monthsSaved
         )
     }
 
@@ -792,6 +776,13 @@ object FinancialCalculators {
             )
         }
 
+        val todaysAnnualExpense = monthlyExpense * 12.0
+        val corpusInTodaysMoney = if (abs(realRate) > 0.0001) {
+            todaysAnnualExpense * ((1.0 - (1.0 + realRate).pow(-yearsInRetire.toDouble())) / realRate)
+        } else {
+            todaysAnnualExpense * yearsInRetire.toDouble()
+        }
+
         return RetirementResult(
             yearsToRetire = yearsToRetire,
             yearsInRetirement = yearsInRetire,
@@ -810,7 +801,8 @@ object FinancialCalculators {
             isOnTrack = isOnTrack,
             readinessPercent = readinessPercent,
             additionalMonthlySavingsNeeded = additionalSavings,
-            schedule = schedule
+            schedule = schedule,
+            corpusInTodaysMoney = corpusInTodaysMoney
         )
     }
 

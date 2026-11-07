@@ -13,11 +13,7 @@
 -keep @androidx.room.Dao interface * { *; }
 -dontwarn androidx.room.paging.**
 
-# 3. Preserve iTextG PDF Generation classes (Required for PDF export)
--keep class com.itextpdf.** { *; }
--dontwarn com.itextpdf.**
-
-# 4. Preserve Moshi JSON Serialization
+# 3. Preserve Moshi JSON Serialization
 -keepattributes Signature, InnerClasses, EnclosingMethod
 -keepattributes RuntimeVisibleAnnotations, RuntimeVisibleParameterAnnotations
 -keepclassmembers,allowobfuscation class * {

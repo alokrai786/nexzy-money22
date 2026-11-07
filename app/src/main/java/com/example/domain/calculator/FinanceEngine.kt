@@ -26,12 +26,14 @@ object FinanceEngine {
     fun calculateSip(
         monthlyInvestment: Double,
         annualReturnRate: Double,
-        tenureYears: Int
+        tenureYears: Int,
+        isStartOfMonth: Boolean = true
     ): SipResult {
         return UnifiedCompoundingEngine.calculateRegularSip(
             monthlyInvestment = monthlyInvestment,
             annualReturnRate = annualReturnRate,
-            tenureYears = tenureYears
+            tenureYears = tenureYears,
+            isStartOfMonth = isStartOfMonth
         )
     }
 
@@ -39,13 +41,15 @@ object FinanceEngine {
         initialMonthlyInvestment: Double,
         annualStepUpPercent: Double,
         expectedReturnRate: Double,
-        tenureYears: Int
+        tenureYears: Int,
+        isStartOfMonth: Boolean = true
     ): StepUpSipResult {
         return UnifiedCompoundingEngine.calculateStepUpSip(
             initialMonthlyInvestment = initialMonthlyInvestment,
             annualStepUpPercent = annualStepUpPercent,
             expectedReturnRate = expectedReturnRate,
-            tenureYears = tenureYears
+            tenureYears = tenureYears,
+            isStartOfMonth = isStartOfMonth
         )
     }
 
@@ -54,14 +58,16 @@ object FinanceEngine {
         targetYears: Int,
         expectedReturnRate: Double,
         existingSavings: Double = 0.0,
-        annualStepUpPercent: Double = 0.0
+        annualStepUpPercent: Double = 0.0,
+        isStartOfMonth: Boolean = true
     ): UnifiedCompoundingEngine.GoalSipResult {
         return UnifiedCompoundingEngine.calculateGoalSip(
             targetCorpus = targetCorpus,
             targetYears = targetYears,
             expectedReturnRate = expectedReturnRate,
             existingSavings = existingSavings,
-            annualStepUpPercent = annualStepUpPercent
+            annualStepUpPercent = annualStepUpPercent,
+            isStartOfMonth = isStartOfMonth
         )
     }
 
@@ -258,4 +264,43 @@ object FinanceEngine {
             sellValue = sellValue
         )
     }
+
+    // ========================================================================
+    // 5. GOODS & SERVICES TAX (GST) ENGINE
+    // ========================================================================
+
+    fun calculateGst(
+        amount: BigDecimal,
+        ratePercent: BigDecimal,
+        isGstInclusive: Boolean,
+        isInterState: Boolean = false,
+        roundToNearestRupee: Boolean = false,
+        reverseChargeApplicable: Boolean = false
+    ): GstResult {
+        return com.example.utils.GstEngine.calculateGst(
+            amount = amount,
+            ratePercent = ratePercent,
+            isGstInclusive = isGstInclusive,
+            isInterState = isInterState,
+            roundToNearestRupee = roundToNearestRupee,
+            reverseChargeApplicable = reverseChargeApplicable
+        )
+    }
+
+    fun calculateGst(
+        amount: Double,
+        ratePercent: Double,
+        isGstInclusive: Boolean,
+        isInterState: Boolean = false,
+        reverseChargeApplicable: Boolean = false
+    ): GstResult {
+        return com.example.utils.GstEngine.calculateGst(
+            amount = amount,
+            ratePercent = ratePercent,
+            isGstInclusive = isGstInclusive,
+            isInterState = isInterState,
+            reverseChargeApplicable = reverseChargeApplicable
+        )
+    }
 }
+

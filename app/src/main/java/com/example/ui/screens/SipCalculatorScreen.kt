@@ -32,6 +32,7 @@ import com.example.ui.components.DonutChart
 import com.example.ui.components.DownloadReportDialog
 import com.example.ui.components.FinancialResultActionsRow
 import com.example.ui.components.GlassCard
+import com.example.ui.components.HowItIsCalculatedCard
 import com.example.ui.components.SavingsGrowthVisualization
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
@@ -54,6 +55,7 @@ fun SipCalculatorScreen(
     var timePeriodYearsText by remember { mutableStateOf("10") }
     var stepUpRateText by remember { mutableStateOf("10.0") }
     var targetGoalText by remember { mutableStateOf(initialTargetCorpus.toLong().toString()) }
+    var isStartOfMonth by remember { mutableStateOf(true) } // Investment timing convention: Start of month vs End of month
     var showDownloadDialog by remember { mutableStateOf(false) }
 
     val monthlyInvestment = monthlyInvestmentText.toDoubleOrNull() ?: 10000.0
@@ -63,29 +65,32 @@ fun SipCalculatorScreen(
     val targetGoal = targetGoalText.toDoubleOrNull() ?: 10_000_000.0
 
     // Calculations based on mode
-    val regularResult = remember(monthlyInvestment, expectedReturnRate, timePeriodYears) {
+    val regularResult = remember(monthlyInvestment, expectedReturnRate, timePeriodYears, isStartOfMonth) {
         UnifiedCompoundingEngine.calculateRegularSip(
             monthlyInvestment = monthlyInvestment,
             annualReturnRate = expectedReturnRate,
-            tenureYears = timePeriodYears
+            tenureYears = timePeriodYears,
+            isStartOfMonth = isStartOfMonth
         )
     }
 
-    val stepUpResult = remember(monthlyInvestment, stepUpRate, expectedReturnRate, timePeriodYears) {
+    val stepUpResult = remember(monthlyInvestment, stepUpRate, expectedReturnRate, timePeriodYears, isStartOfMonth) {
         UnifiedCompoundingEngine.calculateStepUpSip(
             initialMonthlyInvestment = monthlyInvestment,
             annualStepUpPercent = stepUpRate,
             expectedReturnRate = expectedReturnRate,
-            tenureYears = timePeriodYears
+            tenureYears = timePeriodYears,
+            isStartOfMonth = isStartOfMonth
         )
     }
 
-    val goalResult = remember(targetGoal, timePeriodYears, expectedReturnRate, stepUpRate) {
+    val goalResult = remember(targetGoal, timePeriodYears, expectedReturnRate, stepUpRate, isStartOfMonth) {
         UnifiedCompoundingEngine.calculateGoalSip(
             targetCorpus = targetGoal,
             targetYears = timePeriodYears,
             expectedReturnRate = expectedReturnRate,
-            annualStepUpPercent = stepUpRate
+            annualStepUpPercent = stepUpRate,
+            isStartOfMonth = isStartOfMonth
         )
     }
 
@@ -239,6 +244,64 @@ fun SipCalculatorScreen(
                                 color = if (isSelected) Color(0xFF022C22) else TextSecondary,
                                 fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                // Investment Timing Toggle: Start vs End of Month
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Investment Timing",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = if (isStartOfMonth) "Start of month (Annuity Due: +1 mo compounding)" else "End of month (Ordinary Annuity)",
+                            fontSize = 10.5.sp,
+                            color = EmeraldPrimary
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(DarkSurfaceElevated)
+                            .border(1.dp, GlassBorderSubtle, RoundedCornerShape(10.dp))
+                            .padding(2.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (isStartOfMonth) EmeraldPrimary else Color.Transparent)
+                                .clickable { isStartOfMonth = true }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "Start of Month",
+                                fontSize = 11.sp,
+                                fontWeight = if (isStartOfMonth) FontWeight.Bold else FontWeight.Normal,
+                                color = if (isStartOfMonth) Color(0xFF022C22) else TextSecondary
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (!isStartOfMonth) EmeraldPrimary else Color.Transparent)
+                                .clickable { isStartOfMonth = false }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "End of Month",
+                                fontSize = 11.sp,
+                                fontWeight = if (!isStartOfMonth) FontWeight.Bold else FontWeight.Normal,
+                                color = if (!isStartOfMonth) Color(0xFF022C22) else TextSecondary
                             )
                         }
                     }
@@ -866,6 +929,28 @@ fun SipCalculatorScreen(
                     }
                 }
             }
+        }
+
+        // How This Is Calculated Card
+        item {
+            HowItIsCalculatedCard(
+                formulaTitle = "SIP Wealth Compounding Formulas",
+                formulaExpression = if (isStartOfMonth)
+                    "Start of Month (Annuity Due): FV = P × [((1 + r)^n - 1) / r] × (1 + r)\nGoal SIP: Required SIP = Target / { [((1 + r)^n - 1) / r] × (1 + r) }"
+                else
+                    "End of Month (Ordinary Annuity): FV = P × [((1 + r)^n - 1) / r]\nGoal SIP: Required SIP = Target / [((1 + r)^n - 1) / r]",
+                workedExampleTitle = "Convention & Worked Example (₹10k/mo, 12% p.a., 10 Yrs)",
+                workedExampleDetails = listOf(
+                    "Monthly Return Rate (r) = 12% / 12 = 1.0% (0.01)",
+                    "Number of Installments (n) = 10 Years × 12 = 120 Months",
+                    "Total Principal Invested = ₹10,000 × 120 = ₹12,00,000",
+                    if (isStartOfMonth)
+                        "Active Convention: Start-of-Month (Annuity Due) gives ₹23,23,391 maturity (each installment compounds for 1 full extra month)."
+                    else
+                        "Active Convention: End-of-Month (Ordinary Annuity) gives ₹23,00,387 maturity.",
+                    "Goal Planning: Target ₹1 Crore in 15 yrs needs ${if (isStartOfMonth) "₹19,819/mo (Start of Month)" else "₹20,017/mo (End of Month)"}."
+                )
+            )
         }
 
         // Contextual Affiliate Card

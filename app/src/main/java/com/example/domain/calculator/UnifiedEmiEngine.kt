@@ -46,14 +46,14 @@ object UnifiedEmiEngine {
         val totalEstimatedTaxSavedAt30Percent: Double
     )
 
-    fun calculateEmi(
+    fun calculateEmiMonths(
         principal: Double,
         annualRatePercent: Double,
-        tenureYears: Int
+        months: Int
     ): EmiResult {
         val p = max(0.0, principal)
         val r = max(0.0, annualRatePercent)
-        val months = max(1, tenureYears * 12)
+        val m = max(1, months)
 
         if (p <= 0.0) {
             return EmiResult(0.0, 0.0, 0.0, 0.0, 0.0)
@@ -61,13 +61,13 @@ object UnifiedEmiEngine {
 
         val monthlyRate = (r / 100.0) / 12.0
         val emi = if (monthlyRate > 0.0) {
-            val factor = (1.0 + monthlyRate).pow(months.toDouble())
+            val factor = (1.0 + monthlyRate).pow(m.toDouble())
             p * monthlyRate * factor / (factor - 1.0)
         } else {
-            p / months
+            p / m
         }
 
-        val totalPayment = emi * months
+        val totalPayment = emi * m
         val totalInterest = max(0.0, totalPayment - p)
         val ratio = if (p > 0.0) (totalInterest / p) * 100.0 else 0.0
 
@@ -78,6 +78,73 @@ object UnifiedEmiEngine {
             totalPayment = roundTo2(totalPayment),
             interestToPrincipalRatioPercent = roundTo2(ratio)
         )
+    }
+
+    fun calculateEmi(
+        principal: Double,
+        annualRatePercent: Double,
+        tenureYears: Int
+    ): EmiResult {
+        return calculateEmiMonths(principal, annualRatePercent, tenureYears * 12)
+    }
+
+    data class MonthlyPrepaymentAmortizationRow(
+        val monthNumber: Int,
+        val openingBalance: Double,
+        val monthlyPayment: Double,
+        val interestPaid: Double,
+        val principalPaid: Double,
+        val closingBalance: Double
+    )
+
+    fun generatePrepaymentSchedule(
+        principal: Double,
+        annualRatePercent: Double,
+        originalTenureMonths: Int,
+        extraMonthlyPayment: Double = 0.0,
+        lumpSumPrepayment: Double = 0.0,
+        prepaymentMonth: Int = 12
+    ): List<MonthlyPrepaymentAmortizationRow> {
+        val rows = mutableListOf<MonthlyPrepaymentAmortizationRow>()
+        val p = max(0.0, principal)
+        val r = max(0.0, annualRatePercent)
+        val n = max(1, originalTenureMonths)
+        val monthlyRate = (r / 100.0) / 12.0
+        val sharedEmi = calculateEmiMonths(p, r, n)
+        val emi = sharedEmi.monthlyEmi
+        val totalMonthlyPayment = emi + extraMonthlyPayment
+
+        var balance = p
+        var month = 0
+
+        while (balance > 0.01 && month < n * 2) {
+            month++
+            val opening = balance
+            val interest = opening * monthlyRate
+            var lumpSumThisMonth = 0.0
+            if (month == prepaymentMonth && lumpSumPrepayment > 0.0) {
+                lumpSumThisMonth = min(balance, lumpSumPrepayment)
+                balance -= lumpSumThisMonth
+            }
+
+            val scheduledPrincipal = totalMonthlyPayment - interest
+            val actualPrincipal = min(balance, max(0.0, scheduledPrincipal))
+            val actualPayment = actualPrincipal + interest
+            balance = max(0.0, balance - actualPrincipal)
+
+            rows.add(
+                MonthlyPrepaymentAmortizationRow(
+                    monthNumber = month,
+                    openingBalance = roundTo2(opening),
+                    monthlyPayment = roundTo2(actualPayment + lumpSumThisMonth),
+                    interestPaid = roundTo2(interest),
+                    principalPaid = roundTo2(actualPrincipal + lumpSumThisMonth),
+                    closingBalance = roundTo2(balance)
+                )
+            )
+            if (balance <= 0.0) break
+        }
+        return rows
     }
 
     fun calculatePrepayment(
@@ -91,33 +158,14 @@ object UnifiedEmiEngine {
         val p = max(0.0, principal)
         val r = max(0.0, annualRatePercent)
         val n = max(1, originalTenureMonths)
-        val monthlyRate = (r / 100.0) / 12.0
 
-        val originalEmi = if (monthlyRate > 0.0) {
-            val factor = (1.0 + monthlyRate).pow(n.toDouble())
-            p * monthlyRate * factor / (factor - 1.0)
-        } else p / n
+        val sharedEmi = calculateEmiMonths(p, r, n)
+        val originalEmi = sharedEmi.monthlyEmi
+        val originalTotalInterest = sharedEmi.totalInterest
 
-        val originalTotalInterest = (originalEmi * n) - p
-
-        // Simulation with prepayment
-        var balance = p
-        var newTotalInterest = 0.0
-        var newMonthsCount = 0
-
-        while (balance > 1.0 && newMonthsCount < n * 2) {
-            newMonthsCount++
-            val interestForMonth = balance * monthlyRate
-            newTotalInterest += interestForMonth
-            var principalForMonth = (originalEmi + extraMonthlyPayment) - interestForMonth
-
-            if (newMonthsCount == prepaymentMonth && lumpSumPrepayment > 0.0) {
-                balance -= lumpSumPrepayment
-            }
-
-            balance -= principalForMonth
-            if (balance <= 0.0) break
-        }
+        val schedule = generatePrepaymentSchedule(p, r, n, extraMonthlyPayment, lumpSumPrepayment, prepaymentMonth)
+        val newMonthsCount = schedule.size
+        val newTotalInterest = schedule.sumOf { it.interestPaid }
 
         val interestSaved = max(0.0, originalTotalInterest - newTotalInterest)
         val monthsSaved = max(0, n - newMonthsCount)

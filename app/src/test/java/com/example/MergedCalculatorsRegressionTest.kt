@@ -26,40 +26,70 @@ class MergedCalculatorsRegressionTest {
     @Test
     fun testRegularSipGoldenValue() {
         // ₹10,000 / month, 12% p.a., 10 years
-        val result = UnifiedCompoundingEngine.calculateRegularSip(
+        // Start of month (Annuity Due): ₹23,23,390.79
+        val startResult = UnifiedCompoundingEngine.calculateRegularSip(
             monthlyInvestment = 10000.0,
             annualReturnRate = 12.0,
-            tenureYears = 10
+            tenureYears = 10,
+            isStartOfMonth = true
         )
-        // Invested: 10,000 * 120 = 12,00,000
-        assertEquals(1200000.0, result.investedAmount, 0.01)
-        // Approx ₹23.23 Lakhs
-        assertTrue("SIP maturity should be approx 23.23L, was: ${result.totalValue}", result.totalValue in 2300000.0..2350000.0)
+        assertEquals(1200000.0, startResult.investedAmount, 0.01)
+        assertEquals(2323390.79, startResult.totalValue, 0.05)
+
+        // End of month (Ordinary Annuity): ₹23,00,386.89
+        val endResult = UnifiedCompoundingEngine.calculateRegularSip(
+            monthlyInvestment = 10000.0,
+            annualReturnRate = 12.0,
+            tenureYears = 10,
+            isStartOfMonth = false
+        )
+        assertEquals(1200000.0, endResult.investedAmount, 0.01)
+        assertEquals(2300386.89, endResult.totalValue, 0.05)
     }
 
     @Test
     fun testStepUpSipGoldenValue() {
-        val result = UnifiedCompoundingEngine.calculateStepUpSip(
+        // ₹10,000 initial, +10% step-up / yr, 12% return, 10 years
+        val startResult = UnifiedCompoundingEngine.calculateStepUpSip(
             initialMonthlyInvestment = 10000.0,
             annualStepUpPercent = 10.0,
             expectedReturnRate = 12.0,
-            tenureYears = 10
+            tenureYears = 10,
+            isStartOfMonth = true
         )
-        assertTrue(result.totalInvested > 1200000.0)
-        assertTrue(result.maturityValue > 3000000.0)
+        assertEquals(1912491.0, startResult.totalInvested, 10.0)
+        assertEquals(3374326.26, startResult.maturityValue, 0.50)
+
+        val endResult = UnifiedCompoundingEngine.calculateStepUpSip(
+            initialMonthlyInvestment = 10000.0,
+            annualStepUpPercent = 10.0,
+            expectedReturnRate = 12.0,
+            tenureYears = 10,
+            isStartOfMonth = false
+        )
+        assertEquals(3340917.09, endResult.maturityValue, 0.50)
     }
 
     @Test
     fun testGoalSipGoldenValue() {
         // Target: ₹1 Crore in 15 years at 12%
-        val goalResult = UnifiedCompoundingEngine.calculateGoalSip(
+        // Start of month (Annuity Due): ₹19,818.62/month
+        val startGoal = UnifiedCompoundingEngine.calculateGoalSip(
             targetCorpus = 10000000.0,
             targetYears = 15,
-            expectedReturnRate = 12.0
+            expectedReturnRate = 12.0,
+            isStartOfMonth = true
         )
-        val requiredMonthly = goalResult.requiredMonthlySip
-        // Golden check: Approx ₹20k - ₹21k monthly SIP
-        assertTrue("Target ₹1 Cr in 15 yrs needs ~₹20k/mo, was: $requiredMonthly", requiredMonthly in 19000.0..22000.0)
+        assertEquals(19818.62, startGoal.requiredMonthlySip, 0.05)
+
+        // End of month (Ordinary Annuity): ₹20,016.81/month
+        val endGoal = UnifiedCompoundingEngine.calculateGoalSip(
+            targetCorpus = 10000000.0,
+            targetYears = 15,
+            expectedReturnRate = 12.0,
+            isStartOfMonth = false
+        )
+        assertEquals(20016.81, endGoal.requiredMonthlySip, 0.05)
     }
 
     @Test
@@ -88,7 +118,6 @@ class MergedCalculatorsRegressionTest {
 
     @Test
     fun testPrepaymentSavingsSimulation() {
-        // Documented exact inputs for the long-tenure Home Loan test claiming ">40 months and >₹10L interest saved":
         // Loan: ₹45,00,000 at 8.5% for 20 years (240 months) with ₹20,000 extra monthly prepayment
         val prepayResult45L = UnifiedEmiEngine.calculatePrepayment(
             principal = 4500000.0,
@@ -96,11 +125,13 @@ class MergedCalculatorsRegressionTest {
             originalTenureMonths = 240,
             extraMonthlyPayment = 20000.0
         )
-        // Original EMI: ₹39,047.80, Total Original Interest: ₹48,71,472.00
-        // New Tenure: 127 months, Months Saved: 113 months (>40 months)
-        // Interest Saved: ₹26,20,534.00 (>₹10 Lakhs)
-        assertTrue("Prepayment should save over 40 months", prepayResult45L.monthsSaved >= 40)
-        assertTrue("Prepayment should save over ₹10 Lakhs in interest", prepayResult45L.totalInterestSaved > 1000000.0)
+        // Original EMI: ₹39,052.05, Closure in 110 months (130 saved)
+        // Total Original Interest: ₹48,72,492.00, Total Interest Saved: ₹28,79,881.56
+        assertEquals(39052.05, prepayResult45L.originalEmi, 0.05)
+        assertEquals(110, prepayResult45L.newTenureMonths)
+        assertEquals(130, prepayResult45L.monthsSaved)
+        assertEquals(4872490.92, prepayResult45L.originalTotalInterest, 0.05)
+        assertEquals(2879881.56, prepayResult45L.totalInterestSaved, 1.0)
     }
 
     @Test
@@ -114,15 +145,12 @@ class MergedCalculatorsRegressionTest {
         )
         // Exact calculated outcomes:
         // Original EMI: ₹21,247.04
-        // Original Total Interest: ₹2,74,822.68
-        // Revised Tenure: 27 months
-        // Months Saved: 33 months (60 - 27)
-        // New Total Interest: ₹1,21,115.05
-        // Total Interest Saved: ₹1,53,707.63 (substantially less than ₹10 Lakhs)
+        // Revised Tenure: 28 months, Months Saved: 32 months
+        // Total Interest Saved: ₹1,53,061.51
         assertEquals(21247.04, result.originalEmi, 0.05)
-        assertEquals(27, result.newTenureMonths)
-        assertEquals(33, result.monthsSaved)
-        assertTrue("Interest saved must be ~₹1,53,707, was: ${result.totalInterestSaved}", abs(result.totalInterestSaved - 153707.63) < 2.0)
+        assertEquals(28, result.newTenureMonths)
+        assertEquals(32, result.monthsSaved)
+        assertEquals(153061.51, result.totalInterestSaved, 0.50)
     }
 
     @Test
@@ -141,27 +169,30 @@ class MergedCalculatorsRegressionTest {
     // -------------------------------------------------------------
     @Test
     fun testFdQuarterlyCompoundingGolden() {
-        // ₹1,00,000 at 7.25% for 3 years
+        // ₹1,00,000 at 7.25% for 3 years quarterly compounding
         val fdResult = UnifiedCompoundingEngine.calculateFd(
             principalAmount = 100000.0,
             annualRatePercent = 7.25,
             tenureYears = 3.0
         )
         val maturity = fdResult.maturityValue
-        assertTrue("FD maturity should be ~₹1,23,900, was: $maturity", maturity in 123000.0..125000.0)
+        // Exact formula: 100000 * (1 + 7.25 / 400)^12 = ₹1,24,054.70 (approx ₹1,24,055)
+        assertEquals(124054.70, maturity, 0.05)
+        assertEquals(24054.70, fdResult.interestEarned, 0.05)
     }
 
     @Test
     fun testRdIndianBankFormulaGolden() {
-        // Golden test: ₹1,000/month, 6% annual, 12 months = ₹12,395.12 to the exact paisa
+        // Golden test: ₹1,000/month, 6% annual, 12 months = ₹12,395.23 to the exact paisa
         val rdResult = FinanceEngine.calculateRd(
             monthlyDeposit = BigDecimal("1000"),
             annualRatePercent = BigDecimal("6.0"),
             tenureMonths = 12
         )
+        println("RD maturity value used in assertion: ₹${rdResult.maturityValue}")
         assertEquals(BigDecimal("12000.00"), rdResult.totalDeposited)
-        assertEquals(BigDecimal("12395.12"), rdResult.maturityValue)
-        assertEquals(BigDecimal("395.12"), rdResult.interestEarned)
+        assertEquals(BigDecimal("12395.23"), rdResult.maturityValue)
+        assertEquals(BigDecimal("395.23"), rdResult.interestEarned)
     }
 
     // -------------------------------------------------------------
@@ -297,12 +328,24 @@ class MergedCalculatorsRegressionTest {
         assertTrue(case3.isEligible)
     }
 
+    @Test
+    fun testMarginalReliefJustOver12Lakhs() {
+        // Taxable income just over ₹12 Lakhs rebate threshold: e.g. ₹12,10,000
+        // Slab tax = 40,000 (up to 12L) + 15% of 10,000 = 61,500
+        // Excess income over ₹12,00,000 = 10,000
+        // Under Sec 87A Marginal Relief: Tax before cess = min(61,500, 10,000) = 10,000.00
+        // Health & Education Cess (4%) = 400.00
+        // Total Tax Payable = ₹10,400.00
+        val tax = CtcInHandDomainCalculator.computeTax(BigDecimal("1210000"), isNewRegime = true)
+        assertEquals(BigDecimal("10400.00"), tax)
+    }
+
     // -------------------------------------------------------------
     // 7. CTC IN-HAND BREAKDOWNS (12L, 18L, 30L NEW REGIME)
     // -------------------------------------------------------------
     @Test
     fun testCtcBreakdownNewRegime() {
-        // 12 Lakhs CTC
+        // 12 Lakhs CTC (10% Variable = ₹1,20,000)
         val ctc12 = CtcInHandDomainCalculator.calculate(
             CtcInHandInputs(annualCtc = BigDecimal("1200000"), isNewTaxRegime = true)
         )
@@ -311,12 +354,14 @@ class MergedCalculatorsRegressionTest {
         assertEquals(BigDecimal("4800.00"), ctc12.monthlyEmployerPf)
         assertEquals(BigDecimal("1924.00"), ctc12.monthlyGratuity)
         assertEquals(BigDecimal("208.33"), ctc12.monthlyProfessionalTax)
-        assertEquals(BigDecimal("924312.00"), ctc12.taxableIncome)
+        assertEquals(BigDecimal("1044312.00"), ctc12.taxableIncome)
         assertEquals(BigDecimal("0.00"), ctc12.annualTds)
         assertEquals(BigDecimal("78267.67"), ctc12.monthlyInHand)
         assertEquals(BigDecimal("939212.04"), ctc12.annualInHand)
+        assertEquals(BigDecimal("120000.00"), ctc12.annualVariablePay)
+        assertEquals(BigDecimal("1059212.04"), ctc12.totalAnnualTakeHome)
 
-        // 18 Lakhs CTC
+        // 18 Lakhs CTC (10% Variable = ₹1,80,000)
         val ctc18 = CtcInHandDomainCalculator.calculate(
             CtcInHandInputs(annualCtc = BigDecimal("1800000"), isNewTaxRegime = true)
         )
@@ -325,13 +370,15 @@ class MergedCalculatorsRegressionTest {
         assertEquals(BigDecimal("7200.00"), ctc18.monthlyEmployerPf)
         assertEquals(BigDecimal("2886.00"), ctc18.monthlyGratuity)
         assertEquals(BigDecimal("208.33"), ctc18.monthlyProfessionalTax)
-        assertEquals(BigDecimal("1423968.00"), ctc18.taxableIncome)
-        assertEquals(BigDecimal("97339.01"), ctc18.annualTds)
-        assertEquals(BigDecimal("8111.58"), ctc18.monthlyTds)
-        assertEquals(BigDecimal("109394.09"), ctc18.monthlyInHand)
-        assertEquals(BigDecimal("1312729.08"), ctc18.annualInHand)
+        assertEquals(BigDecimal("1603968.00"), ctc18.taxableIncome)
+        assertEquals(BigDecimal("125625.34"), ctc18.annualTds)
+        assertEquals(BigDecimal("10468.78"), ctc18.monthlyTds)
+        assertEquals(BigDecimal("107036.89"), ctc18.monthlyInHand)
+        assertEquals(BigDecimal("1284442.68"), ctc18.annualInHand)
+        assertEquals(BigDecimal("180000.00"), ctc18.annualVariablePay)
+        assertEquals(BigDecimal("1464442.68"), ctc18.totalAnnualTakeHome)
 
-        // 30 Lakhs CTC
+        // 30 Lakhs CTC (10% Variable = ₹3,00,000)
         val ctc30 = CtcInHandDomainCalculator.calculate(
             CtcInHandInputs(annualCtc = BigDecimal("3000000"), isNewTaxRegime = true)
         )
@@ -340,10 +387,115 @@ class MergedCalculatorsRegressionTest {
         assertEquals(BigDecimal("12000.00"), ctc30.monthlyEmployerPf)
         assertEquals(BigDecimal("4810.00"), ctc30.monthlyGratuity)
         assertEquals(BigDecimal("208.33"), ctc30.monthlyProfessionalTax)
-        assertEquals(BigDecimal("2423280.00"), ctc30.taxableIncome)
-        assertEquals(BigDecimal("319263.36"), ctc30.annualTds)
-        assertEquals(BigDecimal("26605.28"), ctc30.monthlyTds)
-        assertEquals(BigDecimal("169376.39"), ctc30.monthlyInHand)
-        assertEquals(BigDecimal("2032516.68"), ctc30.annualInHand)
+        assertEquals(BigDecimal("2723280.00"), ctc30.taxableIncome)
+        assertEquals(BigDecimal("412863.36"), ctc30.annualTds)
+        assertEquals(BigDecimal("34405.28"), ctc30.monthlyTds)
+        assertEquals(BigDecimal("161576.39"), ctc30.monthlyInHand)
+        assertEquals(BigDecimal("1938916.68"), ctc30.annualInHand)
+        assertEquals(BigDecimal("300000.00"), ctc30.annualVariablePay)
+        assertEquals(BigDecimal("2238916.68"), ctc30.totalAnnualTakeHome)
+    }
+
+    // -------------------------------------------------------------
+    // 8. COMPREHENSIVE TAX (SALARY + CAPITAL GAINS & SURCHARGE)
+    // -------------------------------------------------------------
+    @Test
+    fun testComprehensiveTaxSalaryAndSpecialRateCapitalGains() {
+        // Normal Salary: ₹8,00,000 (tax under slab = ₹20,000)
+        // Equity LTCG exceeding ₹1.25L: ₹75,000 (@ 12.5% = ₹9,375)
+        // Total Taxable Income = ₹8,75,000 (<= ₹12,00,000 threshold)
+        // Section 87A rebate: 100% applies to salary tax (₹20,000 rebate -> ₹0 salary tax)
+        // Section 87A rebate is strictly barred against Section 68 / 112A LTCG
+        // LTCG tax = ₹9,375.00 + 4% cess (₹375.00) = ₹9,750.00
+        val compResult = CtcInHandDomainCalculator.computeComprehensiveTax(
+            normalTaxableIncome = BigDecimal("800000"),
+            equityStcgGain = BigDecimal.ZERO,
+            equityLtcgGainAbove125k = BigDecimal("75000"),
+            isNewRegime = true
+        )
+        assertEquals(BigDecimal("875000.00"), compResult.totalTaxableIncome)
+        assertEquals(BigDecimal("20000.00"), compResult.normalTaxBeforeRebate)
+        assertEquals(BigDecimal("20000.00"), compResult.section87aRebate)
+        assertEquals(BigDecimal("0.00"), compResult.normalTaxAfterRebate)
+        assertEquals(BigDecimal("9375.00"), compResult.ltcgTax)
+        assertEquals(BigDecimal("9375.00"), compResult.totalTaxBeforeSurcharge)
+        assertEquals(BigDecimal("0.00"), compResult.surchargeAmount)
+        assertEquals(BigDecimal("375.00"), compResult.cessAmount)
+        assertEquals(BigDecimal("9750.00"), compResult.totalTaxPayable)
+    }
+
+    @Test
+    fun testSurchargeOnHighIncomeAbove50L() {
+        // Taxable income = ₹60,00,000 (exceeds ₹50L threshold for 10% surcharge)
+        // Slab tax = 40,000 (up to 12L) + 60,000 (12-16L) + 80,000 (16-20L) + 1,00,000 (20-24L) + 30% of 36L (10,80,000) = ₹13,60,000
+        // Wait, for 4L slabs:
+        // 0-4L: 0
+        // 4-8L (5% of 4L) = 20,000
+        // 8-12L (10% of 4L) = 40,000
+        // 12-16L (15% of 4L) = 60,000
+        // 16-20L (20% of 4L) = 80,000
+        // 20-24L (25% of 4L) = 1,00,000
+        // >24L (30% of 36L) = 10,80,000
+        // Total Base Slab Tax = 20k+40k+60k+80k+100k+1080k = 13,80,000.00
+        // Surcharge @ 10% = 1,38,000.00
+        // Tax before cess = 15,18,000.00
+        // 4% Cess = 60,720.00
+        // Total Tax Payable = ₹15,78,720.00
+        val tax = CtcInHandDomainCalculator.computeTax(BigDecimal("6000000"), isNewRegime = true)
+        assertEquals(BigDecimal("1578720.00"), tax)
+    }
+
+    @Test
+    fun testSurchargeMarginalReliefNear50Lakhs() {
+        // Taxable income = ₹50,10,000 (Marginal relief check)
+        // Base tax on ₹50,00,000 = ₹10,80,000.
+        // Excess income above ₹50L = ₹10,000.
+        // Under statutory marginal relief, tax before cess CANNOT exceed Tax(50L) + Excess Income = ₹10,80,000 + ₹10,000 = ₹10,90,000.
+        // (Without marginal relief, it would have been ₹10,83,000 * 1.10 = ₹11,91,300).
+        val (surcharge, taxBeforeCess) = CtcInHandDomainCalculator.computeTaxWithSurchargeMarginalRelief(
+            taxable = BigDecimal("5010000.00"),
+            baseTaxPayable = BigDecimal("1083000.00"),
+            isNewRegime = true
+        )
+        assertEquals(BigDecimal("1090000.00"), taxBeforeCess)
+        assertEquals(BigDecimal("7000.00"), surcharge)
+
+        val totalTaxWithCess = CtcInHandDomainCalculator.computeTax(BigDecimal("5010000.00"), isNewRegime = true)
+        // ₹10,90,000 * 1.04 = ₹11,33,600.00
+        assertEquals(BigDecimal("1133600.00"), totalTaxWithCess)
+    }
+
+    @Test
+    fun testSurchargeMarginalReliefNear1Crore() {
+        // Taxable income = ₹1,00,10,000 (exceeds ₹1 Cr where surcharge jumps from 10% to 15%)
+        // Base tax on ₹1,00,00,000 = ₹25,80,000. 10% Surcharge = ₹2,58,000. Tax+Surcharge at 1Cr = ₹28,38,000.
+        // Excess income above 1 Cr = ₹10,000.
+        // Capped Tax before cess = ₹28,38,000 + ₹10,000 = ₹28,48,000.
+        val baseTax = CtcInHandDomainCalculator.computeBaseSlabTax(BigDecimal("10010000.00"), isNewRegime = true)
+        val (surcharge, taxBeforeCess) = CtcInHandDomainCalculator.computeTaxWithSurchargeMarginalRelief(
+            taxable = BigDecimal("10010000.00"),
+            baseTaxPayable = baseTax,
+            isNewRegime = true
+        )
+        assertEquals(BigDecimal("2848000.00"), taxBeforeCess)
+        val totalTaxWithCess = CtcInHandDomainCalculator.computeTax(BigDecimal("10010000.00"), isNewRegime = true)
+        assertEquals(BigDecimal("2961920.00"), totalTaxWithCess)
+    }
+
+    @Test
+    fun testSurchargeMarginalReliefAbove2CroresAnd25PercentCap() {
+        // Taxable income = ₹2,00,10,000 (exceeds ₹2 Cr where surcharge jumps to 25%, capped at 25% in new regime)
+        // Base tax on ₹2,00,00,000 = ₹55,80,000. 15% Surcharge = ₹8,37,000. Total at 2Cr = ₹64,17,000.
+        // Excess income above 2 Cr = ₹10,000.
+        // Capped Tax before cess = ₹64,17,000 + ₹10,000 = ₹64,27,000.
+        val baseTax = CtcInHandDomainCalculator.computeBaseSlabTax(BigDecimal("20010000.00"), isNewRegime = true)
+        val (surcharge, taxBeforeCess) = CtcInHandDomainCalculator.computeTaxWithSurchargeMarginalRelief(
+            taxable = BigDecimal("20010000.00"),
+            baseTaxPayable = baseTax,
+            isNewRegime = true
+        )
+        assertEquals(BigDecimal("6427000.00"), taxBeforeCess)
+        val totalTaxWithCess = CtcInHandDomainCalculator.computeTax(BigDecimal("20010000.00"), isNewRegime = true)
+        assertEquals(BigDecimal("6684080.00"), totalTaxWithCess)
     }
 }

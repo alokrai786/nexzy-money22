@@ -2,24 +2,19 @@ package com.example.utils
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
 import androidx.core.content.FileProvider
+import androidx.core.content.res.ResourcesCompat
+import com.example.R
 import com.example.ui.components.StandardResultData
-import com.itextpdf.text.BaseColor
-import com.itextpdf.text.Document
-import com.itextpdf.text.Element
-import com.itextpdf.text.Font
-import com.itextpdf.text.FontFactory
-import com.itextpdf.text.PageSize
-import com.itextpdf.text.Paragraph
-import com.itextpdf.text.Phrase
-import com.itextpdf.text.Rectangle
-import com.itextpdf.text.pdf.ColumnText
-import com.itextpdf.text.pdf.PdfContentByte
-import com.itextpdf.text.pdf.PdfGState
-import com.itextpdf.text.pdf.PdfPCell
-import com.itextpdf.text.pdf.PdfPTable
-import com.itextpdf.text.pdf.PdfPageEventHelper
-import com.itextpdf.text.pdf.PdfWriter
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -50,114 +45,39 @@ data class PdfReportData(
 )
 
 /**
- * Shared PDF Generator service powered by iTextG.
+ * Shared PDF Generator service powered by Android native [PdfDocument].
  *
- * Takes a calculator's data object (such as [StandardResultData] or [PdfReportData]),
- * generates a multi-page document with NexzyMoney fintech branding, applies diagonal
- * watermarks and running page numbers to every page, and triggers the Android system
- * share sheet.
+ * Produces clean, institutional-grade, multi-page PDF reports with:
+ * - Emerald top bar & NexzyMoney corporate branding
+ * - Calculation title badge and user attribution
+ * - Key metrics table with alternating row fills & highlights
+ * - Amortization & progression schedule table with auto-pagination
+ * - Strategic notes & legal simulation disclaimers
+ * - Diagonal light watermark on every page ("NEXZYMONEY OFFICIAL REPORT")
+ * - Running page numbering & footer on every page
+ * - Native Devanagari (Hindi) shaping & Rupee symbol (₹) support via StaticLayout & Canvas
  */
 object PdfGenerator {
 
-    // NexzyMoney Fintech Brand Colors
-    private val COLOR_EMERALD = BaseColor(16, 185, 129)       // #10B981 Emerald Primary
-    private val COLOR_EMERALD_LIGHT = BaseColor(236, 253, 245) // Emerald 50 tint for highlights
-    private val COLOR_DARK_NAVY = BaseColor(13, 24, 34)        // #0D1822 NexzyMoney Dark
-    private val COLOR_SLATE_HEADER = BaseColor(15, 23, 42)     // Slate 900
-    private val COLOR_TEXT_PRIMARY = BaseColor(15, 23, 42)
-    private val COLOR_TEXT_MUTED = BaseColor(100, 116, 139)     // Slate 500
-    private val COLOR_BORDER = BaseColor(226, 232, 240)         // Slate 200
-    private val COLOR_ROW_ALT = BaseColor(248, 250, 252)       // Slate 50
+    // A4 Dimensions in points (72 points/inch)
+    const val PAGE_WIDTH = 595
+    const val PAGE_HEIGHT = 842
 
-    // Typography
-    private val FONT_BRAND = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 22f, COLOR_EMERALD)
-    private val FONT_TITLE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16f, COLOR_SLATE_HEADER)
-    private val FONT_SUBTITLE = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, COLOR_TEXT_MUTED)
-    private val FONT_SECTION_TITLE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12f, COLOR_DARK_NAVY)
-    private val FONT_CELL_LABEL = FontFactory.getFont(FontFactory.HELVETICA, 10f, COLOR_TEXT_PRIMARY)
-    private val FONT_CELL_VALUE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10.5f, COLOR_TEXT_PRIMARY)
-    private val FONT_HIGHLIGHT_LABEL = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10.5f, COLOR_EMERALD)
-    private val FONT_HIGHLIGHT_VALUE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12f, COLOR_EMERALD)
-    private val FONT_TABLE_HEADER = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9f, BaseColor.WHITE)
-    private val FONT_TABLE_CELL = FontFactory.getFont(FontFactory.HELVETICA, 8.5f, COLOR_TEXT_PRIMARY)
-    private val FONT_NOTES = FontFactory.getFont(FontFactory.HELVETICA, 9f, COLOR_TEXT_MUTED)
-    private val FONT_FOOTER = FontFactory.getFont(FontFactory.HELVETICA, 8.5f, COLOR_TEXT_MUTED)
+    private const val MARGIN_LEFT = 36f
+    private const val MARGIN_RIGHT = 559f
+    private const val MARGIN_TOP = 36f
+    private const val MARGIN_BOTTOM_CONTENT = 770f
+    private const val USABLE_WIDTH = MARGIN_RIGHT - MARGIN_LEFT // 523f
 
-    /**
-     * Page event listener that applies NexzyMoney diagonal watermarks and running
-     * page numbers to every page of the document.
-     */
-    private class NexzyMoneyWatermarkPageEvents : PdfPageEventHelper() {
-        override fun onEndPage(writer: PdfWriter, document: Document) {
-            val pageSize = document.pageSize
-            val centerX = (pageSize.left + pageSize.right) / 2f
-            val centerY = (pageSize.top + pageSize.bottom) / 2f
-
-            // 1. Watermark in Background (directContentUnder)
-            val cbUnder: PdfContentByte = writer.directContentUnder
-            cbUnder.saveState()
-            val gState = PdfGState()
-            gState.setFillOpacity(0.07f)
-            gState.setStrokeOpacity(0.07f)
-            cbUnder.setGState(gState)
-            cbUnder.beginText()
-
-            val watermarkBaseFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD).baseFont
-            cbUnder.setFontAndSize(watermarkBaseFont, 34f)
-            cbUnder.setColorFill(BaseColor.GRAY)
-
-            // Diagonal dual-line watermark across page center (35 degrees)
-            cbUnder.showTextAligned(
-                Element.ALIGN_CENTER,
-                "NEXZYMONEY OFFICIAL REPORT",
-                centerX,
-                centerY + 24f,
-                35f
-            )
-            cbUnder.showTextAligned(
-                Element.ALIGN_CENTER,
-                "FINANCIAL INTELLIGENCE SIMULATION",
-                centerX,
-                centerY - 24f,
-                35f
-            )
-            cbUnder.endText()
-            cbUnder.restoreState()
-
-            // 2. Running Page Numbers & Branding in Footer (directContent)
-            val cbOver: PdfContentByte = writer.directContent
-            cbOver.saveState()
-
-            // Thin divider line above footer
-            cbOver.setColorStroke(COLOR_BORDER)
-            cbOver.setLineWidth(0.8f)
-            cbOver.moveTo(document.leftMargin(), document.bottom() - 8f)
-            cbOver.lineTo(document.right(), document.bottom() - 8f)
-            cbOver.stroke()
-
-            val pageNumber = writer.pageNumber
-            val footerLeft = "NexzyMoney • Financial Intelligence Platform  |  Official Simulation"
-            val footerRight = "Page $pageNumber  •  nexzymoney.app"
-
-            ColumnText.showTextAligned(
-                cbOver,
-                Element.ALIGN_LEFT,
-                Phrase(footerLeft, FONT_FOOTER),
-                document.leftMargin(),
-                document.bottom() - 20f,
-                0f
-            )
-            ColumnText.showTextAligned(
-                cbOver,
-                Element.ALIGN_RIGHT,
-                Phrase(footerRight, FONT_FOOTER),
-                document.right(),
-                document.bottom() - 20f,
-                0f
-            )
-            cbOver.restoreState()
-        }
-    }
+    // Brand Palette
+    private val COLOR_EMERALD = Color.rgb(16, 185, 129)       // #10B981 Emerald Primary
+    private val COLOR_EMERALD_LIGHT = Color.rgb(236, 253, 245) // Emerald 50
+    private val COLOR_DARK_NAVY = Color.rgb(15, 23, 42)        // Slate 900
+    private val COLOR_TEXT_PRIMARY = Color.rgb(15, 23, 42)     // Slate 900
+    private val COLOR_TEXT_MUTED = Color.rgb(100, 116, 139)    // Slate 500
+    private val COLOR_BORDER = Color.rgb(226, 232, 240)        // Slate 200
+    private val COLOR_ROW_ALT = Color.rgb(248, 250, 252)       // Slate 50
+    private val COLOR_WATERMARK = Color.argb(16, 100, 116, 139) // Slate 500 with ~6% opacity
 
     /**
      * Converts a calculator's [StandardResultData] object into [PdfReportData].
@@ -223,7 +143,7 @@ object PdfGenerator {
     }
 
     /**
-     * Generates a PDF file from a calculator's [StandardResultData] object with watermarking and branding.
+     * Generates a PDF file from a calculator's [StandardResultData] object.
      */
     fun generatePdf(
         context: Context,
@@ -236,7 +156,7 @@ object PdfGenerator {
     }
 
     /**
-     * Generates a PDF file from [PdfReportData] with watermarking and branding on every page.
+     * Generates a PDF file from [PdfReportData] using Android's native [PdfDocument].
      */
     fun generatePdf(context: Context, reportData: PdfReportData): Result<File> {
         return try {
@@ -244,225 +164,388 @@ object PdfGenerator {
             val sanitizedTitle = reportData.calculatorTitle.replace("[^a-zA-Z0-9]".toRegex(), "_")
             val pdfFile = File(reportsDir, "NexzyMoney_${sanitizedTitle}_${System.currentTimeMillis()}.pdf")
 
-            // Create A4 document with 36pt margins
-            val document = Document(PageSize.A4, 36f, 36f, 36f, 36f)
-            val outputStream = FileOutputStream(pdfFile)
-            val writer = PdfWriter.getInstance(document, outputStream)
+            // Font typefaces
+            val baseTypeface = try {
+                ResourcesCompat.getFont(context, R.font.noto_sans) ?: Typeface.SANS_SERIF
+            } catch (e: Throwable) {
+                Typeface.SANS_SERIF
+            }
+            val devanagariTypeface = try {
+                ResourcesCompat.getFont(context, R.font.noto_sans_devanagari) ?: baseTypeface
+            } catch (e: Throwable) {
+                baseTypeface
+            }
 
-            // Register watermarking and page footer events
-            writer.pageEvent = NexzyMoneyWatermarkPageEvents()
+            fun getTypeface(isBold: Boolean, isHindi: Boolean = false): Typeface {
+                val family = if (isHindi) devanagariTypeface else baseTypeface
+                val style = if (isBold) Typeface.BOLD else Typeface.NORMAL
+                return Typeface.create(family, style)
+            }
 
-            document.open()
+            fun isContainsDevanagari(text: String): Boolean {
+                return text.any { it.code in 0x0900..0x097F }
+            }
+
+            val pdfDocument = PdfDocument()
+            var pageNumber = 1
+            val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create()
+            var currentPage = pdfDocument.startPage(pageInfo)
+            var canvas = currentPage.canvas
+            var currentY = MARGIN_TOP
+
+            // Paints
+            val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 1f
+                color = COLOR_BORDER
+            }
+
+            fun drawWatermark(c: Canvas) {
+                c.save()
+                c.rotate(-32f, PAGE_WIDTH / 2f, PAGE_HEIGHT / 2f)
+                val wmPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_WATERMARK
+                    textSize = 28f
+                    typeface = Typeface.create(baseTypeface, Typeface.BOLD)
+                    textAlign = Paint.Align.CENTER
+                }
+                c.drawText("NEXZYMONEY OFFICIAL REPORT", PAGE_WIDTH / 2f, (PAGE_HEIGHT / 2f) - 16f, wmPaint)
+                c.drawText("FINANCIAL INTELLIGENCE SIMULATION", PAGE_WIDTH / 2f, (PAGE_HEIGHT / 2f) + 24f, wmPaint)
+                c.restore()
+            }
+
+            fun drawFooter(c: Canvas, pageNum: Int) {
+                // Divider line above footer
+                c.drawLine(MARGIN_LEFT, 800f, MARGIN_RIGHT, 800f, strokePaint)
+
+                val footerPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_TEXT_MUTED
+                    textSize = 8.5f
+                    typeface = getTypeface(false)
+                }
+                c.drawText("NexzyMoney • Financial Intelligence Platform  |  Official Simulation", MARGIN_LEFT, 816f, footerPaint)
+
+                val rightText = "Page $pageNum  •  nexzymoney.app"
+                val rightWidth = footerPaint.measureText(rightText)
+                c.drawText(rightText, MARGIN_RIGHT - rightWidth, 816f, footerPaint)
+            }
+
+            fun finishAndStartNextPage() {
+                drawWatermark(canvas)
+                drawFooter(canvas, pageNumber)
+                pdfDocument.finishPage(currentPage)
+
+                pageNumber++
+                val nextInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create()
+                currentPage = pdfDocument.startPage(nextInfo)
+                canvas = currentPage.canvas
+                currentY = MARGIN_TOP
+            }
+
+            fun ensureSpace(neededHeight: Float) {
+                if (currentY + neededHeight > MARGIN_BOTTOM_CONTENT) {
+                    finishAndStartNextPage()
+                }
+            }
 
             // 1. Top Decorative Emerald Bar
-            val topBarTable = PdfPTable(1).apply {
-                widthPercentage = 100f
-                spacingAfter = 12f
-            }
-            val barCell = PdfPCell().apply {
-                backgroundColor = COLOR_EMERALD
-                fixedHeight = 4f
-                border = Rectangle.NO_BORDER
-            }
-            topBarTable.addCell(barCell)
-            document.add(topBarTable)
+            fillPaint.color = COLOR_EMERALD
+            canvas.drawRect(MARGIN_LEFT, currentY, MARGIN_RIGHT, currentY + 4f, fillPaint)
+            currentY += 16f
 
             // 2. Header: Logo, Tagline, Generation Timestamp
-            val headerTable = PdfPTable(2).apply {
-                widthPercentage = 100f
-                setWidths(floatArrayOf(65f, 35f))
-                spacingAfter = 14f
+            val brandPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_EMERALD
+                textSize = 20f
+                typeface = getTypeface(true)
             }
-
-            val brandCell = PdfPCell().apply {
-                border = Rectangle.NO_BORDER
-                addElement(Paragraph("NexzyMoney", FONT_BRAND))
-                addElement(Paragraph("FINANCIAL INTELLIGENCE SIMULATION REPORT", FONT_SUBTITLE))
+            val subtitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_TEXT_MUTED
+                textSize = 8.5f
+                typeface = getTypeface(false)
             }
-            headerTable.addCell(brandCell)
+            canvas.drawText("NexzyMoney", MARGIN_LEFT, currentY + 16f, brandPaint)
+            canvas.drawText("FINANCIAL INTELLIGENCE SIMULATION REPORT", MARGIN_LEFT, currentY + 28f, subtitlePaint)
 
             val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US)
             val currentDateStr = dateFormat.format(Date())
-            val dateCell = PdfPCell().apply {
-                border = Rectangle.NO_BORDER
-                val p = Paragraph("Generated: $currentDateStr", FONT_SUBTITLE).apply {
-                    alignment = Element.ALIGN_RIGHT
-                }
-                addElement(p)
-                val statusP = Paragraph("Status: Verified Simulation", FONT_SUBTITLE).apply {
-                    alignment = Element.ALIGN_RIGHT
-                }
-                addElement(statusP)
-            }
-            headerTable.addCell(dateCell)
-            document.add(headerTable)
+            val dateText = "Generated: $currentDateStr"
+            val statusText = "Status: Verified Simulation"
+
+            val dateWidth = subtitlePaint.measureText(dateText)
+            val statusWidth = subtitlePaint.measureText(statusText)
+            canvas.drawText(dateText, MARGIN_RIGHT - dateWidth, currentY + 14f, subtitlePaint)
+            canvas.drawText(statusText, MARGIN_RIGHT - statusWidth, currentY + 28f, subtitlePaint)
+
+            currentY += 44f
 
             // 3. Calculator Title Banner Card
-            val titleCard = PdfPTable(1).apply {
-                widthPercentage = 100f
-                spacingAfter = 12f
+            val titleText = reportData.calculatorTitle
+            val isTitleHindi = isContainsDevanagari(titleText)
+            val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_DARK_NAVY
+                textSize = 15f
+                typeface = getTypeface(true, isTitleHindi)
             }
-            val titleCell = PdfPCell().apply {
-                backgroundColor = COLOR_ROW_ALT
-                borderColor = COLOR_BORDER
-                borderWidth = 1f
-                setPaddingTop(10f)
-                setPaddingBottom(10f)
-                setPaddingLeft(14f)
-                setPaddingRight(14f)
-                addElement(Paragraph(reportData.calculatorTitle, FONT_TITLE))
-                val catText = "Category: ${reportData.category.uppercase(Locale.US)}  •  Standard Financial Calculation"
-                addElement(Paragraph(catText, FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9f, COLOR_EMERALD)))
+            val catPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_EMERALD
+                textSize = 9f
+                typeface = getTypeface(true)
             }
-            titleCard.addCell(titleCell)
-            document.add(titleCard)
+
+            fillPaint.color = COLOR_ROW_ALT
+            val bannerRect = RectF(MARGIN_LEFT, currentY, MARGIN_RIGHT, currentY + 46f)
+            canvas.drawRoundRect(bannerRect, 6f, 6f, fillPaint)
+            canvas.drawRoundRect(bannerRect, 6f, 6f, strokePaint)
+
+            canvas.drawText(titleText, MARGIN_LEFT + 12f, currentY + 20f, titlePaint)
+            val catText = "Category: ${reportData.category.uppercase(Locale.US)}  •  Standard Financial Calculation"
+            canvas.drawText(catText, MARGIN_LEFT + 12f, currentY + 36f, catPaint)
+
+            currentY += 56f
 
             // 4. User Details Card (if provided)
             if (reportData.userEmail.isNotBlank() || reportData.userMobile.isNotBlank()) {
-                val userTable = PdfPTable(1).apply {
-                    widthPercentage = 100f
-                    spacingAfter = 14f
-                }
-                val userCell = PdfPCell().apply {
-                    backgroundColor = BaseColor.WHITE
-                    borderColor = COLOR_BORDER
-                    borderWidth = 1f
-                    setPadding(8f)
-                    val userText = buildString {
-                        append("Prepared For: ")
-                        if (reportData.userEmail.isNotBlank()) append(reportData.userEmail)
-                        if (reportData.userMobile.isNotBlank()) {
-                            if (reportData.userEmail.isNotBlank()) append("  |  ")
-                            append("Mob: ${reportData.userMobile}")
-                        }
+                ensureSpace(32f)
+                val userRect = RectF(MARGIN_LEFT, currentY, MARGIN_RIGHT, currentY + 26f)
+                fillPaint.color = Color.WHITE
+                canvas.drawRoundRect(userRect, 4f, 4f, fillPaint)
+                canvas.drawRoundRect(userRect, 4f, 4f, strokePaint)
+
+                val userText = buildString {
+                    append("Prepared For: ")
+                    if (reportData.userEmail.isNotBlank()) append(reportData.userEmail)
+                    if (reportData.userMobile.isNotBlank()) {
+                        if (reportData.userEmail.isNotBlank()) append("  |  ")
+                        append("Mob: ${reportData.userMobile}")
                     }
-                    addElement(Paragraph(userText, FONT_SUBTITLE))
                 }
-                userTable.addCell(userCell)
-                document.add(userTable)
+                canvas.drawText(userText, MARGIN_LEFT + 10f, currentY + 16f, subtitlePaint)
+                currentY += 34f
             }
 
             // 5. Summary Metrics Table (Itemized Breakdown)
             if (reportData.summaryMetrics.isNotEmpty()) {
-                document.add(Paragraph("Calculation Breakdown & Key Metrics", FONT_SECTION_TITLE).apply {
-                    spacingAfter = 8f
-                })
+                ensureSpace(30f)
+                val sectionTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_DARK_NAVY
+                    textSize = 11.5f
+                    typeface = getTypeface(true)
+                }
+                canvas.drawText("Calculation Breakdown & Key Metrics", MARGIN_LEFT, currentY + 12f, sectionTitlePaint)
+                currentY += 20f
 
-                val metricsTable = PdfPTable(2).apply {
-                    widthPercentage = 100f
-                    setWidths(floatArrayOf(55f, 45f))
-                    spacingAfter = 16f
+                val cellLabelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_TEXT_PRIMARY
+                    textSize = 9.5f
+                    typeface = getTypeface(false)
+                }
+                val cellValPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_TEXT_PRIMARY
+                    textSize = 10f
+                    typeface = getTypeface(true)
+                }
+                val highlightLabelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_EMERALD
+                    textSize = 10f
+                    typeface = getTypeface(true)
+                }
+                val highlightValPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_EMERALD
+                    textSize = 11.5f
+                    typeface = getTypeface(true)
                 }
 
                 reportData.summaryMetrics.forEachIndexed { index, item ->
+                    ensureSpace(24f)
+                    val rowHeight = 24f
+                    val rowRect = RectF(MARGIN_LEFT, currentY, MARGIN_RIGHT, currentY + rowHeight)
+
                     val isAlt = index % 2 == 1
-                    val cellBg = when {
+                    fillPaint.color = when {
                         item.isHighlight -> COLOR_EMERALD_LIGHT
                         isAlt -> COLOR_ROW_ALT
-                        else -> BaseColor.WHITE
+                        else -> Color.WHITE
                     }
+                    canvas.drawRect(rowRect, fillPaint)
+                    canvas.drawRect(rowRect, strokePaint)
 
-                    val labelCell = PdfPCell(Phrase(item.label, if (item.isHighlight) FONT_HIGHLIGHT_LABEL else FONT_CELL_LABEL)).apply {
-                        backgroundColor = cellBg
-                        borderColor = COLOR_BORDER
-                        setPaddingTop(7f)
-                        setPaddingBottom(7f)
-                        setPaddingLeft(10f)
-                    }
+                    val isHindiLabel = isContainsDevanagari(item.label)
+                    val lp = if (item.isHighlight) highlightLabelPaint else cellLabelPaint
+                    lp.typeface = getTypeface(item.isHighlight, isHindiLabel)
 
-                    val valueCell = PdfPCell(Phrase(item.value, if (item.isHighlight) FONT_HIGHLIGHT_VALUE else FONT_CELL_VALUE)).apply {
-                        backgroundColor = cellBg
-                        borderColor = COLOR_BORDER
-                        horizontalAlignment = Element.ALIGN_RIGHT
-                        setPaddingTop(7f)
-                        setPaddingBottom(7f)
-                        setPaddingRight(10f)
-                    }
+                    val isHindiVal = isContainsDevanagari(item.value)
+                    val vp = if (item.isHighlight) highlightValPaint else cellValPaint
+                    vp.typeface = getTypeface(true, isHindiVal)
 
-                    metricsTable.addCell(labelCell)
-                    metricsTable.addCell(valueCell)
+                    canvas.drawText(item.label, MARGIN_LEFT + 10f, currentY + 16f, lp)
+
+                    val valWidth = vp.measureText(item.value)
+                    canvas.drawText(item.value, MARGIN_RIGHT - 10f - valWidth, currentY + 16f, vp)
+
+                    currentY += rowHeight
                 }
-
-                document.add(metricsTable)
+                currentY += 16f
             }
 
             // 6. Progression Schedule / Amortization Table (if available)
             if (reportData.tableHeaders.isNotEmpty() && reportData.tableRows.isNotEmpty()) {
-                document.add(Paragraph("Amortization & Progression Schedule", FONT_SECTION_TITLE).apply {
-                    spacingAfter = 8f
-                })
+                ensureSpace(40f)
+                val sectionTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_DARK_NAVY
+                    textSize = 11.5f
+                    typeface = getTypeface(true)
+                }
+                canvas.drawText("Amortization & Progression Schedule", MARGIN_LEFT, currentY + 12f, sectionTitlePaint)
+                currentY += 20f
 
                 val colCount = reportData.tableHeaders.size
-                val progressionTable = PdfPTable(colCount).apply {
-                    widthPercentage = 100f
-                    spacingAfter = 16f
+                val colWidth = USABLE_WIDTH / colCount.toFloat()
+
+                val headerPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.WHITE
+                    textSize = 8.5f
+                    typeface = getTypeface(true)
+                }
+                val tableCellPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_TEXT_PRIMARY
+                    textSize = 8f
+                    typeface = getTypeface(false)
                 }
 
-                // Table Headers
-                reportData.tableHeaders.forEach { header ->
-                    val headerCell = PdfPCell(Phrase(header, FONT_TABLE_HEADER)).apply {
-                        backgroundColor = COLOR_SLATE_HEADER
-                        borderColor = COLOR_BORDER
-                        setPadding(6f)
-                        horizontalAlignment = Element.ALIGN_CENTER
-                    }
-                    progressionTable.addCell(headerCell)
-                }
+                // Table Header Row
+                val headerHeight = 22f
+                fillPaint.color = COLOR_DARK_NAVY
+                val headerRect = RectF(MARGIN_LEFT, currentY, MARGIN_RIGHT, currentY + headerHeight)
+                canvas.drawRect(headerRect, fillPaint)
+                canvas.drawRect(headerRect, strokePaint)
 
-                // Table Rows
+                reportData.tableHeaders.forEachIndexed { colIndex, header ->
+                    val isHindi = isContainsDevanagari(header)
+                    headerPaint.typeface = getTypeface(true, isHindi)
+                    val cellLeft = MARGIN_LEFT + (colIndex * colWidth)
+                    val textWidth = headerPaint.measureText(header)
+                    val textX = cellLeft + (colWidth - textWidth) / 2f
+                    canvas.drawText(header, textX, currentY + 15f, headerPaint)
+                }
+                currentY += headerHeight
+
+                // Table Data Rows
                 reportData.tableRows.forEachIndexed { rowIndex, row ->
+                    ensureSpace(20f)
+                    val rowHeight = 20f
+                    val rowRect = RectF(MARGIN_LEFT, currentY, MARGIN_RIGHT, currentY + rowHeight)
                     val isAlt = rowIndex % 2 == 1
-                    val rowBg = if (isAlt) COLOR_ROW_ALT else BaseColor.WHITE
-                    row.forEachIndexed { colIndex, cellValue ->
-                        val cell = PdfPCell(Phrase(cellValue, FONT_TABLE_CELL)).apply {
-                            backgroundColor = rowBg
-                            borderColor = COLOR_BORDER
-                            setPadding(5f)
-                            horizontalAlignment = if (colIndex == 0) Element.ALIGN_CENTER else Element.ALIGN_RIGHT
-                        }
-                        progressionTable.addCell(cell)
-                    }
-                }
+                    fillPaint.color = if (isAlt) COLOR_ROW_ALT else Color.WHITE
+                    canvas.drawRect(rowRect, fillPaint)
+                    canvas.drawRect(rowRect, strokePaint)
 
-                document.add(progressionTable)
+                    row.forEachIndexed { colIndex, cellValue ->
+                        val isHindi = isContainsDevanagari(cellValue)
+                        tableCellPaint.typeface = getTypeface(false, isHindi)
+                        val cellLeft = MARGIN_LEFT + (colIndex * colWidth)
+                        val textWidth = tableCellPaint.measureText(cellValue)
+                        val textX = if (colIndex == 0) {
+                            cellLeft + (colWidth - textWidth) / 2f
+                        } else {
+                            cellLeft + colWidth - textWidth - 6f
+                        }
+                        canvas.drawText(cellValue, textX, currentY + 14f, tableCellPaint)
+                    }
+                    currentY += rowHeight
+                }
+                currentY += 16f
             }
 
             // 7. Additional Strategic Notes / Key Assumptions
             if (reportData.additionalNotes.isNotEmpty()) {
-                document.add(Paragraph("Key Assumptions & Actionable Insights", FONT_SECTION_TITLE).apply {
-                    spacingAfter = 6f
-                })
+                ensureSpace(30f)
+                val sectionTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_DARK_NAVY
+                    textSize = 11.5f
+                    typeface = getTypeface(true)
+                }
+                canvas.drawText("Key Assumptions & Actionable Insights", MARGIN_LEFT, currentY + 12f, sectionTitlePaint)
+                currentY += 20f
 
-                reportData.additionalNotes.forEach { note ->
-                    val notePara = Paragraph("•  $note", FONT_NOTES).apply {
-                        spacingAfter = 4f
-                        indentationLeft = 8f
-                    }
-                    document.add(notePara)
+                val notePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_TEXT_MUTED
+                    textSize = 8.5f
+                    typeface = getTypeface(false)
                 }
 
-                val spacer = Paragraph(" ").apply { spacingAfter = 8f }
-                document.add(spacer)
+                reportData.additionalNotes.forEach { note ->
+                    val noteText = "•  $note"
+                    val isHindi = isContainsDevanagari(noteText)
+                    notePaint.typeface = getTypeface(false, isHindi)
+
+                    val staticLayout = StaticLayout.Builder.obtain(
+                        noteText,
+                        0,
+                        noteText.length,
+                        notePaint,
+                        USABLE_WIDTH.toInt()
+                    ).setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                        .setLineSpacing(2f, 1f)
+                        .setIncludePad(false)
+                        .build()
+
+                    val noteHeight = staticLayout.height.toFloat() + 4f
+                    ensureSpace(noteHeight)
+
+                    canvas.save()
+                    canvas.translate(MARGIN_LEFT, currentY)
+                    staticLayout.draw(canvas)
+                    canvas.restore()
+
+                    currentY += noteHeight
+                }
+                currentY += 12f
             }
 
             // 8. Disclaimer & Legal Notice
-            val disclaimerTable = PdfPTable(1).apply {
-                widthPercentage = 100f
-                spacingBefore = 10f
+            val disclaimerText = "Disclaimer: This calculation is for educational simulation purposes only and does not constitute formal financial, tax, or investment advice. Market-linked projections depend on macroeconomic factors. Consult a SEBI-registered advisor before executing financial decisions."
+            val disclaimerPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_TEXT_MUTED
+                textSize = 7.5f
+                typeface = Typeface.create(baseTypeface, Typeface.ITALIC)
             }
-            val disclaimerCell = PdfPCell().apply {
-                backgroundColor = COLOR_ROW_ALT
-                borderColor = COLOR_BORDER
-                borderWidth = 0.5f
-                setPadding(8f)
-                val disclaimerText = "Disclaimer: This calculation is for educational simulation purposes only and does not constitute formal financial, tax, or investment advice. Market-linked projections depend on macroeconomic factors. Consult a SEBI-registered advisor before executing financial decisions."
-                addElement(Paragraph(disclaimerText, FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 7.5f, COLOR_TEXT_MUTED)))
-            }
-            disclaimerTable.addCell(disclaimerCell)
-            document.add(disclaimerTable)
+            val disclaimerLayout = StaticLayout.Builder.obtain(
+                disclaimerText,
+                0,
+                disclaimerText.length,
+                disclaimerPaint,
+                (USABLE_WIDTH - 16f).toInt()
+            ).setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setLineSpacing(2f, 1f)
+                .setIncludePad(false)
+                .build()
 
-            document.close()
+            val disclaimerBoxHeight = disclaimerLayout.height.toFloat() + 16f
+            ensureSpace(disclaimerBoxHeight + 10f)
+
+            fillPaint.color = COLOR_ROW_ALT
+            val disclaimerRect = RectF(MARGIN_LEFT, currentY, MARGIN_RIGHT, currentY + disclaimerBoxHeight)
+            canvas.drawRoundRect(disclaimerRect, 4f, 4f, fillPaint)
+            canvas.drawRoundRect(disclaimerRect, 4f, 4f, strokePaint)
+
+            canvas.save()
+            canvas.translate(MARGIN_LEFT + 8f, currentY + 8f)
+            disclaimerLayout.draw(canvas)
+            canvas.restore()
+
+            // Finish the final page
+            drawWatermark(canvas)
+            drawFooter(canvas, pageNumber)
+            pdfDocument.finishPage(currentPage)
+
+            // Write to disk
+            val outputStream = FileOutputStream(pdfFile)
+            pdfDocument.writeTo(outputStream)
+            outputStream.flush()
             outputStream.close()
+            pdfDocument.close()
 
             Result.success(pdfFile)
         } catch (e: Exception) {
@@ -472,10 +555,6 @@ object PdfGenerator {
 
     /**
      * Triggers the Android system share sheet for a generated PDF file using FileProvider.
-     *
-     * @param context Android context
-     * @param pdfFile The generated PDF file
-     * @param calculatorTitle Title of the calculator for email subject and text snippet
      */
     fun sharePdf(context: Context, pdfFile: File, calculatorTitle: String = "NexzyMoney Report") {
         val uri = FileProvider.getUriForFile(
@@ -515,7 +594,6 @@ object PdfGenerator {
             try {
                 sharePdf(context, file, data.calculatorTitle)
             } catch (e: Exception) {
-                // Return success if file was created even if share intent threw
                 return Result.success(file)
             }
         }

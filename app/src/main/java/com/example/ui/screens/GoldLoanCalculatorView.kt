@@ -36,6 +36,7 @@ import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
 import com.example.utils.GoldLoanCalculator
 import com.example.utils.GoldRateAndJewelleryCalculator
+import com.example.utils.NexzyRemoteConfig
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -571,8 +572,9 @@ fun GoldLoanCalculatorView(
                 ResultBreakdownItem("Approved Loan Principal", CurrencyFormatter.formatInr(result.approvedLoanAmount), LimeAccent, isPrimaryHighlight = true),
                 ResultBreakdownItem("Collateral Safety Cushion", CurrencyFormatter.formatInr(result.collateralSafetyMargin), Color(0xFFFBBF24)),
                 ResultBreakdownItem("Total Interest Payable (${calculationInput.tenureMonths} Months)", CurrencyFormatter.formatInr(result.totalInterestPayable), FiroziElectric),
-                ResultBreakdownItem("Processing Fee & Charges", CurrencyFormatter.formatInr(result.processingFeeAmount), TextMuted),
-                ResultBreakdownItem("Total Borrowing Cost (Interest + Fee)", CurrencyFormatter.formatInr(result.totalBorrowingCost), Color(0xFFF87171)),
+                ResultBreakdownItem("Loan Processing Fee", CurrencyFormatter.formatInr(result.processingFeeAmount), TextMuted),
+                ResultBreakdownItem("GST on Processing Fee (${NexzyRemoteConfig.gstRateServices.toInt()}%)", CurrencyFormatter.formatInr(result.processingFeeGstAmount), Color(0xFF10B981)),
+                ResultBreakdownItem("Total Borrowing Cost (Interest + Fee + GST)", CurrencyFormatter.formatInr(result.totalBorrowingCost), Color(0xFFF87171)),
                 ResultBreakdownItem("Total Repayment Amount", CurrencyFormatter.formatInr(result.totalRepaymentAmount), LimeAccent, isPrimaryHighlight = true)
             )
 

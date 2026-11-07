@@ -19,6 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -599,6 +604,9 @@ private fun SideBySideComparisonCard(
             }
         }
 
+        // Visual Debt Reduction Timeline Chart (Snowball vs Avalanche trajectory)
+        DebtReductionTimelineChart(comparison = comparison)
+
         // Head-to-Head Difference Highlights
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -963,6 +971,193 @@ private fun DebtInputDialog(
                         Text(text = "Save Debt", color = Color(0xFF022C22), fontWeight = FontWeight.Bold)
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun DebtReductionTimelineChart(
+    comparison: DebtComparisonResult,
+    modifier: Modifier = Modifier
+) {
+    val avalancheSchedule = comparison.avalanche.monthlySchedule
+    val snowballSchedule = comparison.snowball.monthlySchedule
+
+    val initialDebt = comparison.initialTotalDebt
+    val maxMonths = kotlin.math.max(comparison.avalanche.totalMonths, comparison.snowball.totalMonths).coerceAtLeast(1)
+
+    GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        border = BorderStroke(1.dp, GlassBorderEmerald)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Debt Balance Reduction Timeline",
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.5.sp
+                    )
+                    Text(
+                        text = "Visual comparison of outstanding balance trajectory over time",
+                        color = TextSecondary,
+                        fontSize = 10.5.sp
+                    )
+                }
+            }
+
+            // Legend
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(EmeraldPrimary)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = "Avalanche (${comparison.avalanche.totalMonths} mos)",
+                        color = EmeraldPrimary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(CyanAccent)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = "Snowball (${comparison.snowball.totalMonths} mos)",
+                        color = CyanAccent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            // Canvas Chart
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0x20000000))
+                    .padding(horizontal = 8.dp, vertical = 12.dp)
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val w = size.width
+                    val h = size.height
+
+                    // Grid lines (horizontal)
+                    val gridLevels = 3
+                    for (i in 0..gridLevels) {
+                        val y = (h * i) / gridLevels
+                        drawLine(
+                            color = Color(0x1AFFFFFF),
+                            start = Offset(0f, y),
+                            end = Offset(w, y),
+                            strokeWidth = 1f
+                        )
+                    }
+
+                    if (initialDebt <= 0 || maxMonths <= 0) return@Canvas
+
+                    fun toOffset(month: Int, balance: Double): Offset {
+                        val x = (month.toFloat() / maxMonths.toFloat()) * w
+                        val fractionRemaining = (balance / initialDebt).coerceIn(0.0, 1.0).toFloat()
+                        val y = (1f - fractionRemaining) * h
+                        return Offset(x, y)
+                    }
+
+                    // Build Avalanche Path
+                    val avaPath = Path()
+                    avaPath.moveTo(0f, 0f)
+                    var lastAvaOffset = Offset(0f, 0f)
+                    avalancheSchedule.forEach { snap ->
+                        val pt = toOffset(snap.month, snap.totalRemainingBalance)
+                        avaPath.lineTo(pt.x, pt.y)
+                        lastAvaOffset = pt
+                    }
+                    if (avalancheSchedule.isEmpty() || avalancheSchedule.last().totalRemainingBalance > 0) {
+                        val pt = toOffset(comparison.avalanche.totalMonths, 0.0)
+                        avaPath.lineTo(pt.x, pt.y)
+                        lastAvaOffset = pt
+                    }
+
+                    // Build Snowball Path
+                    val snowPath = Path()
+                    snowPath.moveTo(0f, 0f)
+                    var lastSnowOffset = Offset(0f, 0f)
+                    snowballSchedule.forEach { snap ->
+                        val pt = toOffset(snap.month, snap.totalRemainingBalance)
+                        snowPath.lineTo(pt.x, pt.y)
+                        lastSnowOffset = pt
+                    }
+                    if (snowballSchedule.isEmpty() || snowballSchedule.last().totalRemainingBalance > 0) {
+                        val pt = toOffset(comparison.snowball.totalMonths, 0.0)
+                        snowPath.lineTo(pt.x, pt.y)
+                        lastSnowOffset = pt
+                    }
+
+                    // Draw shaded area under Avalanche curve
+                    val avaArea = Path().apply {
+                        addPath(avaPath)
+                        lineTo(lastAvaOffset.x, h)
+                        lineTo(0f, h)
+                        close()
+                    }
+                    drawPath(
+                        path = avaArea,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                EmeraldPrimary.copy(alpha = 0.20f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+
+                    // Draw lines
+                    drawPath(
+                        path = avaPath,
+                        color = EmeraldPrimary,
+                        style = Stroke(width = 4f)
+                    )
+                    drawPath(
+                        path = snowPath,
+                        color = CyanAccent,
+                        style = Stroke(width = 3f)
+                    )
+
+                    // Terminal payoff markers
+                    drawCircle(color = EmeraldPrimary, radius = 6f, center = lastAvaOffset)
+                    drawCircle(color = CyanAccent, radius = 6f, center = lastSnowOffset)
+                }
+            }
+
+            // Timeline markers
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(text = "Start (${CurrencyFormatter.formatCompactInr(initialDebt)})", color = TextMuted, fontSize = 10.sp)
+                Text(text = "Month ${maxMonths / 2}", color = TextMuted, fontSize = 10.sp)
+                Text(text = "Debt-Free (₹0)", color = EmeraldPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

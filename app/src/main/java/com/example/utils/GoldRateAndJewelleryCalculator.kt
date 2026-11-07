@@ -76,28 +76,46 @@ object GoldRateAndJewelleryCalculator {
         val wastageChargeAmount = grossGoldValue * (max(0.0, input.wastagePercent) / 100.0)
 
         // 4. Stones & BIS Hallmarking
-        val stonesAndHallmarking = max(0.0, input.stonesAndHallmarkingCharge)
+        val hallmarkingBaseFee = max(0.0, input.hallmarkingFeePerPiece * input.numberOfPieces)
+        val otherStonesCharges = max(0.0, input.stonesAndHallmarkingCharge - hallmarkingBaseFee)
+        val stonesAndHallmarking = hallmarkingBaseFee + otherStonesCharges
 
         // 5. Subtotal before discount
-        val grossSubtotal = grossGoldValue + makingChargeAmount + wastageChargeAmount + stonesAndHallmarking
+        val servicesSubtotal = makingChargeAmount + wastageChargeAmount + stonesAndHallmarking
+        val grossSubtotal = if (input.isJobWork) servicesSubtotal else (grossGoldValue + servicesSubtotal)
 
-        // 6. Discount & Taxable Value
+        // 6. Discount & Net Making
         val discountAmount = max(0.0, minOf(input.discountAmount, grossSubtotal))
+        val netMakingAndWastage = max(0.0, makingChargeAmount + wastageChargeAmount - discountAmount)
         val taxableAmount = max(0.0, grossSubtotal - discountAmount)
 
-        // 7. Statutory Indian GST (3% on Gold Jewellery)
-        val gstRate = max(0.0, input.gstRatePercent)
-        val totalGstAmount = taxableAmount * (gstRate / 100.0)
-        val cgstAmount = totalGstAmount / 2.0
-        val sgstAmount = totalGstAmount / 2.0
+        // 7. Statutory Indian GST (Remote Config Driven)
+        // - Gold Value & Retail Making: 3% GST (1.5% CGST + 1.5% SGST)
+        // - BIS Hallmarking Fee: ₹45/pc @ 18% GST (SAC 9983 Services)
+        // - Job Work (Customer-supplied Gold): Making charges taxed @ 5% GST
+        val hallmarkingGst = hallmarkingBaseFee * (max(0.0, input.hallmarkingGstRatePercent) / 100.0)
+        val goldGst: Double
+        val makingGst: Double
 
-        // 8. Final Price
+        if (input.isJobWork) {
+            goldGst = 0.0 // Customer supplied their own physical gold (not payable)
+            makingGst = netMakingAndWastage * (max(0.0, input.jobWorkGstRatePercent) / 100.0)
+        } else {
+            goldGst = grossGoldValue * (max(0.0, input.gstRatePercent) / 100.0)
+            makingGst = (netMakingAndWastage + otherStonesCharges) * (max(0.0, input.gstRatePercent) / 100.0)
+        }
+
+        val totalGstAmount = goldGst + makingGst + hallmarkingGst
+        val cgstAmount = Math.round((totalGstAmount / 2.0) * 100.0) / 100.0
+        val sgstAmount = Math.round((totalGstAmount - cgstAmount) * 100.0) / 100.0
+
+        // 8. Final Price (Amount Payable by Customer)
         val finalPrice = taxableAmount + totalGstAmount
 
         // 9. Cost Per Gram & Effective Making %
         val costPerGram = if (safeWeight > 0) finalPrice / safeWeight else 0.0
         val effectiveMakingPercentage = if (grossGoldValue > 0) {
-            ((makingChargeAmount + wastageChargeAmount - discountAmount) / grossGoldValue) * 100.0
+            (netMakingAndWastage / grossGoldValue) * 100.0
         } else 0.0
 
         // Component percentages for charts
@@ -121,7 +139,11 @@ object GoldRateAndJewelleryCalculator {
             effectiveMakingPercentage = effectiveMakingPercentage,
             goldComponentPercentage = goldPct,
             makingAndWastagePercentage = makingPct,
-            taxPercentage = taxPct
+            taxPercentage = taxPct,
+            goldGstAmount = goldGst,
+            makingGstAmount = makingGst,
+            hallmarkingGstAmount = hallmarkingGst,
+            isJobWork = input.isJobWork
         )
     }
 

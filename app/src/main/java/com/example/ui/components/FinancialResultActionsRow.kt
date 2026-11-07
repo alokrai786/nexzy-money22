@@ -23,11 +23,14 @@ import com.example.utils.PdfReportItem
 import com.example.utils.ShareCardData
 import com.example.utils.WhatsAppShareHelper
 
+import com.example.data.local.entity.ReminderType
+
 /**
  * Standardized, prominent action row for calculator result screens integrating:
  * - Feature A: Download PDF Report
  * - Feature B: Share on WhatsApp
  * - Feature C: Financial Milestone Share Card (with pink WhatsApp Status CTA)
+ * - Feature D: Add as Reminder (prefills title, type, and amount)
  * - Feature E: Optional "Ask Gemini to analyze my investment strategy"
  */
 @Composable
@@ -47,6 +50,7 @@ fun FinancialResultActionsRow(
     var showDownloadPdfDialog by remember { mutableStateOf(false) }
     var showShareCardDialog by remember { mutableStateOf(false) }
     var showGeminiAnalysisDialog by remember { mutableStateOf(false) }
+    var showAddReminderDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -151,6 +155,35 @@ fun FinancialResultActionsRow(
                     color = TextPrimary
                 )
             }
+
+            // 4. Add as Reminder Button (Feature D)
+            Button(
+                onClick = { showAddReminderDialog = true },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0x2210B981),
+                    contentColor = EmeraldPrimary
+                ),
+                border = BorderStroke(1.dp, GlassBorderEmerald),
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .weight(1.0f)
+                    .testTag("add_as_reminder_btn")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AddAlert,
+                    contentDescription = "Add as Reminder",
+                    modifier = Modifier.size(15.dp),
+                    tint = LimeAccent
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "Reminder",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            }
         }
 
         // Row 2: Optional Gemini Strategy Analysis CTA (Feature E)
@@ -239,6 +272,27 @@ fun FinancialResultActionsRow(
             planSummaryText = planSummaryText,
             metrics = metrics,
             onDismiss = { showGeminiAnalysisDialog = false }
+        )
+    }
+
+    // Add Reminder Dialog
+    if (showAddReminderDialog) {
+        val cleanAmt = primaryResultText?.filter { it.isDigit() }?.toDoubleOrNull() ?: 10000.0
+        val reminderType = when {
+            calculatorTitle.contains("EMI", ignoreCase = true) || calculatorTitle.contains("Loan", ignoreCase = true) -> ReminderType.EMI
+            calculatorTitle.contains("SIP", ignoreCase = true) -> ReminderType.SIP
+            calculatorTitle.contains("Fixed Deposit", ignoreCase = true) || calculatorTitle.contains("FD", ignoreCase = true) -> ReminderType.FD_MATURITY
+            calculatorTitle.contains("PPF", ignoreCase = true) -> ReminderType.PPF
+            calculatorTitle.contains("Insurance", ignoreCase = true) -> ReminderType.INSURANCE
+            calculatorTitle.contains("Tax", ignoreCase = true) -> ReminderType.TAX
+            else -> ReminderType.CUSTOM
+        }
+
+        AddReminderFromCalculatorDialog(
+            calculatorTitle = calculatorTitle,
+            defaultAmount = cleanAmt,
+            defaultType = reminderType,
+            onDismiss = { showAddReminderDialog = false }
         )
     }
 }

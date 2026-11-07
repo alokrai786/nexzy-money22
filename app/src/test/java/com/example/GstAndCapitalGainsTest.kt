@@ -4,6 +4,10 @@ import com.example.model.*
 import com.example.utils.CapitalGainsEngine
 import com.example.utils.FinancialCalculators
 import com.example.utils.GstEngine
+import com.example.utils.NexzyRemoteConfig
+import com.example.utils.GoldRateAndJewelleryCalculator
+import com.example.utils.TaxSlabConfig
+import java.math.BigDecimal
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -154,6 +158,202 @@ class GstAndCapitalGainsTest {
         )
         assertTrue(rcmResult.reverseChargeApplicable)
         assertTrue(rcmResult.statutoryNotes.any { it.contains("Reverse Charge Mechanism") })
+    }
+
+    // =========================================================================
+    // GOLDEN TESTS MANDATED BY SPECIFICATION
+    // =========================================================================
+
+    @Test
+    fun `test golden GST exclusive 10000 at 18 percent`() {
+        // ₹10,000 exclusive at 18%: GST ₹1,800, total ₹11,800 (CGST ₹900, SGST ₹900)
+        val result = GstEngine.calculateGst(
+            amount = BigDecimal("10000.00"),
+            ratePercent = BigDecimal("18.00"),
+            isGstInclusive = false,
+            isInterState = false
+        )
+        println("GOLDEN TEST 1 [₹10,000 Exclusive @ 18%]: Taxable=${result.taxableAmountBd}, GST=${result.totalGstAmountBd}, Total=${result.finalTotalAmountBd}, CGST=${result.cgstBd}, SGST=${result.sgstBd}")
+        assertEquals(BigDecimal("10000.00"), result.taxableAmountBd)
+        assertEquals(BigDecimal("1800.00"), result.totalGstAmountBd)
+        assertEquals(BigDecimal("11800.00"), result.finalTotalAmountBd)
+        assertEquals(BigDecimal("900.00"), result.cgstBd)
+        assertEquals(BigDecimal("900.00"), result.sgstBd)
+    }
+
+    @Test
+    fun `test golden GST inclusive 11800 at 18 percent`() {
+        // ₹11,800 inclusive at 18%: base ₹10,000, GST ₹1,800
+        val result = GstEngine.calculateGst(
+            amount = BigDecimal("11800.00"),
+            ratePercent = BigDecimal("18.00"),
+            isGstInclusive = true,
+            isInterState = false
+        )
+        println("GOLDEN TEST 2 [₹11,800 Inclusive @ 18%]: Base=${result.taxableAmountBd}, GST=${result.totalGstAmountBd}, Gross=${result.finalTotalAmountBd}")
+        assertEquals(BigDecimal("10000.00"), result.taxableAmountBd)
+        assertEquals(BigDecimal("1800.00"), result.totalGstAmountBd)
+        assertEquals(BigDecimal("11800.00"), result.finalTotalAmountBd)
+    }
+
+    @Test
+    fun `test golden GST inclusive 10500 at 5 percent`() {
+        // ₹10,500 inclusive at 5%: base ₹10,000, GST ₹500
+        val result = GstEngine.calculateGst(
+            amount = BigDecimal("10500.00"),
+            ratePercent = BigDecimal("5.00"),
+            isGstInclusive = true,
+            isInterState = false
+        )
+        println("GOLDEN TEST 3 [₹10,500 Inclusive @ 5%]: Base=${result.taxableAmountBd}, GST=${result.totalGstAmountBd}, Gross=${result.finalTotalAmountBd}")
+        assertEquals(BigDecimal("10000.00"), result.taxableAmountBd)
+        assertEquals(BigDecimal("500.00"), result.totalGstAmountBd)
+        assertEquals(BigDecimal("10500.00"), result.finalTotalAmountBd)
+    }
+
+    @Test
+    fun `test golden GST exclusive 10000 at 40 percent luxury and sin goods`() {
+        // ₹10,000 exclusive at 40%: GST ₹4,000, total ₹14,000
+        val result = GstEngine.calculateGst(
+            amount = BigDecimal("10000.00"),
+            ratePercent = BigDecimal("40.00"),
+            isGstInclusive = false,
+            isInterState = false
+        )
+        println("GOLDEN TEST 4 [₹10,000 Exclusive @ 40%]: Base=${result.taxableAmountBd}, GST=${result.totalGstAmountBd}, Total=${result.finalTotalAmountBd}")
+        assertEquals(BigDecimal("10000.00"), result.taxableAmountBd)
+        assertEquals(BigDecimal("4000.00"), result.totalGstAmountBd)
+        assertEquals(BigDecimal("14000.00"), result.finalTotalAmountBd)
+        assertEquals(BigDecimal("2000.00"), result.cgstBd)
+        assertEquals(BigDecimal("2000.00"), result.sgstBd)
+    }
+
+    @Test
+    fun `test golden GST exclusive 10000 at 3 percent gold rate`() {
+        // ₹10,000 exclusive at 3%: GST ₹300, total ₹10,300
+        val result = GstEngine.calculateGst(
+            amount = BigDecimal("10000.00"),
+            ratePercent = BigDecimal("3.00"),
+            isGstInclusive = false,
+            isInterState = false
+        )
+        println("GOLDEN TEST 5 [₹10,000 Exclusive @ 3%]: Base=${result.taxableAmountBd}, GST=${result.totalGstAmountBd}, Total=${result.finalTotalAmountBd}")
+        assertEquals(BigDecimal("10000.00"), result.taxableAmountBd)
+        assertEquals(BigDecimal("300.00"), result.totalGstAmountBd)
+        assertEquals(BigDecimal("10300.00"), result.finalTotalAmountBd)
+        assertEquals(BigDecimal("150.00"), result.cgstBd)
+        assertEquals(BigDecimal("150.00"), result.sgstBd)
+    }
+
+    @Test
+    fun `test golden old slab before 22 Sep 2025 at 12 and 28 percent`() {
+        // Old slab check with date before 22 Sep 2025: ₹10,000 at 12% = ₹1,200 and at 28% = ₹2,800
+        val oldRates = NexzyRemoteConfig.getGstRatesForDate("2025-09-20")
+        assertTrue(oldRates.contains(12.0))
+        assertTrue(oldRates.contains(28.0))
+        assertFalse(oldRates.contains(40.0))
+
+        val result12 = GstEngine.calculateGst(
+            amount = BigDecimal("10000.00"),
+            ratePercent = BigDecimal("12.00"),
+            isGstInclusive = false
+        )
+        println("GOLDEN TEST 6A [Old Slab ₹10,000 @ 12%]: GST=${result12.totalGstAmountBd}, Total=${result12.finalTotalAmountBd}")
+        assertEquals(BigDecimal("1200.00"), result12.totalGstAmountBd)
+        assertEquals(BigDecimal("11200.00"), result12.finalTotalAmountBd)
+
+        val result28 = GstEngine.calculateGst(
+            amount = BigDecimal("10000.00"),
+            ratePercent = BigDecimal("28.00"),
+            isGstInclusive = false
+        )
+        println("GOLDEN TEST 6B [Old Slab ₹10,000 @ 28%]: GST=${result28.totalGstAmountBd}, Total=${result28.finalTotalAmountBd}")
+        assertEquals(BigDecimal("2800.00"), result28.totalGstAmountBd)
+        assertEquals(BigDecimal("12800.00"), result28.finalTotalAmountBd)
+    }
+
+    @Test
+    fun `test golden odd-paise case 1001 exclusive at 5 percent`() {
+        // Odd-paise case: ₹1,001 exclusive at 5% (tax ₹50.05, CGST ₹25.03, SGST ₹25.02)
+        val result = GstEngine.calculateGst(
+            amount = BigDecimal("1001.00"),
+            ratePercent = BigDecimal("5.00"),
+            isGstInclusive = false,
+            isInterState = false
+        )
+        println("GOLDEN TEST 7 [Odd-Paisa ₹1,001 @ 5%]: Tax=${result.totalGstAmountBd}, CGST=${result.cgstBd}, SGST=${result.sgstBd}")
+        assertEquals(BigDecimal("50.05"), result.totalGstAmountBd)
+        assertEquals(BigDecimal("25.03"), result.cgstBd)
+        assertEquals(BigDecimal("25.02"), result.sgstBd)
+        assertEquals(BigDecimal("1051.05"), result.finalTotalAmountBd)
+        // Verify odd-paisa rule: CGST + SGST == total GST exactly to the paisa
+        assertEquals(result.totalGstAmountBd, result.cgstBd.add(result.sgstBd))
+    }
+
+    @Test
+    fun `test gold jewellery calculation with 18 percent hallmarking and job work`() {
+        // 10 grams, 22K @ ₹7,225/g = ₹72,250 gold value.
+        // Making charges = 10% = ₹7,225.
+        // Wastage = 0%
+        // Hallmarking fee = ₹45 with 18% GST = ₹8.10.
+        val inputRetail = GoldJewelleryCalculationInput(
+            city = "Mumbai",
+            purity = GoldPurity.K22,
+            weightGrams = 10.0,
+            ratePerGram = 7225.0,
+            makingChargeType = MakingChargeType.PERCENTAGE,
+            makingChargeValue = 10.0,
+            wastagePercent = 0.0,
+            stonesAndHallmarkingCharge = 45.0,
+            discountAmount = 0.0,
+            gstRatePercent = 3.0,
+            isJobWork = false,
+            hallmarkingFeePerPiece = 45.0,
+            numberOfPieces = 1,
+            hallmarkingGstRatePercent = 18.0,
+            jobWorkGstRatePercent = 5.0
+        )
+        val resultRetail = GoldRateAndJewelleryCalculator.calculateJewelleryPrice(inputRetail)
+        // Retail: Gold ₹72,250 + Making ₹7,225 + Hallmark fee ₹45 + Gold GST ₹2,167.50 + Making GST ₹216.75 + Hallmark GST ₹8.10 = ₹81,912.35
+        println("RETAIL BREAKDOWN: Gold=₹${resultRetail.grossGoldValue} + Making=₹${resultRetail.makingChargeAmount} + Hallmark=₹${resultRetail.stonesAndHallmarkingCharge} + Gold GST=₹${resultRetail.goldGstAmount} + Making GST=₹${resultRetail.makingGstAmount} + Hallmark GST=₹${resultRetail.hallmarkingGstAmount} -> Total=₹${resultRetail.finalPrice}")
+        assertEquals(72250.0, resultRetail.grossGoldValue, 0.01)
+        assertEquals(7225.0, resultRetail.makingChargeAmount, 0.01)
+        assertEquals(45.0, resultRetail.stonesAndHallmarkingCharge, 0.01)
+        assertEquals(2167.50, resultRetail.goldGstAmount, 0.01)
+        assertEquals(216.75, resultRetail.makingGstAmount, 0.01)
+        assertEquals(8.10, resultRetail.hallmarkingGstAmount, 0.01)
+        assertEquals(2392.35, resultRetail.totalGstAmount, 0.01)
+        assertEquals(81912.35, resultRetail.finalPrice, 0.01)
+
+        // Job Work: Customer provides gold! Gold value ₹72,250 is shown separately and not payable.
+        // Customer pays: Making ₹7,225 + Hallmark fee ₹45 + Making GST (5%) ₹361.25 + Hallmark GST (18%) ₹8.10 = ₹7,639.35
+        val inputJobWork = inputRetail.copy(isJobWork = true)
+        val resultJobWork = GoldRateAndJewelleryCalculator.calculateJewelleryPrice(inputJobWork)
+        println("JOB WORK BREAKDOWN: Customer Gold=₹${resultJobWork.grossGoldValue} (Not Payable), Making=₹${resultJobWork.makingChargeAmount}, GST on Making=₹${resultJobWork.makingGstAmount}, Hallmark Fee=₹${resultJobWork.stonesAndHallmarkingCharge}, GST on Hallmark=₹${resultJobWork.hallmarkingGstAmount} -> Amount Payable=₹${resultJobWork.finalPrice}")
+        assertEquals(72250.0, resultJobWork.grossGoldValue, 0.01)
+        assertEquals(7225.0, resultJobWork.makingChargeAmount, 0.01)
+        assertEquals(45.0, resultJobWork.stonesAndHallmarkingCharge, 0.01)
+        assertEquals(0.0, resultJobWork.goldGstAmount, 0.01)
+        assertEquals(361.25, resultJobWork.makingGstAmount, 0.01)
+        assertEquals(8.10, resultJobWork.hallmarkingGstAmount, 0.01)
+        assertEquals(369.35, resultJobWork.totalGstAmount, 0.01)
+        assertEquals(7639.35, resultJobWork.finalPrice, 0.01)
+    }
+
+    @Test
+    fun `test malformed or missing tax_config JSON falls back to statutory defaults`() {
+        val config2026 = NexzyRemoteConfig.getTaxConfig("2026-27")
+        assertNotNull(config2026)
+        assertEquals(BigDecimal("75000.00"), config2026.standardDeductionNewRegime)
+        assertEquals(BigDecimal("50000.00"), config2026.standardDeductionOldRegime)
+        assertEquals(BigDecimal("1200000.00"), config2026.rebateLimitNewRegime87A)
+        assertEquals(7, config2026.newRegimeSlabs.size)
+        assertEquals(BigDecimal("4.0"), config2026.cessRatePercent)
+
+        // Invalid financial year falls back gracefully
+        val fallback = NexzyRemoteConfig.getTaxConfig("INVALID_YEAR_9999")
+        assertNotNull(fallback)
+        assertEquals(BigDecimal("75000.00"), fallback.standardDeductionNewRegime)
     }
 
     // =========================================================================

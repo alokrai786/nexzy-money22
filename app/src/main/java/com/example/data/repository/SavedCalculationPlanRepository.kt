@@ -8,7 +8,8 @@ import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
 class SavedCalculationPlanRepository(
-    private val dao: SavedCalculationPlanDao
+    private val dao: SavedCalculationPlanDao,
+    private val historyDao: com.example.data.local.dao.HistoryDao? = null
 ) {
     val allPlans: Flow<List<SavedCalculationPlanEntity>> = dao.getAllPlans()
     val firePlans: Flow<List<SavedCalculationPlanEntity>> = dao.getPlansByType("FIRE_ENGINE")
@@ -27,10 +28,11 @@ class SavedCalculationPlanRepository(
         fireResult: FireResult,
         userNotes: String? = null
     ) {
+        val planTitle = title.ifBlank { "FIRE Plan (Target Age $targetFireAge)" }
         val entity = SavedCalculationPlanEntity(
             id = UUID.randomUUID().toString(),
             planType = "FIRE_ENGINE",
-            title = title.ifBlank { "FIRE Plan (Target Age $targetFireAge)" },
+            title = planTitle,
             userNotes = userNotes,
             currentAge = currentAge,
             targetFireAge = targetFireAge,
@@ -49,6 +51,39 @@ class SavedCalculationPlanRepository(
             yearsToFire = fireResult.yearsToFire
         )
         dao.insertPlan(entity)
+
+        historyDao?.let { hDao ->
+            try {
+                val inputs = org.json.JSONObject().apply {
+                    put("currentAge", currentAge)
+                    put("targetFireAge", targetFireAge)
+                    put("monthlyExpense", monthlyExpense)
+                    put("currentNetWorth", currentNetWorth)
+                    put("monthlySavings", monthlySavings)
+                    put("safeWithdrawalRate", safeWithdrawalRate)
+                }.toString()
+                val summary = org.json.JSONObject().apply {
+                    put("Target Corpus", "₹${fireResult.standardFireCorpus.toLong()}")
+                    put("Projected Age", "${fireResult.projectedFireAge} yrs")
+                    put("Years to FIRE", "${fireResult.yearsToFire} yrs")
+                }.toString()
+                hDao.insertEntry(
+                    com.example.data.local.entity.HistoryEntryEntity(
+                        calculatorId = "retirement",
+                        mode = "FIRE",
+                        title = planTitle,
+                        inputsJson = inputs,
+                        resultSummaryJson = summary,
+                        createdAt = System.currentTimeMillis(),
+                        isFavorite = false,
+                        isSaved = true
+                    )
+                )
+                hDao.pruneOldEntries(200)
+            } catch (e: Exception) {
+                // Non-blocking
+            }
+        }
     }
 
     suspend fun saveLoanSwitchPlan(
@@ -60,10 +95,11 @@ class SavedCalculationPlanRepository(
         switchResult: LoanSwitchResult,
         userNotes: String? = null
     ) {
+        val planTitle = title.ifBlank { "Loan Switch Plan (${currentRatePercent}% -> ${newRatePercent}%)" }
         val entity = SavedCalculationPlanEntity(
             id = UUID.randomUUID().toString(),
             planType = "LOAN_SWITCH",
-            title = title.ifBlank { "Loan Switch Plan (${currentRatePercent}% -> ${newRatePercent}%)" },
+            title = planTitle,
             userNotes = userNotes,
             outstandingPrincipal = outstandingPrincipal,
             remainingTenureMonths = remainingTenureMonths,
@@ -82,6 +118,37 @@ class SavedCalculationPlanRepository(
             tenureMonthsSaved = switchResult.tenureMonthsSaved
         )
         dao.insertPlan(entity)
+
+        historyDao?.let { hDao ->
+            try {
+                val inputs = org.json.JSONObject().apply {
+                    put("outstandingPrincipal", outstandingPrincipal)
+                    put("remainingTenureMonths", remainingTenureMonths)
+                    put("currentRatePercent", currentRatePercent)
+                    put("newRatePercent", newRatePercent)
+                }.toString()
+                val summary = org.json.JSONObject().apply {
+                    put("EMI Savings", "₹${switchResult.monthlyEmiSavings.toLong()}/mo")
+                    put("Net Savings", "₹${switchResult.netLifetimeSavings.toLong()}")
+                    put("Breakeven", "${switchResult.breakevenMonths} mos")
+                }.toString()
+                hDao.insertEntry(
+                    com.example.data.local.entity.HistoryEntryEntity(
+                        calculatorId = "home_loan_emi",
+                        mode = "SWITCH",
+                        title = planTitle,
+                        inputsJson = inputs,
+                        resultSummaryJson = summary,
+                        createdAt = System.currentTimeMillis(),
+                        isFavorite = false,
+                        isSaved = true
+                    )
+                )
+                hDao.pruneOldEntries(200)
+            } catch (e: Exception) {
+                // Non-blocking
+            }
+        }
     }
 
     suspend fun saveGenericPlan(
@@ -98,6 +165,35 @@ class SavedCalculationPlanRepository(
             rawResultJson = rawResultJson
         )
         dao.insertPlan(entity)
+
+        historyDao?.let { hDao ->
+            try {
+                val calcId = when (planType.lowercase()) {
+                    "lumpsum" -> "lumpsum"
+                    "ctc_inhand", "salary_hike" -> "ctc_inhand"
+                    "rd" -> "fd"
+                    "ssy" -> "ssy"
+                    "gratuity" -> "gratuity"
+                    else -> planType.lowercase()
+                }
+                val payload = rawResultJson ?: "{}"
+                hDao.insertEntry(
+                    com.example.data.local.entity.HistoryEntryEntity(
+                        calculatorId = calcId,
+                        mode = planType,
+                        title = title,
+                        inputsJson = payload,
+                        resultSummaryJson = payload,
+                        createdAt = System.currentTimeMillis(),
+                        isFavorite = false,
+                        isSaved = true
+                    )
+                )
+                hDao.pruneOldEntries(200)
+            } catch (e: Exception) {
+                // Non-blocking
+            }
+        }
     }
 
     suspend fun deletePlan(id: String) {

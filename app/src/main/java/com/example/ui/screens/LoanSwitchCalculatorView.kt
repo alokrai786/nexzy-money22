@@ -532,7 +532,7 @@ fun LoanSwitchCalculatorView(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Include 18% GST on Processing Fees",
+                                text = "Include ${com.example.utils.NexzyRemoteConfig.gstRateServices.toInt()}% GST on Processing Fees",
                                 color = TextSecondary,
                                 fontSize = 12.sp
                             )
@@ -900,7 +900,7 @@ fun LoanSwitchCalculatorView(
                     ),
                     additionalNotes = listOf(
                         "Calculated using continuous reducing-balance amortization.",
-                        "Upfront cost includes processing fee, 18% statutory GST, and legal/MOD charges.",
+                        "Upfront cost includes processing fee, ${com.example.utils.NexzyRemoteConfig.gstRateServices.toInt()}% statutory GST, and legal/MOD charges.",
                         "Verify with existing lender for zero-cost internal repricing before finalizing switch."
                     )
                 )

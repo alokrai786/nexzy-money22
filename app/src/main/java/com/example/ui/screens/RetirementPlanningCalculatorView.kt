@@ -325,6 +325,60 @@ fun RetirementPlanningCalculatorView(
                         }
                     }
                 }
+
+                HorizontalDivider(color = Color(0x1AFFFFFF), thickness = 1.dp)
+
+                // 5. Assumed Post-Retirement Return Rate
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(text = "Assumed Post-Retirement Return", color = TextSecondary, fontSize = 13.sp)
+                            Text(text = "Conservative debt & hybrid portfolio return", color = TextSecondary.copy(alpha = 0.6f), fontSize = 10.sp)
+                        }
+                        Text(
+                            text = "${String.format("%.1f", postRetirementReturnRate)}% p.a.",
+                            color = LimeAccent,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Slider(
+                        value = postRetirementReturnRate.toFloat(),
+                        onValueChange = { postRetirementReturnRate = (it * 10).roundToInt() / 10.0 },
+                        valueRange = 4.0f..12.0f,
+                        steps = 80,
+                        colors = SliderDefaults.colors(
+                            thumbColor = LimeAccent,
+                            activeTrackColor = EmeraldPrimary,
+                            inactiveTrackColor = Color(0x22FFFFFF)
+                        ),
+                        modifier = Modifier.testTag("slider_post_retirement_return")
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            6.0 to "6% Debt",
+                            7.0 to "7% Conservative",
+                            7.5 to "7.5% Balanced",
+                            8.0 to "8% Hybrid",
+                            9.0 to "9% Growth"
+                        ).forEach { (retVal, label) ->
+                            QuickChip(
+                                label = label,
+                                isSelected = kotlin.math.abs(postRetirementReturnRate - retVal) < 0.1,
+                                onClick = { postRetirementReturnRate = retVal }
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -493,10 +547,12 @@ fun RetirementPlanningCalculatorView(
             badgeTitle = "RETIREMENT FREEDOM CORPUS",
             badgeIcon = Icons.Default.Shield,
             highlightBadgeText = if (result.isOnTrack) "On Track • 100% Ready" else "Shortfall Gap",
-            primaryResultLabel = "Required Retirement Corpus at Age $safeRetirementAge",
+            primaryResultLabel = "Target Corpus (Future Money at Age $safeRetirementAge)",
             primaryResultValue = CurrencyFormatter.formatInr(result.requiredCorpus),
-            primaryResultSubValue = "Projected Wealth: ${CurrencyFormatter.formatInr(result.projectedAccumulatedCorpus)} (${result.yearsToRetire} yrs compounding)",
+            primaryResultSubValue = "Equivalent to ${CurrencyFormatter.formatInr(result.corpusInTodaysMoney)} in Today's Money | Projected: ${CurrencyFormatter.formatInr(result.projectedAccumulatedCorpus)}",
             breakdownItems = listOf(
+                ResultBreakdownItem("Target Corpus (Future Money)", CurrencyFormatter.formatInr(result.requiredCorpus), EmeraldLight, isPrimaryHighlight = true),
+                ResultBreakdownItem("Equivalent in Today's Money", CurrencyFormatter.formatInr(result.corpusInTodaysMoney), Color(0xFF38BDF8), isPrimaryHighlight = true),
                 ResultBreakdownItem("Total Principal Saved", CurrencyFormatter.formatInr(result.totalInvested), EmeraldPrimary),
                 ResultBreakdownItem("Compounded Wealth Creation", "+${CurrencyFormatter.formatInr(result.wealthGain)}", LimeAccent, isPrimaryHighlight = true),
                 ResultBreakdownItem("Projected Accumulated Corpus", CurrencyFormatter.formatInr(result.projectedAccumulatedCorpus), if (result.isOnTrack) EmeraldLight else Color(0xFFFBBF24)),
@@ -518,21 +574,23 @@ fun RetirementPlanningCalculatorView(
             metricChips = listOf(
                 ResultMetricChip("Years to Retire", "${result.yearsToRetire} Yrs", Icons.Default.Timer, EmeraldPrimary),
                 ResultMetricChip("Retirement Span", "${result.yearsInRetirement} Yrs", Icons.Default.Schedule, FiroziElectric),
-                ResultMetricChip("Monthly Savings", "${CurrencyFormatter.formatCompactInr(result.monthlySavings)}/mo", Icons.Default.Savings, LimeAccent),
+                ResultMetricChip("Today's Money", CurrencyFormatter.formatCompactInr(result.corpusInTodaysMoney), Icons.Default.AccountBalanceWallet, Color(0xFF38BDF8)),
                 ResultMetricChip("Suggested SIP", "${CurrencyFormatter.formatCompactInr(result.suggestedMonthlySavings)}/mo", Icons.Default.TrendingUp, AmberAccent)
             ),
-            goalStatement = "My goal: Retire at age $safeRetirementAge with ${CurrencyFormatter.formatInr(result.requiredCorpus)}.",
+            goalStatement = "My goal: Retire at age $safeRetirementAge with ${CurrencyFormatter.formatInr(result.requiredCorpus)} (Future Money).",
             planSummaryText = """
                 NexzyMoney Retirement Plan:
                 • Current Age: ${result.currentAge} | Desired Retirement: ${result.retirementAge}
                 • Monthly Savings: ${CurrencyFormatter.formatInr(result.monthlySavings)}/mo
                 • Expected Inflation: ${result.inflationRate}%
+                • Target Corpus (Future Money): ${CurrencyFormatter.formatInr(result.requiredCorpus)}
+                • Equivalent in Today's Money: ${CurrencyFormatter.formatInr(result.corpusInTodaysMoney)}
                 • Projected Corpus: ${CurrencyFormatter.formatInr(result.projectedAccumulatedCorpus)}
-                • Required Corpus: ${CurrencyFormatter.formatInr(result.requiredCorpus)}
                 • Status: ${if (result.isOnTrack) "On Track (Surplus ${CurrencyFormatter.formatInr(result.corpusGapOrSurplus)})" else "Shortfall of ${CurrencyFormatter.formatInr(kotlin.math.abs(result.corpusGapOrSurplus))}"}
             """.trimIndent(),
             additionalNotes = listOf(
-                "Due to ${String.format("%.1f", inflationRate)}% annual inflation, ₹${CurrencyFormatter.formatInr(monthlyExpenseToday)} today will equal ${CurrencyFormatter.formatInr(result.futureMonthlyExpense)} per month at retirement.",
+                "Expenses inflation: Monthly living expense of ₹${CurrencyFormatter.formatInr(monthlyExpenseToday)} today will grow to ${CurrencyFormatter.formatInr(result.futureMonthlyExpense)} per month at retirement due to ${String.format("%.1f", inflationRate)}% annual inflation.",
+                "Valuation distinction: Required corpus is ${CurrencyFormatter.formatInr(result.requiredCorpus)} in Future Money at age $safeRetirementAge, which has identical purchasing power to ${CurrencyFormatter.formatInr(result.corpusInTodaysMoney)} in Today's Money.",
                 if (!result.isOnTrack) "Increase monthly savings by ${CurrencyFormatter.formatInr(result.additionalMonthlySavingsNeeded)} to fully bridge the shortfall." else "Current savings schedule fully covers life expectancy up to Age $safeLifeExpectancy.",
                 "Maintain 3 years of living expenses in debt/arbitrage funds post-retirement to mitigate sequence-of-returns risk."
             )

@@ -587,7 +587,8 @@ data class RetirementResult(
     val isOnTrack: Boolean = false,
     val readinessPercent: Double = 0.0,
     val additionalMonthlySavingsNeeded: Double = 0.0,
-    val schedule: List<YearlyGrowthPoint> = emptyList()
+    val schedule: List<YearlyGrowthPoint> = emptyList(),
+    val corpusInTodaysMoney: Double = 0.0
 )
 
 data class OneCroreResult(

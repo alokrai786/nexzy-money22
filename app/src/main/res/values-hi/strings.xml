@@ -108,7 +108,7 @@
     <string name="title_cap_gains">पूंजीगत लाभ</string>
     <string name="sub_cap_gains">बजट 2024 कैपिटल गेन</string>
     <string name="title_crypto_tax">क्रिप्टो टैक्स</string>
-    <string name="sub_crypto_tax">फ्लैट 30% टैक्स व 1% टीडीएस</string>
+    <string name="sub_crypto_tax" formatted="false">फ्लैट 30% टैक्स व 1% टीडीएस</string>
     <string name="title_retire">रिटायरमेंट</string>
     <string name="sub_retire">रिटायरमेंट व फायर फंड</string>
     <string name="title_goals">लक्ष्य ट्रैकर</string>
@@ -134,4 +134,15 @@
     <string name="title_gratuity">ग्रेच्युटी</string>
     <string name="sub_gratuity">15/26 दिनों की वैधानिक राशि</string>
     <string name="category_gold">स्वर्ण (Gold)</string>
+
+    <!-- GST Calculator Hindi Strings -->
+    <string name="title_gst">जीएसटी (GST)</string>
+    <string name="sub_gst">सटीक सीजीएसटी, एसजीएसटी व आईजीएसटी</string>
+    <string name="gst_exclusive_mode">जीएसटी जोड़ें (एक्सक्लूसिव)</string>
+    <string name="gst_inclusive_mode">जीएसटी हटाएं (इनक्लूसिव)</string>
+    <string name="gst_intra_state">राज्य के भीतर (CGST + SGST)</string>
+    <string name="gst_inter_state">अंतर-राज्यीय (IGST)</string>
+    <string name="gst_luxury_sin_goods">विलासिता एवं अहितकर वस्तुएं (40%)</string>
+    <string name="gst_job_work">जॉब वर्क (ग्राहक प्रदत्त सोना - 5% जीएसटी)</string>
+    <string name="gst_round_nearest_rupee">निकटतम रुपये में पूर्णांकित करें</string>
 </resources>

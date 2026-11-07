@@ -28,10 +28,14 @@ object UnifiedCompoundingEngine {
     // ------------------------------------------------------------------------
     // 1. Regular SIP
     // ------------------------------------------------------------------------
+    // ------------------------------------------------------------------------
+    // 1. Regular SIP
+    // ------------------------------------------------------------------------
     fun calculateRegularSip(
         monthlyInvestment: Double,
         annualReturnRate: Double,
-        tenureYears: Int
+        tenureYears: Int,
+        isStartOfMonth: Boolean = true
     ): SipResult {
         val p = max(0.0, monthlyInvestment)
         val r = max(0.0, annualReturnRate)
@@ -44,10 +48,16 @@ object UnifiedCompoundingEngine {
         val i = (r / 100.0) / 12.0
         val n = t * 12
 
-        val totalValue = if (i > 0.0) {
-            p * ((1.0 + i).pow(n.toDouble()) - 1.0) / i * (1.0 + i)
+        val ordinaryFv = if (i > 0.0) {
+            p * ((1.0 + i).pow(n.toDouble()) - 1.0) / i
         } else {
             p * n
+        }
+
+        val totalValue = if (isStartOfMonth && i > 0.0) {
+            ordinaryFv * (1.0 + i)
+        } else {
+            ordinaryFv
         }
 
         val totalInvested = p * n
@@ -67,7 +77,8 @@ object UnifiedCompoundingEngine {
         initialMonthlyInvestment: Double,
         annualStepUpPercent: Double,
         expectedReturnRate: Double,
-        tenureYears: Int
+        tenureYears: Int,
+        isStartOfMonth: Boolean = true
     ): StepUpSipResult {
         val p0 = max(0.0, initialMonthlyInvestment)
         val stepUp = max(0.0, annualStepUpPercent)
@@ -88,7 +99,11 @@ object UnifiedCompoundingEngine {
             finalSip = currentMonthlySip
             for (month in 1..12) {
                 totalInvested += currentMonthlySip
-                accumulatedCorpus = (accumulatedCorpus + currentMonthlySip) * (1.0 + monthlyRate)
+                accumulatedCorpus = if (isStartOfMonth) {
+                    (accumulatedCorpus + currentMonthlySip) * (1.0 + monthlyRate)
+                } else {
+                    accumulatedCorpus * (1.0 + monthlyRate) + currentMonthlySip
+                }
             }
             currentMonthlySip *= (1.0 + stepUp / 100.0)
         }
@@ -113,7 +128,8 @@ object UnifiedCompoundingEngine {
         val totalInvested: Double,
         val wealthGained: Double,
         val multiplier: Double,
-        val annualStepUpPercent: Double
+        val annualStepUpPercent: Double,
+        val isStartOfMonth: Boolean = true
     )
 
     fun calculateGoalSip(
@@ -121,7 +137,8 @@ object UnifiedCompoundingEngine {
         targetYears: Int,
         expectedReturnRate: Double,
         existingSavings: Double = 0.0,
-        annualStepUpPercent: Double = 0.0
+        annualStepUpPercent: Double = 0.0,
+        isStartOfMonth: Boolean = true
     ): GoalSipResult {
         val target = max(0.0, targetCorpus)
         val years = max(1, targetYears)
@@ -142,13 +159,15 @@ object UnifiedCompoundingEngine {
                 totalInvested = existingSavings,
                 wealthGained = 0.0,
                 multiplier = 1.0,
-                annualStepUpPercent = stepUp
+                annualStepUpPercent = stepUp,
+                isStartOfMonth = isStartOfMonth
             )
         }
 
         val requiredSip: Double = if (stepUp <= 0.0) {
             if (monthlyRate > 0.0) {
-                val factor = ((1.0 + monthlyRate).pow(nMonths.toDouble()) - 1.0) / monthlyRate * (1.0 + monthlyRate)
+                val baseFactor = ((1.0 + monthlyRate).pow(nMonths.toDouble()) - 1.0) / monthlyRate
+                val factor = if (isStartOfMonth) baseFactor * (1.0 + monthlyRate) else baseFactor
                 remainingTarget / factor
             } else {
                 remainingTarget / nMonths
@@ -160,7 +179,7 @@ object UnifiedCompoundingEngine {
             var solved = remainingTarget / nMonths
             for (iter in 1..50) {
                 val mid = (low + high) / 2.0
-                val testRes = calculateStepUpSip(mid, stepUp, r, years)
+                val testRes = calculateStepUpSip(mid, stepUp, r, years, isStartOfMonth)
                 if (testRes.maturityValue >= remainingTarget) {
                     solved = mid
                     high = mid
@@ -172,7 +191,7 @@ object UnifiedCompoundingEngine {
         }
 
         val actualInvested = if (stepUp > 0.0) {
-            calculateStepUpSip(requiredSip, stepUp, r, years).totalInvested + existingSavings
+            calculateStepUpSip(requiredSip, stepUp, r, years, isStartOfMonth).totalInvested + existingSavings
         } else {
             (requiredSip * nMonths) + existingSavings
         }
@@ -187,7 +206,8 @@ object UnifiedCompoundingEngine {
             totalInvested = roundTo2(actualInvested),
             wealthGained = roundTo2(wealthGained),
             multiplier = roundTo2(multiplier),
-            annualStepUpPercent = stepUp
+            annualStepUpPercent = stepUp,
+            isStartOfMonth = isStartOfMonth
         )
     }
 

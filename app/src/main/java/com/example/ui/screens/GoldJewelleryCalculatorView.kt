@@ -33,6 +33,7 @@ import com.example.ui.components.ResultBreakdownItem
 import com.example.ui.components.ResultMetricChip
 import com.example.ui.components.StandardCalculatorResultCard
 import com.example.ui.components.StandardResultData
+import com.example.utils.NexzyRemoteConfig
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
 import com.example.utils.GoldRateAndJewelleryCalculator
@@ -86,6 +87,13 @@ fun GoldJewelleryCalculatorView(
     var discountText by remember { mutableStateOf("0") }
     val discountAmount = discountText.toDoubleOrNull() ?: 0.0
 
+    // Job Work & Remote Config Statutory Rates
+    var isJobWork by remember { mutableStateOf(false) }
+    val goldGstRate = NexzyRemoteConfig.gstRateGold.toDouble()
+    val jobWorkGstRate = NexzyRemoteConfig.gstRateJobWork.toDouble()
+    val bisFee = NexzyRemoteConfig.bisHallmarkingFeeInr.toDouble()
+    val servicesGstRate = NexzyRemoteConfig.gstRateServices.toDouble()
+
     // 6. Optional Jeweller Comparison Mode
     var enableComparison by remember { mutableStateOf(false) }
     var jewellerBName by remember { mutableStateOf("Local Jeweller") }
@@ -96,7 +104,8 @@ fun GoldJewelleryCalculatorView(
     // Calculation Engine Call
     val primaryInput = remember(
         selectedCityName, selectedPurity, weightGrams, effectiveRate, isManualRate,
-        selectedMakingType, makingChargeValue, wastagePercent, stoneCharges, discountAmount
+        selectedMakingType, makingChargeValue, wastagePercent, stoneCharges, discountAmount,
+        isJobWork, goldGstRate, jobWorkGstRate, bisFee, servicesGstRate
     ) {
         GoldJewelleryCalculationInput(
             city = selectedCityName,
@@ -109,7 +118,11 @@ fun GoldJewelleryCalculatorView(
             wastagePercent = wastagePercent,
             stonesAndHallmarkingCharge = stoneCharges,
             discountAmount = discountAmount,
-            gstRatePercent = 3.0
+            gstRatePercent = goldGstRate,
+            isJobWork = isJobWork,
+            hallmarkingFeePerPiece = bisFee,
+            jobWorkGstRatePercent = jobWorkGstRate,
+            hallmarkingGstRatePercent = servicesGstRate
         )
     }
 
@@ -506,6 +519,40 @@ fun GoldJewelleryCalculatorView(
                     shape = RoundedCornerShape(12.dp)
                 )
 
+                // Job Work (Customer-Supplied Gold) Toggle
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0x0FFFFFFF))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Job Work (Customer-Supplied Gold)",
+                            color = TextPrimary,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = if (isJobWork) "Making charges taxed at 5% GST (Gold value untaxed)" else "Standard retail purchase (3% GST on gold & making charges)",
+                            color = TextMuted,
+                            fontSize = 11.sp
+                        )
+                    }
+                    Switch(
+                        checked = isJobWork,
+                        onCheckedChange = { isJobWork = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = EmeraldPrimary,
+                            checkedTrackColor = Color(0x3310B981)
+                        ),
+                        modifier = Modifier.testTag("gold_job_work_switch")
+                    )
+                }
+
                 // Jeweller Comparison Toggle
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -589,46 +636,67 @@ fun GoldJewelleryCalculatorView(
                 ChartSlice("Statutory GST (3%)", primaryResult.totalGstAmount, EmeraldPrimary)
             )
 
-            val breakdownItems = listOf(
-                ResultBreakdownItem("Pure Gold Base Value (${primaryInput.weightGrams}g @ ₹${primaryInput.ratePerGram.toInt()}/g)", CurrencyFormatter.formatInr(primaryResult.grossGoldValue), Color(0xFFFBBF24)),
-                ResultBreakdownItem("Making Charges", CurrencyFormatter.formatInr(primaryResult.makingChargeAmount), FiroziElectric),
-                ResultBreakdownItem("Wastage / Melting Loss (${primaryInput.wastagePercent}%)", CurrencyFormatter.formatInr(primaryResult.wastageChargeAmount), AmberAccent),
-                ResultBreakdownItem("Stones & BIS Hallmarking", CurrencyFormatter.formatInr(primaryResult.stonesAndHallmarkingCharge), TextMuted),
-                ResultBreakdownItem("Discount Deducted", "- ${CurrencyFormatter.formatInr(primaryResult.discountAmount)}", LimeAccent),
-                ResultBreakdownItem("Taxable Subtotal", CurrencyFormatter.formatInr(primaryResult.taxableAmount), Color(0xFF38BDF8), isPrimaryHighlight = true),
-                ResultBreakdownItem("GST (1.5% CGST + 1.5% SGST)", CurrencyFormatter.formatInr(primaryResult.totalGstAmount), EmeraldPrimary),
-                ResultBreakdownItem("Final Estimated Jewellery Price", CurrencyFormatter.formatInr(primaryResult.finalPrice), LimeAccent, isPrimaryHighlight = true)
-            )
+            val breakdownItems = if (primaryInput.isJobWork) {
+                listOf(
+                    ResultBreakdownItem("Customer's Own Gold (${primaryInput.weightGrams}g @ ₹${primaryInput.ratePerGram.toInt()}/g) [Not Payable]", CurrencyFormatter.formatInr(primaryResult.grossGoldValue), Color(0xFFFBBF24)),
+                    ResultBreakdownItem("Making Charges", CurrencyFormatter.formatInr(primaryResult.makingChargeAmount), FiroziElectric),
+                    ResultBreakdownItem("BIS Hallmarking Fee (₹45/piece)", CurrencyFormatter.formatInr(primaryResult.stonesAndHallmarkingCharge), TextMuted),
+                    ResultBreakdownItem("GST on Making Charges (5%)", CurrencyFormatter.formatInr(primaryResult.makingGstAmount), EmeraldPrimary),
+                    ResultBreakdownItem("GST on BIS Hallmarking (18%)", CurrencyFormatter.formatInr(primaryResult.hallmarkingGstAmount), EmeraldPrimary),
+                    ResultBreakdownItem("Total Amount Payable", CurrencyFormatter.formatInr(primaryResult.finalPrice), LimeAccent, isPrimaryHighlight = true)
+                )
+            } else {
+                listOf(
+                    ResultBreakdownItem("Pure Gold Base Value (${primaryInput.weightGrams}g @ ₹${primaryInput.ratePerGram.toInt()}/g)", CurrencyFormatter.formatInr(primaryResult.grossGoldValue), Color(0xFFFBBF24)),
+                    ResultBreakdownItem("Making Charges", CurrencyFormatter.formatInr(primaryResult.makingChargeAmount), FiroziElectric),
+                    ResultBreakdownItem("BIS Hallmarking Fee (₹45/piece)", CurrencyFormatter.formatInr(primaryResult.stonesAndHallmarkingCharge), TextMuted),
+                    ResultBreakdownItem("GST on Gold (3%)", CurrencyFormatter.formatInr(primaryResult.goldGstAmount), EmeraldPrimary),
+                    ResultBreakdownItem("GST on Making Charges (3%)", CurrencyFormatter.formatInr(primaryResult.makingGstAmount), EmeraldPrimary),
+                    ResultBreakdownItem("GST on BIS Hallmarking (18%)", CurrencyFormatter.formatInr(primaryResult.hallmarkingGstAmount), EmeraldPrimary),
+                    ResultBreakdownItem("Total Jewellery Price (Gold + Making + Hallmark + GST)", CurrencyFormatter.formatInr(primaryResult.finalPrice), LimeAccent, isPrimaryHighlight = true)
+                )
+            }
 
             val metricChips = listOf(
-                ResultMetricChip("Cost / Gram", "₹${primaryResult.costPerGram.roundToInt()}/g", Icons.Default.Scale, LimeAccent),
+                ResultMetricChip(if (primaryInput.isJobWork) "Payable / g" else "Cost / g", "₹${primaryResult.costPerGram.roundToInt()}/g", Icons.Default.Scale, LimeAccent),
                 ResultMetricChip("Effective Making", "${"%.1f".format(primaryResult.effectiveMakingPercentage)}%", Icons.Default.Percent, FiroziElectric),
-                ResultMetricChip("3% GST Tax", CurrencyFormatter.formatCompactInr(primaryResult.totalGstAmount), Icons.Default.Receipt, EmeraldPrimary),
+                ResultMetricChip("Total GST", CurrencyFormatter.formatCompactInr(primaryResult.totalGstAmount), Icons.Default.Receipt, EmeraldPrimary),
                 ResultMetricChip("City Ref", selectedCityName, Icons.Default.Place, Color(0xFFFBBF24))
             )
 
             val notes = listOf(
                 "Rate benchmark: ${primaryInput.purity.displayName} in $selectedCityName.",
-                "GST of 3% is statutory under Indian GST Council regulations for gold jewellery.",
-                "BIS Hallmarking fee is fixed at ₹45 per gold article by Bureau of Indian Standards."
+                if (primaryInput.isJobWork) "Job Work: Making charges taxed at 5% GST; customer's own gold is untaxed." else "GST of 3% is statutory under Indian GST Council regulations for gold jewellery.",
+                "BIS Hallmarking fee is ₹45 per piece + 18% GST ($45 × 1.18 = ₹53.10) under Bureau of Indian Standards regulations."
             )
 
             val headers = listOf("Component", "Amount (₹)", "Share (%)")
-            val rows = listOf(
-                listOf("Pure Gold Value", CurrencyFormatter.formatInr(primaryResult.grossGoldValue), "${"%.1f".format(primaryResult.goldComponentPercentage)}%"),
-                listOf("Making & Wastage", CurrencyFormatter.formatInr(primaryResult.makingChargeAmount + primaryResult.wastageChargeAmount), "${"%.1f".format(primaryResult.makingAndWastagePercentage)}%"),
-                listOf("Stones & Hallmark", CurrencyFormatter.formatInr(primaryResult.stonesAndHallmarkingCharge), "${"%.1f".format(if (primaryResult.finalPrice > 0) (primaryResult.stonesAndHallmarkingCharge / primaryResult.finalPrice) * 100.0 else 0.0)}%"),
-                listOf("GST (3%)", CurrencyFormatter.formatInr(primaryResult.totalGstAmount), "${"%.1f".format(primaryResult.taxPercentage)}%"),
-                listOf("Final Estimated Price", CurrencyFormatter.formatInr(primaryResult.finalPrice), "100.0%")
-            )
+            val rows = if (primaryInput.isJobWork) {
+                listOf(
+                    listOf("Customer Gold (Not Payable)", CurrencyFormatter.formatInr(primaryResult.grossGoldValue), "-"),
+                    listOf("Making Charges", CurrencyFormatter.formatInr(primaryResult.makingChargeAmount), "${"%.1f".format((primaryResult.makingChargeAmount / primaryResult.finalPrice) * 100.0)}%"),
+                    listOf("BIS Hallmark Fee", CurrencyFormatter.formatInr(primaryResult.stonesAndHallmarkingCharge), "${"%.1f".format((primaryResult.stonesAndHallmarkingCharge / primaryResult.finalPrice) * 100.0)}%"),
+                    listOf("GST on Making (5%)", CurrencyFormatter.formatInr(primaryResult.makingGstAmount), "${"%.1f".format((primaryResult.makingGstAmount / primaryResult.finalPrice) * 100.0)}%"),
+                    listOf("GST on Hallmark (18%)", CurrencyFormatter.formatInr(primaryResult.hallmarkingGstAmount), "${"%.1f".format((primaryResult.hallmarkingGstAmount / primaryResult.finalPrice) * 100.0)}%"),
+                    listOf("Total Payable", CurrencyFormatter.formatInr(primaryResult.finalPrice), "100.0%")
+                )
+            } else {
+                listOf(
+                    listOf("Pure Gold Value", CurrencyFormatter.formatInr(primaryResult.grossGoldValue), "${"%.1f".format(primaryResult.goldComponentPercentage)}%"),
+                    listOf("Making & Wastage", CurrencyFormatter.formatInr(primaryResult.makingChargeAmount + primaryResult.wastageChargeAmount), "${"%.1f".format(primaryResult.makingAndWastagePercentage)}%"),
+                    listOf("BIS Hallmark Fee", CurrencyFormatter.formatInr(primaryResult.stonesAndHallmarkingCharge), "${"%.1f".format(if (primaryResult.finalPrice > 0) (primaryResult.stonesAndHallmarkingCharge / primaryResult.finalPrice) * 100.0 else 0.0)}%"),
+                    listOf("Total GST", CurrencyFormatter.formatInr(primaryResult.totalGstAmount), "${"%.1f".format(primaryResult.taxPercentage)}%"),
+                    listOf("Final Estimated Price", CurrencyFormatter.formatInr(primaryResult.finalPrice), "100.0%")
+                )
+            }
 
             StandardResultData(
                 calculatorTitle = "Gold Jewellery Making Charge Calculator",
                 category = "Loans & Taxes",
-                badgeTitle = "JEWELLERY COST BREAKDOWN",
+                badgeTitle = if (primaryInput.isJobWork) "JOB WORK BREAKDOWN" else "JEWELLERY COST BREAKDOWN",
                 badgeIcon = Icons.Default.Diamond,
-                highlightBadgeText = "3% GST COMPLIANT",
-                primaryResultLabel = "Final Estimated Jewellery Price",
+                highlightBadgeText = if (primaryInput.isJobWork) "5% GST JOB WORK" else "3% GST COMPLIANT",
+                primaryResultLabel = if (primaryInput.isJobWork) "Total Amount Payable (Making + Hallmark + Tax)" else "Final Estimated Jewellery Price",
                 primaryResultValue = CurrencyFormatter.formatInr(primaryResult.finalPrice),
                 primaryResultSubValue = "Effective Cost: ₹${primaryResult.costPerGram.roundToInt()}/g  •  Making: ${"%.1f".format(primaryResult.effectiveMakingPercentage)}%",
                 breakdownItems = breakdownItems,

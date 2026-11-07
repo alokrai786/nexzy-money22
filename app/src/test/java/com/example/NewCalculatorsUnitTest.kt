@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], shadows = [com.example.shadows.ShadowPdfDocument::class])
 class NewCalculatorsUnitTest {
 
     // -------------------------------------------------------------
@@ -42,7 +42,8 @@ class NewCalculatorsUnitTest {
             wastagePercent = 2.5,     // 2.5%
             stonesAndHallmarkingCharge = 45.0,
             discountAmount = 0.0,
-            gstRatePercent = 3.0
+            gstRatePercent = 3.0,
+            hallmarkingGstRatePercent = 3.0
         )
 
         val result = GoldRateAndJewelleryCalculator.calculateJewelleryPrice(input)

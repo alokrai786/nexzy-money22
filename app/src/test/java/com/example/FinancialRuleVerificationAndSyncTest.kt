@@ -2,6 +2,7 @@ package com.example
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.AppDatabase
 import com.example.data.local.FinancialRuleSeedData
@@ -133,12 +134,10 @@ class FinancialRuleVerificationAndSyncTest {
         )
         // Simulate a failure: batch update that fails midway in transaction
         try {
-            database.runInTransaction {
-                runBlocking {
-                    ruleDao.updateRulePreservingHistory(goodUpdate)
-                    // Deliberately throw an exception inside the transaction
-                    throw IllegalStateException("Network or disk corruption during batch ingest")
-                }
+            database.withTransaction {
+                ruleDao.updateRulePreservingHistory(goodUpdate)
+                // Deliberately throw an exception inside the transaction
+                throw IllegalStateException("Network or disk corruption during batch ingest")
             }
         } catch (e: IllegalStateException) {
             // Expected
