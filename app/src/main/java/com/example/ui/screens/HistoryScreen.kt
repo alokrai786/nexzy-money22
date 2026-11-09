@@ -296,9 +296,10 @@ fun HistoryScreen(
                             // Check if statutory rules differ
                             val currentRules = HistoryRepository.CURRENT_RULES_VERSION
                             if (entry.rulesVersion != currentRules && entry.rulesVersion.isNotBlank()) {
+                                val oldSummary = entry.resultSummaryJson.take(60)
                                 Toast.makeText(
                                     context,
-                                    "Recalculated with current rules (was: ${entry.rulesVersion})",
+                                    "Recalculated with current rules (was: $oldSummary)",
                                     Toast.LENGTH_LONG
                                 ).show()
                             } else {
