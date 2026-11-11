@@ -376,7 +376,17 @@ enum class CalculatorType(
         icon = Icons.Default.AccountBalance,
         badge = "₹20L Tax Free",
         isGridCalculator = true
+    ),
+    NPS_VATSALYA(
+        id = "nps_vatsalya",
+        title = "NPS Vatsalya",
+        shortDesc = "PFRDA minor pension scheme until age 18 with Tier-I transition.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.Default.ChildCare,
+        badge = "👶 PFRDA Minor",
+        isGridCalculator = true
     );
+
 
     companion object {
         fun mapToConsolidated(type: CalculatorType): Pair<CalculatorType, String?> {

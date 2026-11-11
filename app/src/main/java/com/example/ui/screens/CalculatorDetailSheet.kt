@@ -207,6 +207,7 @@ fun CalculatorDetailSheet(
                 CalculatorType.GOLD_LOAN -> GoldLoanCalculatorView()
                 CalculatorType.SSY -> SsyCalculatorView()
                 CalculatorType.GRATUITY -> GratuityCalculatorView()
+                CalculatorType.NPS_VATSALYA -> NpsVatsalyaCalculatorView()
             }
         }
     }
