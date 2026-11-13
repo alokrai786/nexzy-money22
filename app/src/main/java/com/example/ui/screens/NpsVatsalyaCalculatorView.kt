@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -78,18 +80,20 @@ fun NpsVatsalyaCalculatorView(
     val safeInitial = initialDepositVal ?: 10000.0
     val safeContrib = contributionVal ?: 2500.0
 
-    val result = remember(safeAge, safeInitial, safeContrib, frequency, expectedReturn, isStepUpEnabled, stepUpPercent, isValid) {
-        NpsVatsalyaDomainCalculator.calculate(
-            NpsVatsalyaInputs(
-                childAge = if (isValid) safeAge else 3,
-                initialDeposit = if (isValid) safeInitial else 10000.0,
-                regularContribution = if (isValid) safeContrib else 2500.0,
-                frequency = frequency,
-                expectedReturnPercent = expectedReturn,
-                isStepUpEnabled = isStepUpEnabled,
-                annualStepUpPercent = stepUpPercent
-            )
+    val currentInputs = remember(safeAge, safeInitial, safeContrib, frequency, expectedReturn, isStepUpEnabled, stepUpPercent, isValid) {
+        NpsVatsalyaInputs(
+            childAge = if (isValid) safeAge else 3,
+            initialDeposit = if (isValid) safeInitial else 10000.0,
+            regularContribution = if (isValid) safeContrib else 2500.0,
+            frequency = frequency,
+            expectedReturnPercent = expectedReturn,
+            isStepUpEnabled = isStepUpEnabled,
+            annualStepUpPercent = stepUpPercent
         )
+    }
+
+    val result = remember(currentInputs) {
+        NpsVatsalyaDomainCalculator.calculate(currentInputs)
     }
 
     Column(
@@ -656,6 +660,71 @@ fun NpsVatsalyaCalculatorView(
             Pair("Assumed Return", "${expectedReturn.roundToInt()}% p.a. (Illustrative)"),
             Pair("Exit Rule at 18", if (activeCorpus < NpsVatsalyaDomainCalculator.PFRDA_EXIT_THRESHOLD_LUMPSUM_8L) "Full 100% Lump Sum Permitted (< ₹8L)" else "Up to 80% Lump Sum / At least 20% Annuity (>= ₹8L)")
         )
+
+        val selectedScenarioLabel = when (selectedScenarioTab) {
+            1 -> result.conservativeScenario.title
+            2 -> result.moderateScenario.title
+            3 -> result.optimisticScenario.title
+            else -> "Assumed (${expectedReturn.roundToInt()}%)"
+        }
+
+        val csvExportLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("text/csv")
+        ) { uri ->
+            if (uri != null) {
+                try {
+                    val csvContent = NpsVatsalyaDomainCalculator.buildSummaryCsv(
+                        inputs = currentInputs,
+                        result = result,
+                        selectedScenarioLabel = selectedScenarioLabel,
+                        activeCorpus = activeCorpus,
+                        activeGains = activeGains
+                    )
+                    val wroteFile = context.contentResolver.openOutputStream(uri)?.use { outputStream ->
+                        outputStream.write(csvContent.toByteArray(Charsets.UTF_8))
+                        outputStream.flush()
+                        true
+                    } ?: false
+                    if (wroteFile) {
+                        Toast.makeText(context, "Summary CSV exported to device storage", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(context, "Unable to open destination file for CSV export", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(context, "CSV export failed: ${e.localizedMessage ?: "Unknown error"}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        OutlinedButton(
+            onClick = {
+                csvExportLauncher.launch("nps_vatsalya_summary_age_${result.childAge}.csv")
+            },
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = Color(0x1F10B981),
+                contentColor = EmeraldPrimary
+            ),
+            border = BorderStroke(1.dp, GlassBorderEmerald),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .testTag("vatsalya_export_csv_btn")
+        ) {
+            Icon(
+                imageVector = Icons.Default.Download,
+                contentDescription = "Export Summary CSV",
+                tint = LimeAccent,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Export Summary CSV",
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+        }
 
         FinancialResultActionsRow(
             calculatorTitle = "NPS Vatsalya Pension Planner",

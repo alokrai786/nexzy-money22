@@ -301,6 +301,7 @@ private fun SavedPlanCard(
                                     "RD" -> Color(0xFFA78BFA).copy(alpha = 0.2f)
                                     "SSY" -> Color(0xFFF43F5E).copy(alpha = 0.2f)
                                     "GRATUITY" -> Color(0xFFFBBF24).copy(alpha = 0.2f)
+                                    "BONUS" -> EmeraldPrimary.copy(alpha = 0.2f)
                                     else -> EmeraldPrimary.copy(alpha = 0.2f)
                                 }
                             ),
@@ -315,6 +316,7 @@ private fun SavedPlanCard(
                                 "RD" -> Icons.Default.Savings
                                 "SSY" -> Icons.Default.ChildCare
                                 "GRATUITY" -> Icons.Default.AccountBalance
+                                "BONUS" -> Icons.Default.CardGiftcard
                                 else -> Icons.Default.Bookmark
                             },
                             contentDescription = plan.planType,
@@ -325,6 +327,7 @@ private fun SavedPlanCard(
                                 "RD" -> Color(0xFFA78BFA)
                                 "SSY" -> Color(0xFFF43F5E)
                                 "GRATUITY" -> Color(0xFFFBBF24)
+                                "BONUS" -> EmeraldPrimary
                                 else -> EmeraldLight
                             },
                             modifier = Modifier.size(18.dp)

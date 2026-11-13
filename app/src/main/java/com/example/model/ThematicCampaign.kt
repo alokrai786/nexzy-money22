@@ -81,7 +81,8 @@ enum class CampaignPack(
             CalculatorType.PPF,
             CalculatorType.FD,
             CalculatorType.SSY,
-            CalculatorType.GRATUITY
+            CalculatorType.GRATUITY,
+            CalculatorType.BONUS
         )
     ),
 
@@ -133,7 +134,8 @@ enum class CampaignPack(
             CalculatorType.CTC_INHAND,
             CalculatorType.GRATUITY,
             CalculatorType.SSY,
-            CalculatorType.LUMPSUM
+            CalculatorType.LUMPSUM,
+            CalculatorType.BONUS
         )
     );
 

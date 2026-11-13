@@ -208,6 +208,7 @@ fun CalculatorDetailSheet(
                 CalculatorType.SSY -> SsyCalculatorView()
                 CalculatorType.GRATUITY -> GratuityCalculatorView()
                 CalculatorType.NPS_VATSALYA -> NpsVatsalyaCalculatorView()
+                CalculatorType.BONUS -> BonusCalculatorView()
             }
         }
     }

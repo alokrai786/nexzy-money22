@@ -359,6 +359,90 @@ object NpsVatsalyaDomainCalculator {
         )
     }
 
+    /**
+     * Generates a CSV report containing the NPS Vatsalya summary metrics,
+     * illustrative scenario projections, and year-by-year accumulation schedule.
+     */
+    fun buildSummaryCsv(
+        inputs: NpsVatsalyaInputs,
+        result: NpsVatsalyaResult,
+        selectedScenarioLabel: String = "Assumed (${result.assumedReturnPercent.roundToInt()}%)",
+        activeCorpus: Double = result.totalCorpusAt18,
+        activeGains: Double = result.totalGains
+    ): String {
+        val allowsFullLumpSum = activeCorpus < PFRDA_EXIT_THRESHOLD_LUMPSUM_8L
+        val maxLumpSum = if (allowsFullLumpSum) activeCorpus else roundToTwoDecimals(activeCorpus * 0.80)
+        val minAnnuity = if (allowsFullLumpSum) 0.0 else roundToTwoDecimals(activeCorpus * 0.20)
+        val exitRuleText = if (allowsFullLumpSum) {
+            "100% Full Lump Sum Permitted (< 800000)"
+        } else {
+            "Up to 80% Lump Sum / At least 20% Annuity (>= 800000)"
+        }
+
+        val sb = StringBuilder()
+        fun appendRow(vararg cols: String) {
+            sb.append(cols.joinToString(",") { csvEscape(it) }).append('\n')
+        }
+
+        appendRow("NPS Vatsalya Summary Report", "")
+        appendRow("Rules Version", result.rulesVersion)
+        appendRow("Statutory Source", result.statutorySourceDate)
+        appendRow("Child Current Age (Years)", result.childAge.toString())
+        appendRow("Investment Horizon (Years to Age 18)", result.yearsTo18.toString())
+        appendRow("Initial Opening Deposit (INR)", formatCsvAmount(inputs.initialDeposit))
+        appendRow("Regular Contribution (INR)", formatCsvAmount(inputs.regularContribution))
+        appendRow("Contribution Frequency", inputs.frequency.name)
+        appendRow("Annual Step-Up Enabled", if (inputs.isStepUpEnabled) "Yes" else "No")
+        appendRow("Annual Step-Up Rate (%)", if (inputs.isStepUpEnabled) formatCsvAmount(inputs.annualStepUpPercent) else "0.00")
+        appendRow("Selected Scenario", selectedScenarioLabel)
+        appendRow("Total Guardian Contribution (INR)", formatCsvAmount(result.totalInvested))
+        appendRow("Estimated Wealth Gain (INR)", formatCsvAmount(activeGains))
+        appendRow("Projected Corpus at Age 18 (INR)", formatCsvAmount(activeCorpus))
+        appendRow("Final Annual Contribution (INR)", formatCsvAmount(result.finalAnnualContribution))
+        appendRow("Exit Rule at Age 18", exitRuleText)
+        appendRow("Estimated Max Lump Sum at Exit (INR)", formatCsvAmount(maxLumpSum))
+        appendRow("Estimated Mandatory Annuity Corpus (INR)", formatCsvAmount(minAnnuity))
+
+        sb.append('\n')
+        appendRow("Illustrative Scenario Comparison", "Return (%)", "Total Invested (INR)", "Estimated Returns (INR)", "Corpus at Age 18 (INR)")
+        listOf(result.conservativeScenario, result.moderateScenario, result.optimisticScenario).forEach { scenario ->
+            appendRow(
+                scenario.title,
+                formatCsvAmount(scenario.returnRatePercent),
+                formatCsvAmount(scenario.totalInvested),
+                formatCsvAmount(scenario.estimatedReturns),
+                formatCsvAmount(scenario.totalCorpusAt18)
+            )
+        }
+
+        sb.append('\n')
+        appendRow("Year", "Milestone", "Invested (INR)", "Corpus Value (INR)", "Returns Earned (INR)")
+        result.yearlyGrowthSchedule.forEach { point ->
+            appendRow(
+                point.year.toString(),
+                point.yearLabel,
+                formatCsvAmount(point.investedAmount),
+                formatCsvAmount(point.totalValue),
+                formatCsvAmount(point.returnsEarned)
+            )
+        }
+
+        return sb.toString()
+    }
+
+    private fun formatCsvAmount(value: Double): String {
+        return BigDecimal(value).setScale(2, RoundingMode.HALF_UP).toPlainString()
+    }
+
+    private fun csvEscape(value: String): String {
+        val needsQuotes = value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r')
+        return if (needsQuotes) {
+            "\"${value.replace("\"", "\"\"")}\""
+        } else {
+            value
+        }
+    }
+
     private fun roundToTwoDecimals(value: Double): Double {
         return BigDecimal(value).setScale(2, RoundingMode.HALF_UP).toDouble()
     }

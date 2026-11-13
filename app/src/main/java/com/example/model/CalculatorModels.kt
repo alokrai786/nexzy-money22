@@ -385,6 +385,15 @@ enum class CalculatorType(
         icon = Icons.Default.ChildCare,
         badge = "👶 PFRDA Minor",
         isGridCalculator = true
+    ),
+    BONUS(
+        id = "bonus",
+        title = "Bonus",
+        shortDesc = "India Statutory Bonus (Code on Wages) & Company Performance Bonus.",
+        category = CalculatorCategory.CAREER_GOALS,
+        icon = Icons.Default.CardGiftcard,
+        badge = "Code on Wages",
+        isGridCalculator = true
     );
 
 

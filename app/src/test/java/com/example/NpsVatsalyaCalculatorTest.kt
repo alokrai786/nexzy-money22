@@ -322,13 +322,14 @@ class NpsVatsalyaCalculatorTest {
 
     @Test
     fun test16_Case3_Monthly10Yields120Annually_FlagsShortfall() {
-        // Case 3: ₹10 monthly = ₹120 annually -> Must flag shortfall (< ₹250/FY)
+        // Case 3: ₹10 monthly = ₹120 annually -> Passes ₹10 individual minimum, flags ₹250/FY shortfall
         val error = NpsVatsalyaDomainCalculator.validateContribution(
             contribution = 10.0,
             frequency = VatsalyaContributionFrequency.MONTHLY
         )
         assertNotNull("₹10/mo (= ₹120/FY) must flag the annual minimum shortfall", error)
-        assertTrue(error!!.contains("₹250/FY statutory minimum"))
+        assertFalse("₹10 individual contribution is valid and must not trigger the ₹10 floor error", error!!.contains("Minimum subsequent contribution"))
+        assertTrue(error.contains("₹250/FY statutory minimum"))
     }
 
     @Test
@@ -350,6 +351,30 @@ class NpsVatsalyaCalculatorTest {
             frequency = VatsalyaContributionFrequency.ANNUAL
         )
         assertNull("₹250/annual must be valid", error)
+    }
+
+    @Test
+    fun test19_ExportSummaryCsvContainsRequiredSummaryAndSchedule() {
+        val inputs = NpsVatsalyaInputs(
+            childAge = 16,
+            initialDeposit = 1000.0,
+            regularContribution = 1000.0,
+            frequency = VatsalyaContributionFrequency.ANNUAL,
+            expectedReturnPercent = 10.0,
+            isStepUpEnabled = false
+        )
+        val result = NpsVatsalyaDomainCalculator.calculate(inputs)
+        val csv = NpsVatsalyaDomainCalculator.buildSummaryCsv(inputs, result)
+
+        assertTrue(csv.contains("NPS Vatsalya Summary Report"))
+        assertTrue(csv.contains("Rules Version,PFRDA-VATSALYA-GUIDELINES-2025"))
+        assertTrue(csv.contains("Child Current Age (Years),16"))
+        assertTrue(csv.contains("Total Guardian Contribution (INR),3000.00"))
+        assertTrue(csv.contains("Projected Corpus at Age 18 (INR),${String.format(java.util.Locale.US, "%.2f", result.totalCorpusAt18)}"))
+        assertTrue(csv.contains("Illustrative Scenario Comparison,Return (%),Total Invested (INR),Estimated Returns (INR),Corpus at Age 18 (INR)"))
+        assertTrue(csv.contains("Year,Milestone,Invested (INR),Corpus Value (INR),Returns Earned (INR)"))
+        assertTrue(csv.contains("0,Age 16 (Start),1000.00,1000.00,0.00"))
+        assertTrue(csv.contains("2,Age 18,"))
     }
 }
 
