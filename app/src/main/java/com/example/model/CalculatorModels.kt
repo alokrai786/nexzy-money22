@@ -386,6 +386,33 @@ enum class CalculatorType(
         badge = "👶 PFRDA Minor",
         isGridCalculator = true
     ),
+    STOCK_PROFIT_LOSS(
+        id = "stock_profit_loss",
+        title = "Stock Profit / Loss",
+        shortDesc = "Realized and unrealized stock P&L after transaction charges.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.Default.ShowChart,
+        badge = "Net P&L",
+        isGridCalculator = true
+    ),
+    STOCK_BROKERAGE(
+        id = "stock_brokerage",
+        title = "Stock Brokerage & Charges",
+        shortDesc = "Estimate brokerage, STT, GST, exchange charges and stamp duty.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.Default.ReceiptLong,
+        badge = "Trade Costs",
+        isGridCalculator = true
+    ),
+    DIVIDEND_INCOME(
+        id = "dividend_income",
+        title = "Dividend Income & Yield",
+        shortDesc = "Estimate annual dividend income, yield and yield on cost.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.Default.AccountBalanceWallet,
+        badge = "Passive Income",
+        isGridCalculator = true
+    ),
     BONUS(
         id = "bonus",
         title = "Bonus",
