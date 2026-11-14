@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Share
@@ -84,6 +85,7 @@ fun HistoryScreen(
     // Filter and search logic
     val filteredEntries = remember(allHistory, searchQuery, selectedFilter) {
         allHistory.filter { entry ->
+            val resolvedCalc = resolveHistoryCalculator(entry.calculatorId)
             val matchesFilter = when (selectedFilter) {
                 "FAVORITES" -> entry.isFavorite || entry.isSaved
                 "SIP" -> entry.calculatorId.contains("sip", ignoreCase = true)
@@ -97,12 +99,44 @@ fun HistoryScreen(
             val matchesSearch = if (searchQuery.isBlank()) true else {
                 entry.title.contains(searchQuery, ignoreCase = true) ||
                 entry.calculatorId.contains(searchQuery, ignoreCase = true) ||
+                resolvedCalc.title.contains(searchQuery, ignoreCase = true) ||
+                resolvedCalc.category.title.contains(searchQuery, ignoreCase = true) ||
                 entry.resultSummaryJson.contains(searchQuery, ignoreCase = true) ||
                 entry.inputsJson.contains(searchQuery, ignoreCase = true)
             }
 
             matchesFilter && matchesSearch
         }
+    }
+
+    val groupedEntries = remember(filteredEntries) {
+        val cal = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val startOfToday = cal.timeInMillis
+        cal.add(java.util.Calendar.DAY_OF_YEAR, -1)
+        val startOfYesterday = cal.timeInMillis
+
+        val todayList = mutableListOf<HistoryEntryEntity>()
+        val yesterdayList = mutableListOf<HistoryEntryEntity>()
+        val earlierList = mutableListOf<HistoryEntryEntity>()
+
+        filteredEntries.forEach { entry ->
+            when {
+                entry.createdAt >= startOfToday -> todayList.add(entry)
+                entry.createdAt >= startOfYesterday -> yesterdayList.add(entry)
+                else -> earlierList.add(entry)
+            }
+        }
+
+        listOf(
+            HistoryDateGroup.TODAY to todayList,
+            HistoryDateGroup.YESTERDAY to yesterdayList,
+            HistoryDateGroup.EARLIER to earlierList
+        ).filter { it.second.isNotEmpty() }
     }
 
     Column(
@@ -305,42 +339,76 @@ fun HistoryScreen(
                     }
                 }
             } else {
-                // History Items List
-                items(filteredEntries, key = { it.id }) { entry ->
-                    HistoryItemCard(
-                        entry = entry,
-                        onClick = {
-                            // Check if statutory rules differ
-                            val currentRules = HistoryRepository.CURRENT_RULES_VERSION
-                            if (entry.rulesVersion != currentRules && entry.rulesVersion.isNotBlank()) {
-                                val oldSummary = entry.resultSummaryJson.take(60)
-                                Toast.makeText(
-                                    context,
-                                    "Recalculated with current rules (was: $oldSummary)",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            } else {
-                                Toast.makeText(context, "Reopening ${entry.title}", Toast.LENGTH_SHORT).show()
+                // Chronologically grouped history list (Today, Yesterday, Earlier)
+                groupedEntries.forEach { (group, groupEntries) ->
+                    item(key = "group_header_${group.name}") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp)
+                                .testTag("history_group_${group.name.lowercase(Locale.getDefault())}"),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = group.label.uppercase(Locale.getDefault()),
+                                color = TextSecondary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.8.sp
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = DarkSurfaceElevated,
+                                border = BorderStroke(1.dp, DividerColor)
+                            ) {
+                                Text(
+                                    text = "${groupEntries.size}",
+                                    color = TextMuted,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
                             }
-                            // Map calculatorId to CalculatorType and open calculator
-                            val calcType = CalculatorType.fromLegacyId(entry.calculatorId)
-                            val (consolidated, _) = CalculatorType.mapToConsolidated(calcType)
-                            onOpenCalculator(consolidated)
-                        },
-                        onToggleFavorite = {
-                            coroutineScope.launch {
-                                repository.toggleFavorite(entry.id, entry.isFavorite)
-                            }
-                        },
-                        onDelete = {
-                            itemToDelete = entry
-                        },
-                        onShare = { mode ->
-                            pendingShareEntry = entry
-                            pendingShareType = mode
-                            showShareWarningDialog = true
                         }
-                    )
+                    }
+
+                    items(groupEntries, key = { it.id }) { entry ->
+                        HistoryItemCard(
+                            entry = entry,
+                            onClick = {
+                                // Check if statutory rules differ
+                                val currentRules = HistoryRepository.CURRENT_RULES_VERSION
+                                if (entry.rulesVersion != currentRules && entry.rulesVersion.isNotBlank()) {
+                                    val oldSummary = entry.resultSummaryJson.take(60)
+                                    Toast.makeText(
+                                        context,
+                                        "Recalculated with current rules (was: $oldSummary)",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                } else {
+                                    Toast.makeText(context, "Reopening ${entry.title}", Toast.LENGTH_SHORT).show()
+                                }
+                                // Map calculatorId to CalculatorType and open calculator
+                                val calcType = resolveHistoryCalculator(entry.calculatorId)
+                                val (consolidated, _) = CalculatorType.mapToConsolidated(calcType)
+                                onOpenCalculator(consolidated)
+                            },
+                            onToggleFavorite = {
+                                coroutineScope.launch {
+                                    repository.toggleFavorite(entry.id, entry.isFavorite)
+                                }
+                            },
+                            onDelete = {
+                                itemToDelete = entry
+                            },
+                            onShare = { mode ->
+                                pendingShareEntry = entry
+                                pendingShareType = mode
+                                showShareWarningDialog = true
+                            }
+                        )
+                    }
                 }
             }
 
@@ -498,6 +566,21 @@ fun HistoryScreen(
     }
 }
 
+private enum class HistoryDateGroup(val label: String) {
+    TODAY("Today"),
+    YESTERDAY("Yesterday"),
+    EARLIER("Earlier")
+}
+
+private fun resolveHistoryCalculator(calculatorId: String): CalculatorType {
+    val exact = CalculatorType.entries.firstOrNull {
+        it.id.equals(calculatorId, ignoreCase = true) ||
+            it.title.replace(" ", "_").equals(calculatorId, ignoreCase = true) ||
+            it.name.equals(calculatorId, ignoreCase = true)
+    }
+    return exact ?: CalculatorType.fromLegacyId(calculatorId)
+}
+
 enum class ShareMode {
     WHATSAPP,
     TEXT,
@@ -537,28 +620,45 @@ private fun HistoryItemCard(
 ) {
     var showShareMenu by remember { mutableStateOf(false) }
 
+    val resolvedCalc = remember(entry.calculatorId) {
+        resolveHistoryCalculator(entry.calculatorId)
+    }
+
     val dateFormatted = remember(entry.createdAt) {
         SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date(entry.createdAt))
     }
 
     // Parse primary metrics from resultSummaryJson
     val summaryPairs = remember(entry.resultSummaryJson) {
-        try {
-            val json = JSONObject(entry.resultSummaryJson)
-            val list = mutableListOf<Pair<String, String>>()
-            val keys = json.keys()
-            var count = 0
-            while (keys.hasNext() && count < 3) {
-                val k = keys.next()
-                val v = json.optString(k, "")
-                if (v.isNotBlank()) {
-                    list.add(k to v)
-                    count++
+        parseJsonKeyValuePairs(entry.resultSummaryJson, maxPairs = 3)
+    }
+
+    val plainResultText = remember(entry.resultSummaryJson, summaryPairs) {
+        if (summaryPairs.isEmpty() && entry.resultSummaryJson.isNotBlank() && entry.resultSummaryJson.trim() != "{}") {
+            entry.resultSummaryJson.trim().lines().take(3).joinToString(" • ")
+        } else {
+            ""
+        }
+    }
+
+    // Parse input summary from inputsJson
+    val inputSummaryText = remember(entry.inputsJson, entry.resultSummaryJson, entry.mode) {
+        val rawInputs = entry.inputsJson.trim()
+        when {
+            rawInputs.isBlank() || rawInputs == "{}" -> {
+                entry.mode?.takeIf { it.isNotBlank() }?.let { "Mode: ${formatLabel(it)}" } ?: ""
+            }
+            rawInputs == entry.resultSummaryJson.trim() -> {
+                entry.mode?.takeIf { it.isNotBlank() }?.let { "Mode: ${formatLabel(it)}" } ?: ""
+            }
+            else -> {
+                val inputPairs = parseJsonKeyValuePairs(rawInputs, maxPairs = 3)
+                if (inputPairs.isNotEmpty()) {
+                    inputPairs.joinToString(" • ") { (k, v) -> "${formatLabel(k)}: $v" }
+                } else {
+                    rawInputs.replace('\n', ' ').trim().take(110)
                 }
             }
-            list
-        } catch (e: Exception) {
-            emptyList()
         }
     }
 
@@ -580,11 +680,11 @@ private fun HistoryItemCard(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Top Row: Title, Mode badge & Actions
+            // Top Row: Title, Calculator Name, Category, Timestamp & Actions
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
@@ -605,13 +705,8 @@ private fun HistoryItemCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = when {
-                                entry.calculatorId.contains("sip") -> Icons.Default.TrendingUp
-                                entry.calculatorId.contains("loan") || entry.calculatorId.contains("emi") -> Icons.Default.AccountBalance
-                                entry.calculatorId.contains("fire") || entry.calculatorId.contains("retirement") -> Icons.Default.Whatshot
-                                else -> Icons.Default.Analytics
-                            },
-                            contentDescription = null,
+                            imageVector = resolvedCalc.icon,
+                            contentDescription = resolvedCalc.title,
                             tint = when {
                                 entry.calculatorId.contains("sip") -> EmeraldPrimary
                                 entry.calculatorId.contains("loan") || entry.calculatorId.contains("emi") -> Color(0xFF38BDF8)
@@ -624,7 +719,7 @@ private fun HistoryItemCard(
 
                     Spacer(modifier = Modifier.width(10.dp))
 
-                    Column {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = entry.title,
@@ -632,7 +727,8 @@ private fun HistoryItemCard(
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
                             if (entry.isSaved) {
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -642,10 +738,20 @@ private fun HistoryItemCard(
                                         .background(Color(0x3310B981))
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
-                                    Text("Saved Plan", color = EmeraldLight, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    Text("Saved", color = EmeraldLight, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
+
+                        Text(
+                            text = "${resolvedCalc.title} • ${resolvedCalc.category.title}",
+                            color = EmeraldLight,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
                         Text(
                             text = dateFormatted,
                             color = TextMuted,
@@ -723,7 +829,7 @@ private fun HistoryItemCard(
                                     onShare(ShareMode.TEXT)
                                 },
                                 leadingIcon = {
-                                    Icon(imageVector = Icons.Default.Send, contentDescription = null, tint = TextPrimary)
+                                    Icon(imageVector = Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = TextPrimary)
                                 }
                             )
                         }
@@ -743,48 +849,81 @@ private fun HistoryItemCard(
                 }
             }
 
-            // Summary Breakdown Chips
-            if (summaryPairs.isNotEmpty()) {
-                HorizontalDivider(color = Color(0x1AFFFFFF), thickness = 1.dp)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            // Input Summary Row
+            if (inputSummaryText.isNotBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = DarkBg,
+                    border = BorderStroke(1.dp, DividerColor),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    summaryPairs.take(2).forEach { (label, value) ->
-                        Column {
-                            Text(
-                                text = formatLabel(label),
-                                color = TextMuted,
-                                fontSize = 10.sp
-                            )
-                            Text(
-                                text = value,
-                                color = TextPrimary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                    Text(
+                        text = if (inputSummaryText.startsWith("Mode:")) inputSummaryText else "Inputs: $inputSummaryText",
+                        color = TextSecondary,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
+            }
 
-                    if (entry.shareCount > 0) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Share,
-                                contentDescription = null,
-                                tint = FiroziElectric,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                text = "${entry.shareCount} shares",
-                                color = FiroziElectric,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+            // Summary Breakdown Chips / Key Result
+            if (summaryPairs.isNotEmpty() || plainResultText.isNotBlank()) {
+                HorizontalDivider(color = DividerColor, thickness = 1.dp)
+
+                if (summaryPairs.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        summaryPairs.take(2).forEach { (label, value) ->
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = formatLabel(label),
+                                    color = TextMuted,
+                                    fontSize = 10.sp
+                                )
+                                Text(
+                                    text = value,
+                                    color = TextPrimary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        if (entry.shareCount > 0) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = null,
+                                    tint = FiroziElectric,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text(
+                                    text = "${entry.shareCount} shares",
+                                    color = FiroziElectric,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
+                } else {
+                    Text(
+                        text = plainResultText,
+                        color = TextPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
@@ -805,9 +944,30 @@ private fun HistoryItemCard(
     }
 }
 
+private fun parseJsonKeyValuePairs(rawJson: String, maxPairs: Int): List<Pair<String, String>> {
+    return try {
+        val json = JSONObject(rawJson)
+        val list = mutableListOf<Pair<String, String>>()
+        val keys = json.keys()
+        var count = 0
+        while (keys.hasNext() && count < maxPairs) {
+            val k = keys.next()
+            val v = json.optString(k, "")
+            if (v.isNotBlank()) {
+                list.add(k to v)
+                count++
+            }
+        }
+        list
+    } catch (_: Exception) {
+        emptyList()
+    }
+}
+
 private fun formatLabel(raw: String): String {
     return raw.replace(Regex("([a-z])([A-Z])"), "$1 $2")
         .replace("_", " ")
         .split(" ")
+        .filter { it.isNotBlank() }
         .joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
 }

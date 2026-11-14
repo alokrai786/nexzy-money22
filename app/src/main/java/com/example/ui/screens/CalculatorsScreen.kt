@@ -59,84 +59,114 @@ fun CalculatorsScreen(
             val matchesSearch = searchQuery.isBlank() ||
                 calc.title.contains(searchQuery, ignoreCase = true) ||
                 calc.shortDesc.contains(searchQuery, ignoreCase = true) ||
+                calc.category.title.contains(searchQuery, ignoreCase = true) ||
                 calc.id.contains(searchQuery, ignoreCase = true)
             matchesCampaign && matchesCategory && matchesSearch
         }
     }
 
-    LazyColumn(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 80.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .testTag("calculators_screen")
     ) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "FINANCIAL CALCULATION SUITE",
-                    color = if (isDark) LimeAccent else EmeraldDark,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
-                )
-                Text(
-                    text = when {
-                        selectedCampaign != null -> selectedCampaign!!.title
-                        selectedCategory != null && selectedCategory != CalculatorCategory.ALL -> selectedCategory!!.title
-                        else -> "All Financial Tools"
-                    },
-                    color = TextPrimary,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Black
-                )
-                Text(
-                    text = if (selectedCampaign != null)
-                        selectedCampaign!!.headline
-                    else
-                        "Grouped into categories and searchable across all ${CalculatorType.entries.size} calculators.",
-                    color = TextSecondary,
-                    fontSize = 13.sp
-                )
-            }
+        val isCompactPhone = maxWidth < 380.dp
+        val horizontalPadding = if (isCompactPhone) 12.dp else 16.dp
+        val gridSpacing = if (isCompactPhone) 6.dp else 8.dp
+        val columns = if (maxWidth < 280.dp) 3 else 4
+        val gridRows = remember(filteredList, columns) {
+            filteredList.chunked(columns)
         }
 
-        // Search Bar
-        item {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Search all 45 calculators (e.g. FIRE, Stock P&L, Brokerage, Gold)", color = TextMuted, fontSize = 13.sp) },
-                leadingIcon = {
-                    Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = EmeraldPrimary)
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(imageVector = Icons.Default.Clear, contentDescription = "Clear", tint = TextSecondary)
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = horizontalPadding),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 80.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "FINANCIAL CALCULATION SUITE",
+                        color = if (isDark) LimeAccent else EmeraldDark,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    )
+                    Text(
+                        text = when {
+                            selectedCampaign != null -> selectedCampaign!!.title
+                            selectedCategory != null && selectedCategory != CalculatorCategory.ALL -> selectedCategory!!.title
+                            else -> "All Financial Tools"
+                        },
+                        color = TextPrimary,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    Text(
+                        text = if (selectedCampaign != null)
+                            selectedCampaign!!.headline
+                        else
+                            "Grouped into categories and searchable across all ${CalculatorType.entries.size} calculators.",
+                        color = TextSecondary,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+
+            // Search Bar
+            item {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = {
+                        Text(
+                            text = "Search all ${CalculatorType.entries.size} calculators (FIRE, Stock P&L, Gold...)",
+                            color = TextMuted,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(imageVector = Icons.Default.Search, contentDescription = "Search calculators", tint = EmeraldPrimary)
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(imageVector = Icons.Default.Clear, contentDescription = "Clear search", tint = TextSecondary)
+                            }
                         }
-                    }
-                },
-                singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = EmeraldPrimary,
-                    unfocusedBorderColor = DividerColor,
-                    focusedContainerColor = DarkSurfaceElevated,
-                    unfocusedContainerColor = DarkSurfaceElevated,
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary
-                ),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("calculator_search_input")
-            )
-        }
+                    },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = EmeraldPrimary,
+                        unfocusedBorderColor = DividerColor,
+                        focusedContainerColor = DarkSurfaceElevated,
+                        unfocusedContainerColor = DarkSurfaceElevated,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxWidth()
+                        .testTag("calculator_search_input")
+                )
+            }
 
         // Original 4 Category Filter Chips (Architecture Preserved)
         item {
             Row(
                 modifier = Modifier
+                    .widthIn(max = 840.dp)
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -181,7 +211,12 @@ fun CalculatorsScreen(
 
         // Thematic Campaign Packs Filter Bar (Horizontal)
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 840.dp)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Text(
                     text = "THEMATIC CAMPAIGNS",
                     color = TextSecondary,
@@ -298,7 +333,10 @@ fun CalculatorsScreen(
             val pack = selectedCampaign!!
             item {
                 GlassCard(
-                    modifier = Modifier.fillMaxWidth().testTag("active_campaign_banner"),
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxWidth()
+                        .testTag("active_campaign_banner"),
                     cornerRadius = 16.dp,
                     borderBrush = Brush.linearGradient(
                         listOf(pack.accentColor.copy(alpha = 0.6f), GlassBorderSubtle)
@@ -388,6 +426,7 @@ fun CalculatorsScreen(
             Surface(
                 onClick = { showComparisonSheet = true },
                 modifier = Modifier
+                    .widthIn(max = 840.dp)
                     .fillMaxWidth()
                     .testTag("open_side_by_side_comparison_banner"),
                 shape = RoundedCornerShape(14.dp),
@@ -452,31 +491,68 @@ fun CalculatorsScreen(
             }
         }
 
-        // Calculators List Header
+        // Calculators Grid Header
         item {
-            Text(
-                text = "${filteredList.size} TOOLS AVAILABLE",
-                color = TextSecondary,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp
-            )
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 840.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${filteredList.size} TOOLS AVAILABLE",
+                    color = TextSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp
+                )
+                Text(
+                    text = "Tap ★ to favorite",
+                    color = TextMuted,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
 
-        // Calculators List
-        items(filteredList, key = { it.id }) { calc ->
-            CalculatorCardItem(
-                calculator = calc,
-                onClick = { onSelectCalculator(calc) },
-                isFavorite = favoriteIds.contains(calc.id),
-                onToggleFavorite = { onToggleFavorite(calc.id) }
-            )
+        // Responsive 4-Column Calculators Grid
+        items(
+            items = gridRows,
+            key = { row -> row.joinToString("_") { it.id } }
+        ) { rowItems ->
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 840.dp)
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max)
+                    .testTag("calculators_grid_row"),
+                horizontalArrangement = Arrangement.spacedBy(gridSpacing)
+            ) {
+                rowItems.forEach { calc ->
+                    CalculatorCardItem(
+                        calculator = calc,
+                        onClick = { onSelectCalculator(calc) },
+                        isFavorite = favoriteIds.contains(calc.id),
+                        onToggleFavorite = { onToggleFavorite(calc.id) },
+                        isCompactGrid = true,
+                        isCompactWidth = isCompactPhone,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    )
+                }
+                repeat(columns - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
         }
 
         if (filteredList.isEmpty()) {
             item {
                 Box(
                     modifier = Modifier
+                        .widthIn(max = 840.dp)
                         .fillMaxWidth()
                         .padding(32.dp),
                     contentAlignment = Alignment.Center
@@ -491,6 +567,7 @@ fun CalculatorsScreen(
                 }
             }
         }
+    }
     }
 
     if (showComparisonSheet) {

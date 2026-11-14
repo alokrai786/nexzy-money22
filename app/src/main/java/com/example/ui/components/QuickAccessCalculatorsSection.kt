@@ -24,11 +24,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.model.CalculatorCategory
 import com.example.model.CalculatorType
 import com.example.ui.theme.*
 
@@ -211,8 +216,125 @@ fun CalculatorCardItem(
     onClick: () -> Unit,
     isFavorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
+    isCompactGrid: Boolean = false,
+    isCompactWidth: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val isDark = LocalIsDarkTheme.current
+    if (isCompactGrid) {
+        val categoryAccent = when (calculator.category) {
+            CalculatorCategory.GOLD -> if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+            CalculatorCategory.LOANS_TAX -> if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
+            CalculatorCategory.CAREER_GOALS -> if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
+            else -> EmeraldPrimary
+        }
+        val starTint = if (isFavorite) {
+            if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+        } else {
+            TextMuted
+        }
+        val iconContainerSize = if (isCompactWidth) 26.dp else 30.dp
+        val iconSize = if (isCompactWidth) 15.dp else 16.dp
+        val starButtonSize = if (isCompactWidth) 26.dp else 28.dp
+
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(14.dp),
+            color = DarkSurfaceElevated,
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (isFavorite) {
+                    starTint.copy(alpha = 0.65f)
+                } else {
+                    DividerColor
+                }
+            ),
+            tonalElevation = if (isDark) 2.dp else 1.dp,
+            modifier = modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = if (isCompactWidth) 88.dp else 94.dp)
+                .semantics {
+                    contentDescription = "Open ${calculator.title} calculator"
+                }
+                .testTag("calc_card_${calculator.id}")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = if (isCompactWidth) 6.dp else 8.dp,
+                        vertical = if (isCompactWidth) 8.dp else 10.dp
+                    ),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(iconContainerSize)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(categoryAccent.copy(alpha = if (isDark) 0.16f else 0.12f))
+                            .border(
+                                width = 1.dp,
+                                color = categoryAccent.copy(alpha = 0.35f),
+                                shape = RoundedCornerShape(8.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = calculator.icon,
+                            contentDescription = null,
+                            tint = categoryAccent,
+                            modifier = Modifier.size(iconSize)
+                        )
+                    }
+
+                    if (onToggleFavorite != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(starButtonSize)
+                                .clip(CircleShape)
+                                .clickable(onClick = onToggleFavorite)
+                                .semantics {
+                                    role = Role.Button
+                                    contentDescription = if (isFavorite) {
+                                        "Remove ${calculator.title} from favorites"
+                                    } else {
+                                        "Bookmark ${calculator.title}"
+                                    }
+                                }
+                                .testTag("favorite_toggle_${calculator.id}"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                                contentDescription = null,
+                                tint = starTint,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = calculator.title,
+                    color = TextPrimary,
+                    fontSize = if (isCompactWidth) 10.sp else 11.sp,
+                    lineHeight = if (isCompactWidth) 12.5.sp else 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        return
+    }
+
     GlassCard(
         modifier = modifier
             .fillMaxWidth()
@@ -261,7 +383,6 @@ fun CalculatorCardItem(
                     )
 
                     if (calculator.badge != null) {
-                        val isDark = LocalIsDarkTheme.current
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))

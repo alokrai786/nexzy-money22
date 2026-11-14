@@ -138,6 +138,7 @@ fun SavedTabScreen(
             .testTag("saved_tab_screen")
     ) {
         SavedPlansView(
+            onOpenCalculator = onOpenCalculator,
             modifier = Modifier.fillMaxSize()
         )
     }

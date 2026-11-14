@@ -9,12 +9,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -27,19 +30,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.AppDatabase
 import com.example.data.local.entity.SavedCalculationPlanEntity
 import com.example.data.repository.SavedCalculationPlanRepository
+import com.example.model.CalculatorType
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.*
 
 @Composable
 fun SavedPlansView(
+    onOpenCalculator: ((CalculatorType) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -48,15 +55,20 @@ fun SavedPlansView(
     val repository = remember { SavedCalculationPlanRepository(database.savedCalculationPlanDao()) }
 
     val allPlans by repository.allPlans.collectAsState(initial = emptyList())
-    var selectedFilter by remember { mutableStateOf("ALL") } // "ALL", "FIRE_ENGINE", "LOAN_SWITCH"
+    var selectedFilter by remember { mutableStateOf("ALL") } // "ALL", "FIRE_ENGINE", "LOAN_SWITCH", "OTHER"
     var planToDelete by remember { mutableStateOf<SavedCalculationPlanEntity?>(null) }
     var selectedForCompare by remember { mutableStateOf<List<SavedCalculationPlanEntity>>(emptyList()) }
     var showCompareModal by remember { mutableStateOf(false) }
+
+    val otherPlansCount = remember(allPlans) {
+        allPlans.count { it.planType != "FIRE_ENGINE" && it.planType != "LOAN_SWITCH" }
+    }
 
     val filteredPlans = remember(allPlans, selectedFilter) {
         when (selectedFilter) {
             "FIRE_ENGINE" -> allPlans.filter { it.planType == "FIRE_ENGINE" }
             "LOAN_SWITCH" -> allPlans.filter { it.planType == "LOAN_SWITCH" }
+            "OTHER" -> allPlans.filter { it.planType != "FIRE_ENGINE" && it.planType != "LOAN_SWITCH" }
             else -> allPlans
         }
     }
@@ -82,7 +94,7 @@ fun SavedPlansView(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Persisted locally in Room Database",
+                    text = "Deliberately saved financial plans (${allPlans.size})",
                     color = EmeraldLight,
                     fontSize = 12.sp
                 )
@@ -105,7 +117,9 @@ fun SavedPlansView(
 
         // Filter Tabs
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             FilterChipTab(
@@ -123,6 +137,13 @@ fun SavedPlansView(
                 selected = selectedFilter == "LOAN_SWITCH",
                 onClick = { selectedFilter = "LOAN_SWITCH" }
             )
+            if (otherPlansCount > 0 || selectedFilter == "OTHER") {
+                FilterChipTab(
+                    text = "Other Tools ($otherPlansCount)",
+                    selected = selectedFilter == "OTHER",
+                    onClick = { selectedFilter = "OTHER" }
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -150,7 +171,7 @@ fun SavedPlansView(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Calculate and tap 'Save Plan' inside the FIRE Engine or Loan Switcher to compare strategies.",
+                        text = "Tap 'Save Plan' inside supported calculators like FIRE Engine, Loan Switcher, Lumpsum, Bonus, SSY, or Stock tools to store scenarios here.",
                         color = TextSecondary,
                         fontSize = 13.sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -168,6 +189,7 @@ fun SavedPlansView(
                     SavedPlanCard(
                         plan = plan,
                         isSelectedForCompare = isSelected,
+                        onOpenCalculator = onOpenCalculator,
                         onToggleCompare = {
                             selectedForCompare = if (isSelected) {
                                 selectedForCompare.filter { it.id != plan.id }
@@ -264,16 +286,26 @@ private fun FilterChipTab(
 private fun SavedPlanCard(
     plan: SavedCalculationPlanEntity,
     isSelectedForCompare: Boolean,
+    onOpenCalculator: ((CalculatorType) -> Unit)? = null,
     onToggleCompare: () -> Unit,
     onDelete: () -> Unit,
     onShare: () -> Unit
 ) {
+    val context = LocalContext.current
     val dateStr = remember(plan.createdAtEpochMs) {
         SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date(plan.createdAtEpochMs))
     }
+    val resolvedCalculator = remember(plan.planType) {
+        resolveSavedPlanCalculator(plan.planType)
+    }
+    val calculatorLabel = remember(plan.planType, resolvedCalculator) {
+        calculatorDisplayName(plan.planType, resolvedCalculator)
+    }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("saved_plan_card_${plan.id}"),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
         border = BorderStroke(
@@ -282,23 +314,26 @@ private fun SavedPlanCard(
         )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // Header Row
+            // Header Row: Plan Name, Calculator Name, Date Saved & Actions
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
                             .background(
                                 when (plan.planType) {
                                     "FIRE_ENGINE" -> Color(0xFFF59E0B).copy(alpha = 0.2f)
                                     "LOAN_SWITCH" -> EmeraldPrimary.copy(alpha = 0.2f)
                                     "LUMPSUM" -> Color(0xFF38BDF8).copy(alpha = 0.2f)
-                                    "CTC_INHAND" -> Color(0xFF34D399).copy(alpha = 0.2f)
+                                    "CTC_INHAND", "SALARY_HIKE" -> Color(0xFF34D399).copy(alpha = 0.2f)
                                     "RD" -> Color(0xFFA78BFA).copy(alpha = 0.2f)
                                     "SSY" -> Color(0xFFF43F5E).copy(alpha = 0.2f)
                                     "GRATUITY" -> Color(0xFFFBBF24).copy(alpha = 0.2f)
@@ -316,7 +351,7 @@ private fun SavedPlanCard(
                                 "FIRE_ENGINE" -> Icons.Default.LocalFireDepartment
                                 "LOAN_SWITCH" -> Icons.Default.SwapHoriz
                                 "LUMPSUM" -> Icons.Default.TrendingUp
-                                "CTC_INHAND" -> Icons.Default.Payments
+                                "CTC_INHAND", "SALARY_HIKE" -> Icons.Default.Payments
                                 "RD" -> Icons.Default.Savings
                                 "SSY" -> Icons.Default.ChildCare
                                 "GRATUITY" -> Icons.Default.AccountBalance
@@ -324,13 +359,13 @@ private fun SavedPlanCard(
                                 "STOCK_PROFIT_LOSS" -> Icons.AutoMirrored.Filled.ShowChart
                                 "STOCK_BROKERAGE" -> Icons.Default.ReceiptLong
                                 "DIVIDEND_INCOME" -> Icons.Default.Payments
-                                else -> Icons.Default.Bookmark
+                                else -> resolvedCalculator?.icon ?: Icons.Default.Bookmark
                             },
-                            contentDescription = plan.planType,
+                            contentDescription = calculatorLabel,
                             tint = when (plan.planType) {
                                 "FIRE_ENGINE" -> Color(0xFFF59E0B)
                                 "LUMPSUM" -> Color(0xFF38BDF8)
-                                "CTC_INHAND" -> Color(0xFF34D399)
+                                "CTC_INHAND", "SALARY_HIKE" -> Color(0xFF34D399)
                                 "RD" -> Color(0xFFA78BFA)
                                 "SSY" -> Color(0xFFF43F5E)
                                 "GRATUITY" -> Color(0xFFFBBF24)
@@ -346,26 +381,36 @@ private fun SavedPlanCard(
 
                     Spacer(modifier = Modifier.width(10.dp))
 
-                    Column {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = plan.title,
                             color = TextPrimary,
                             fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = dateStr,
-                            color = TextMuted,
-                            fontSize = 11.sp
+                            text = "$calculatorLabel • Saved $dateStr",
+                            color = TextSecondary,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onShare, modifier = Modifier.size(32.dp)) {
+                    IconButton(
+                        onClick = onShare,
+                        modifier = Modifier.size(36.dp).testTag("share_saved_plan_${plan.id}")
+                    ) {
                         Icon(Icons.Default.Share, contentDescription = "Share", tint = TextSecondary, modifier = Modifier.size(16.dp))
                     }
-                    IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.size(36.dp).testTag("delete_saved_plan_${plan.id}")
+                    ) {
                         Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete", tint = TextMuted, modifier = Modifier.size(18.dp))
                     }
                 }
@@ -373,7 +418,7 @@ private fun SavedPlanCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Body Metrics
+            // Body Key Results
             if (plan.planType == "FIRE_ENGINE") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -411,14 +456,18 @@ private fun SavedPlanCard(
                     MetricMiniBlock("Tenure Saved", "${(plan.tenureMonthsSaved ?: 0) / 12} Yrs")
                 }
             } else {
-                plan.rawResultJson?.let { summary ->
+                val parsedSummary = remember(plan.rawResultJson) {
+                    formatRawPlanSummary(plan.rawResultJson)
+                }
+                if (parsedSummary.isNotBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color(0x1AFFFFFF),
+                        shape = RoundedCornerShape(10.dp),
+                        color = DarkBg,
+                        border = BorderStroke(1.dp, DividerColor),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = summary,
+                            text = parsedSummary,
                             color = TextSecondary,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(10.dp),
@@ -428,42 +477,152 @@ private fun SavedPlanCard(
                 }
             }
 
-            plan.userNotes?.let { notes ->
-                Spacer(modifier = Modifier.height(10.dp))
+            plan.userNotes?.takeIf { it.isNotBlank() }?.let { notes ->
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Notes: $notes",
+                    text = "Summary: $notes",
                     color = TextSecondary,
-                    fontSize = 12.sp,
-                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
+                    fontSize = 12.sp
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Compare Checkbox Row
+            // Compare + Open / Recalculate Actions Row
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onToggleCompare() },
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Checkbox(
-                    checked = isSelectedForCompare,
-                    onCheckedChange = { onToggleCompare() },
-                    colors = CheckboxDefaults.colors(
-                        checkedColor = EmeraldPrimary,
-                        uncheckedColor = TextMuted,
-                        checkmarkColor = Color(0xFF032219)
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onToggleCompare() },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = isSelectedForCompare,
+                        onCheckedChange = { onToggleCompare() },
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = EmeraldPrimary,
+                            uncheckedColor = TextMuted,
+                            checkmarkColor = Color(0xFF032219)
+                        )
                     )
-                )
-                Text(
-                    text = if (isSelectedForCompare) "Selected for side-by-side comparison" else "Select to compare",
-                    color = if (isSelectedForCompare) EmeraldLight else TextMuted,
-                    fontSize = 12.sp,
-                    fontWeight = if (isSelectedForCompare) FontWeight.SemiBold else FontWeight.Normal
-                )
+                    Text(
+                        text = if (isSelectedForCompare) "Selected" else "Compare",
+                        color = if (isSelectedForCompare) EmeraldLight else TextMuted,
+                        fontSize = 12.sp,
+                        fontWeight = if (isSelectedForCompare) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                if (resolvedCalculator != null && resolvedCalculator != CalculatorType.SAVED_PLANS && onOpenCalculator != null) {
+                    OutlinedButton(
+                        onClick = {
+                            Toast.makeText(context, "Opening ${resolvedCalculator.title}...", Toast.LENGTH_SHORT).show()
+                            onOpenCalculator(resolvedCalculator)
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.65f)),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("open_saved_plan_${plan.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = "Open ${resolvedCalculator.title}",
+                            tint = EmeraldPrimary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Open / Recalculate",
+                            color = EmeraldLight,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                } else if (resolvedCalculator == null) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = DarkBg,
+                        border = BorderStroke(1.dp, DividerColor),
+                        modifier = Modifier.testTag("unsupported_saved_plan_${plan.id}")
+                    ) {
+                        Text(
+                            text = "Snapshot only",
+                            color = TextMuted,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                        )
+                    }
+                }
             }
         }
+    }
+}
+
+private fun resolveSavedPlanCalculator(planType: String): CalculatorType? {
+    val normalized = planType.trim().uppercase(Locale.US)
+    return when (normalized) {
+        "FIRE_ENGINE" -> CalculatorType.FIRE_ENGINE
+        "LOAN_SWITCH" -> CalculatorType.LOAN_SWITCH
+        "LUMPSUM" -> CalculatorType.LUMPSUM
+        "CTC_INHAND" -> CalculatorType.CTC_INHAND
+        "SALARY_HIKE" -> CalculatorType.SALARY_HIKE
+        "RD" -> CalculatorType.RD
+        "SSY" -> CalculatorType.SSY
+        "GRATUITY" -> CalculatorType.GRATUITY
+        "BONUS" -> CalculatorType.BONUS
+        "STOCK_PROFIT_LOSS" -> CalculatorType.STOCK_PROFIT_LOSS
+        "STOCK_BROKERAGE" -> CalculatorType.STOCK_BROKERAGE
+        "DIVIDEND_INCOME" -> CalculatorType.DIVIDEND_INCOME
+        else -> CalculatorType.entries.firstOrNull {
+            it != CalculatorType.SAVED_PLANS &&
+                (it.name.equals(normalized, ignoreCase = true) ||
+                    it.id.equals(normalized, ignoreCase = true))
+        }
+    }
+}
+
+private fun calculatorDisplayName(planType: String, resolved: CalculatorType?): String {
+    return when (planType.trim().uppercase(Locale.US)) {
+        "FIRE_ENGINE" -> "FIRE Engine"
+        "LOAN_SWITCH" -> "Loan Switch"
+        else -> resolved?.title ?: planType.replace("_", " ").lowercase(Locale.getDefault())
+            .split(" ")
+            .filter { it.isNotBlank() }
+            .joinToString(" ") { it.replaceFirstChar { ch -> ch.uppercase() } }
+    }
+}
+
+private fun formatRawPlanSummary(rawResultJson: String?): String {
+    val raw = rawResultJson?.trim().orEmpty()
+    if (raw.isBlank() || raw == "{}") return ""
+    return try {
+        val json = JSONObject(raw)
+        val keys = json.keys()
+        val parts = mutableListOf<String>()
+        while (keys.hasNext() && parts.size < 4) {
+            val k = keys.next()
+            val v = json.optString(k, "")
+            if (v.isNotBlank()) {
+                val label = k.replace(Regex("([a-z])([A-Z])"), "$1 $2")
+                    .replace("_", " ")
+                    .split(" ")
+                    .filter { it.isNotBlank() }
+                    .joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
+                parts.add("$label: $v")
+            }
+        }
+        if (parts.isNotEmpty()) parts.joinToString(" • ") else raw
+    } catch (_: Exception) {
+        raw
     }
 }
 
@@ -502,7 +661,7 @@ private fun CompareScenariosDialog(
                     Text("Plan B:\n${plan2.title}", color = Color(0xFF60A5FA), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 }
 
-                Divider(color = GlassBorderSubtle)
+                HorizontalDivider(color = GlassBorderSubtle)
 
                 if (plan1.planType == "FIRE_ENGINE" && plan2.planType == "FIRE_ENGINE") {
                     CompareRow("Target FIRE Age", "${plan1.targetFireAge} yrs", "${plan2.targetFireAge} yrs")
