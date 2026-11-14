@@ -55,11 +55,11 @@ import java.util.Locale
  * - Device storage privacy disclaimer note
  * - Swipe/button to delete and "Clear All History" with safety confirmation
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
     onNavigateBack: () -> Unit = {},
     onOpenCalculator: (CalculatorType) -> Unit = {},
+    isPrimaryDestination: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -75,8 +75,10 @@ fun HistoryScreen(
     var pendingShareType by remember { mutableStateOf<ShareMode?>(null) }
     var showShareWarningDialog by remember { mutableStateOf(false) }
 
-    BackHandler {
-        onNavigateBack()
+    if (!isPrimaryDestination) {
+        BackHandler {
+            onNavigateBack()
+        }
     }
 
     // Filter and search logic
@@ -103,28 +105,31 @@ fun HistoryScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Calculation History",
-                            color = TextPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
-                        )
-                        Text(
-                            text = "${allHistory.size} saved simulations on this device",
-                            color = TextSecondary,
-                            fontSize = 11.sp
-                        )
-                    }
-                },
-                navigationIcon = {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(DarkBg)
+            .testTag("history_screen")
+    ) {
+        // Inline Header (avoids nested Scaffold & duplicate window inset padding)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(DarkSurface)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                if (!isPrimaryDestination) {
                     IconButton(
                         onClick = onNavigateBack,
-                        modifier = Modifier.testTag("history_back_button")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("history_back_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -132,42 +137,54 @@ fun HistoryScreen(
                             tint = TextPrimary
                         )
                     }
-                },
-                actions = {
-                    if (allHistory.isNotEmpty()) {
-                        TextButton(
-                            onClick = { showClearAllDialog = true },
-                            modifier = Modifier.testTag("history_clear_all_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.DeleteOutline,
-                                contentDescription = "Clear all",
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Clear All",
-                                color = MaterialTheme.colorScheme.error,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = DarkSurface
-                )
-            )
-        },
-        containerColor = DarkBg,
-        modifier = modifier
-    ) { innerPadding ->
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
+                Column {
+                    Text(
+                        text = "Calculation History",
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                    Text(
+                        text = "${allHistory.size} saved simulations on this device",
+                        color = TextSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+
+            if (allHistory.isNotEmpty()) {
+                TextButton(
+                    onClick = { showClearAllDialog = true },
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("history_clear_all_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.DeleteOutline,
+                        contentDescription = "Clear all",
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Clear All",
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider(color = DividerColor, thickness = 1.dp)
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
                 .padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Privacy & Device Storage Disclaimer

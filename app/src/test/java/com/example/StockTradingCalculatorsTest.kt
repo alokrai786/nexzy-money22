@@ -3,6 +3,7 @@ package com.example
 import com.example.domain.calculator.*
 import com.example.model.CalculatorCategory
 import com.example.model.CalculatorType
+import com.example.ui.screens.HomeCalculatorGroups
 import org.junit.Assert.*
 import org.junit.Test
 import java.math.BigDecimal
@@ -33,6 +34,29 @@ class StockTradingCalculatorsTest {
         assertTrue(CalculatorType.DIVIDEND_INCOME.isGridCalculator)
 
         assertEquals(32, CalculatorType.activeGridCalculators.size)
+    }
+
+    @Test
+    fun homeGroups_coverAll45CalculatorsWithoutDuplicatesAndPreserveOriginalCategories() {
+        val grouped = HomeCalculatorGroups.allHomeGroupedCalculators
+        assertEquals(45, grouped.size)
+        assertEquals(45, grouped.toSet().size)
+        assertEquals(CalculatorType.entries.toSet(), grouped.toSet())
+
+        // Stock and Gold appear visually together on Home while original categories remain unchanged
+        assertTrue(HomeCalculatorGroups.investingStocksAndGold.contains(CalculatorType.STOCK_PROFIT_LOSS))
+        assertTrue(HomeCalculatorGroups.investingStocksAndGold.contains(CalculatorType.GOLD_JEWELLERY))
+        assertTrue(HomeCalculatorGroups.investingStocksAndGold.contains(CalculatorType.GOLD_LOAN))
+        assertEquals(CalculatorCategory.GOLD, CalculatorType.GOLD_JEWELLERY.category)
+        assertEquals(CalculatorCategory.GOLD, CalculatorType.GOLD_LOAN.category)
+        assertEquals(CalculatorCategory.INVESTING, CalculatorType.STOCK_PROFIT_LOSS.category)
+
+        // FIRE_ENGINE & DEBT_AVALANCHE_SNOWBALL remain accessible in their original categories & flags
+        assertFalse(CalculatorType.FIRE_ENGINE.isGridCalculator)
+        assertEquals(CalculatorCategory.CAREER_GOALS, CalculatorType.FIRE_ENGINE.category)
+        assertTrue(HomeCalculatorGroups.fireAndIndependence.contains(CalculatorType.FIRE_ENGINE))
+        assertEquals(CalculatorCategory.LOANS_TAX, CalculatorType.DEBT_AVALANCHE_SNOWBALL.category)
+        assertTrue(HomeCalculatorGroups.loansAndTaxes.contains(CalculatorType.DEBT_AVALANCHE_SNOWBALL))
     }
 
     // =========================================================================

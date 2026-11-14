@@ -45,7 +45,10 @@ enum class AppNavTab(val title: String) {
     SIP_CALC("SIP Calculator"),
     FIRE_CALC("FIRE Calculator"),
     LOAN_EMI("Loan EMI"),
-    CALCULATORS("All Calculators"),
+    CALCULATORS("Calculators"),
+    FAVORITES("Favorites"),
+    SAVED("Saved"),
+    PROFILE("Profile"),
     HISTORY("History"),
     AI_ADVISOR("AI Advisor"),
     GUIDES("Financial Guides"),
@@ -294,13 +297,12 @@ fun TopNavBar(
         ) {
             val isDark = LocalIsDarkTheme.current
             val visibleTabs = listOf(
-                AppNavTab.HOME,
-                AppNavTab.HISTORY,
                 AppNavTab.REMINDERS,
                 AppNavTab.SIP_CALC,
                 AppNavTab.FIRE_CALC,
                 AppNavTab.LOAN_EMI,
                 AppNavTab.GUIDES,
+                AppNavTab.AI_ADVISOR,
                 AppNavTab.ABOUT
             )
             visibleTabs.forEach { tab ->

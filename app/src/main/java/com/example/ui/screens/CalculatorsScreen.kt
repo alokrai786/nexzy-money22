@@ -38,16 +38,17 @@ fun CalculatorsScreen(
     favoriteIds: Set<String> = emptySet(),
     onToggleFavorite: (String) -> Unit = {},
     initialCampaign: CampaignPack? = null,
+    initialCategory: CalculatorCategory? = null,
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf<CalculatorCategory?>(null) }
+    var selectedCategory by remember(initialCategory) { mutableStateOf<CalculatorCategory?>(initialCategory) }
     var selectedCampaign by remember(initialCampaign) { mutableStateOf(initialCampaign) }
     var showComparisonSheet by remember { mutableStateOf(false) }
     val isDark = LocalIsDarkTheme.current
 
     val filteredList = remember(searchQuery, selectedCategory, selectedCampaign, favoriteIds) {
-        CalculatorType.activeGridCalculators.filter { calc ->
+        CalculatorType.entries.filter { calc ->
             val matchesCampaign = selectedCampaign == null || selectedCampaign!!.allCalculators.contains(calc)
             val matchesCategory = when {
                 selectedCategory == null -> true
@@ -56,8 +57,9 @@ fun CalculatorsScreen(
                 else -> calc.category == selectedCategory
             }
             val matchesSearch = searchQuery.isBlank() ||
-                    calc.title.contains(searchQuery, ignoreCase = true) ||
-                    calc.shortDesc.contains(searchQuery, ignoreCase = true)
+                calc.title.contains(searchQuery, ignoreCase = true) ||
+                calc.shortDesc.contains(searchQuery, ignoreCase = true) ||
+                calc.id.contains(searchQuery, ignoreCase = true)
             matchesCampaign && matchesCategory && matchesSearch
         }
     }
@@ -79,7 +81,11 @@ fun CalculatorsScreen(
                     letterSpacing = 1.sp
                 )
                 Text(
-                    text = if (selectedCampaign != null) selectedCampaign!!.title else "All Financial Tools",
+                    text = when {
+                        selectedCampaign != null -> selectedCampaign!!.title
+                        selectedCategory != null && selectedCategory != CalculatorCategory.ALL -> selectedCategory!!.title
+                        else -> "All Financial Tools"
+                    },
                     color = TextPrimary,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Black
@@ -88,7 +94,7 @@ fun CalculatorsScreen(
                     text = if (selectedCampaign != null)
                         selectedCampaign!!.headline
                     else
-                        "Grouped into categories and searchable across all ${CalculatorType.activeGridCalculators.size} calculators.",
+                        "Grouped into categories and searchable across all ${CalculatorType.entries.size} calculators.",
                     color = TextSecondary,
                     fontSize = 13.sp
                 )
@@ -100,7 +106,7 @@ fun CalculatorsScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search calculators (e.g. FIRE, Rent vs Buy, Snowball)", color = TextMuted, fontSize = 13.sp) },
+                placeholder = { Text("Search all 45 calculators (e.g. FIRE, Stock P&L, Brokerage, Gold)", color = TextMuted, fontSize = 13.sp) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = EmeraldPrimary)
                 },
@@ -127,6 +133,52 @@ fun CalculatorsScreen(
             )
         }
 
+        // Original 4 Category Filter Chips (Architecture Preserved)
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val categoryOptions = listOf(
+                    CalculatorCategory.ALL,
+                    CalculatorCategory.INVESTING,
+                    CalculatorCategory.LOANS_TAX,
+                    CalculatorCategory.GOLD,
+                    CalculatorCategory.CAREER_GOALS
+                )
+                categoryOptions.forEach { cat ->
+                    val isCatSelected = (selectedCategory == cat) || (cat == CalculatorCategory.ALL && selectedCategory == null && selectedCampaign == null)
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (isCatSelected) {
+                            if (isDark) Color(0x338B5CF6) else Color(0xFFEDE9FE)
+                        } else ChipUnselectedBg,
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = if (isCatSelected) 1.5.dp else 1.dp,
+                            color = if (isCatSelected) (if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)) else ChipUnselectedBorder
+                        ),
+                        modifier = Modifier
+                            .clickable {
+                                selectedCampaign = null
+                                selectedCategory = if (cat == CalculatorCategory.ALL) null else cat
+                            }
+                            .testTag("category_chip_${cat.name.lowercase()}")
+                    ) {
+                        Text(
+                            text = cat.title,
+                            color = if (isCatSelected) (if (isDark) Color(0xFFDDD6FE) else Color(0xFF5B21B6)) else TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = if (isCatSelected) FontWeight.Bold else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                        )
+                    }
+                }
+            }
+        }
+
         // Thematic Campaign Packs Filter Bar (Horizontal)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -145,7 +197,7 @@ fun CalculatorsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // "All 32 Tools" pill
+                    // "All 45 Tools" pill
                     val isAllSelected = selectedCampaign == null && selectedCategory == null
                     Surface(
                         shape = RoundedCornerShape(18.dp),

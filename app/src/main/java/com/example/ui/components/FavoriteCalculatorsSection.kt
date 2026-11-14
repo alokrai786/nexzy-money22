@@ -169,6 +169,7 @@ fun FavoriteCalculatorsSection(
             // Grid / Row of Pinned Favorite Cards
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 favoriteCalculators.forEach { calc ->
+                    val isDark = LocalIsDarkTheme.current
                     GlassCard(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -178,7 +179,7 @@ fun FavoriteCalculatorsSection(
                         borderBrush = androidx.compose.ui.graphics.Brush.linearGradient(
                             listOf(Color(0x66FBBF24), GlassBorderEmerald)
                         ),
-                        backgroundColor = Color(0xE0111A27)
+                        backgroundColor = DarkSurfaceElevated
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -189,7 +190,7 @@ fun FavoriteCalculatorsSection(
                                 modifier = Modifier
                                     .size(42.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0x3310B981))
+                                    .background(if (isDark) Color(0x3310B981) else Color(0x1F059669))
                                     .border(1.dp, GlassBorderEmerald, RoundedCornerShape(12.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -220,12 +221,12 @@ fun FavoriteCalculatorsSection(
                                         Box(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(4.dp))
-                                                .background(Color(0x33A3E635))
+                                                .background(if (isDark) Color(0x33A3E635) else Color(0x22059669))
                                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                                         ) {
                                             Text(
                                                 text = calc.badge,
-                                                color = LimeAccent,
+                                                color = if (isDark) LimeAccent else EmeraldDark,
                                                 fontSize = 9.sp,
                                                 fontWeight = FontWeight.Bold
                                             )

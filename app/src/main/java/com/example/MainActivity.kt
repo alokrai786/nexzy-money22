@@ -9,16 +9,20 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -27,6 +31,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.model.CalculatorCategory
 import com.example.model.CalculatorType
 import com.example.model.CampaignPack
 import com.example.model.FinancialDashboardState
@@ -40,11 +45,14 @@ import com.example.ui.components.TopNavBar
 import com.example.ui.screens.AboutScreen
 import com.example.ui.screens.CalculatorDetailSheet
 import com.example.ui.screens.CalculatorsScreen
+import com.example.ui.screens.FavoritesTabScreen
 import com.example.ui.screens.FireCalculatorScreen
 import com.example.ui.screens.FinancialGuidesScreen
 import com.example.ui.screens.GeminiChatScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LoanEmiCalculatorScreen
+import com.example.ui.screens.ProfileTabScreen
+import com.example.ui.screens.SavedTabScreen
 import com.example.ui.screens.SipCalculatorScreen
 import com.example.ui.theme.*
 import com.example.utils.EmiReminderManager
@@ -169,6 +177,7 @@ fun NexzyMoneyApp(
 
     var selectedGuideId by remember { mutableStateOf<String?>(null) }
     var activeCampaign by remember { mutableStateOf<CampaignPack?>(null) }
+    var activeCategoryFilter by remember { mutableStateOf<CalculatorCategory?>(null) }
 
     val toggleFavorite: (String) -> Unit = { id ->
         favoriteIds = FavoritesManager.toggleFavorite(context, id)
@@ -183,12 +192,37 @@ fun NexzyMoneyApp(
         }
     }
 
+    val openCalculatorRoute: (CalculatorType) -> Unit = { calc ->
+        activeCalculator = null
+        when (calc) {
+            CalculatorType.SIP -> selectedTab = AppNavTab.SIP_CALC
+            CalculatorType.FIRE_ENGINE -> selectedTab = AppNavTab.FIRE_CALC
+            CalculatorType.HOME_LOAN_EMI -> selectedTab = AppNavTab.LOAN_EMI
+            else -> activeCalculator = calc
+        }
+    }
+
+    val navigateToTab: (AppNavTab) -> Unit = { tab ->
+        activeCalculator = null
+        selectedTab = tab
+        if (tab != AppNavTab.AI_ADVISOR) {
+            pendingAiPrompt = null
+        }
+        if (tab != AppNavTab.GUIDES) {
+            selectedGuideId = null
+        }
+        if (tab != AppNavTab.CALCULATORS) {
+            activeCampaign = null
+            activeCategoryFilter = null
+        }
+    }
+
     // Custom back handler navigation
     BackHandler(enabled = activeCalculator != null || selectedTab != AppNavTab.HOME) {
         if (activeCalculator != null) {
             activeCalculator = null
         } else if (selectedTab != AppNavTab.HOME) {
-            selectedTab = AppNavTab.HOME
+            navigateToTab(AppNavTab.HOME)
         }
     }
 
@@ -198,53 +232,45 @@ fun NexzyMoneyApp(
             .background(DarkBg),
         containerColor = DarkBg,
         topBar = {
-            TopNavBar(
-                selectedTab = selectedTab,
-                onTabSelected = { tab ->
-                    selectedTab = tab
-                    if (tab != AppNavTab.AI_ADVISOR) {
-                        pendingAiPrompt = null
-                    }
-                    if (tab != AppNavTab.GUIDES) {
-                        selectedGuideId = null
-                    }
-                    if (tab != AppNavTab.CALCULATORS) {
+            if (selectedTab != AppNavTab.HOME) {
+                TopNavBar(
+                    selectedTab = selectedTab,
+                    onTabSelected = navigateToTab,
+                    onExploreCalculatorsClick = {
                         activeCampaign = null
+                        activeCategoryFilter = null
+                        activeCalculator = null
+                        selectedTab = AppNavTab.CALCULATORS
+                    },
+                    onOpenCalculator = openCalculatorRoute,
+                    onOpenSecuritySettings = {
+                        showSecurityDialog = true
+                    },
+                    onOpenCloudAccount = {
+                        showCloudSyncDialog = true
+                    },
+                    themeMode = themeMode,
+                    onThemeToggle = {
+                        val nextMode = themeMode.next()
+                        onThemeModeChange(nextMode)
+                    },
+                    onSelectThemeMode = { newMode ->
+                        onThemeModeChange(newMode)
                     }
-                },
-                onExploreCalculatorsClick = {
-                    activeCampaign = null
-                    selectedTab = AppNavTab.CALCULATORS
-                },
-                onOpenCalculator = { calc ->
-                    if (calc == CalculatorType.SIP) {
-                        selectedTab = AppNavTab.SIP_CALC
-                    } else if (calc == CalculatorType.FIRE_ENGINE) {
-                        selectedTab = AppNavTab.FIRE_CALC
-                    } else if (calc == CalculatorType.HOME_LOAN_EMI) {
-                        selectedTab = AppNavTab.LOAN_EMI
-                    } else {
-                        activeCalculator = calc
-                    }
-                },
-                onOpenSecuritySettings = {
-                    showSecurityDialog = true
-                },
-                onOpenCloudAccount = {
-                    showCloudSyncDialog = true
-                },
-                themeMode = themeMode,
-                onThemeToggle = {
-                    val nextMode = themeMode.next()
-                    onThemeModeChange(nextMode)
-                },
-                onSelectThemeMode = { newMode ->
-                    onThemeModeChange(newMode)
-                }
-            )
+                )
+            }
         },
         bottomBar = {
             val isDark = LocalIsDarkTheme.current
+            val brandPurple = if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
+            val navColors = NavigationBarItemDefaults.colors(
+                selectedIconColor = EmeraldPrimary,
+                selectedTextColor = if (isDark) EmeraldLight else EmeraldDark,
+                indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
+                unselectedIconColor = TextSecondary,
+                unselectedTextColor = TextSecondary
+            )
+
             NavigationBar(
                 containerColor = NavContainerBg,
                 contentColor = TextPrimary,
@@ -255,84 +281,26 @@ fun NexzyMoneyApp(
             ) {
                 NavigationBarItem(
                     selected = selectedTab == AppNavTab.HOME,
-                    onClick = { selectedTab = AppNavTab.HOME },
+                    onClick = { navigateToTab(AppNavTab.HOME) },
                     icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-                    label = { Text("Home", fontSize = 10.sp) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = EmeraldPrimary,
-                        selectedTextColor = if (isDark) EmeraldLight else EmeraldDark,
-                        indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
-                        unselectedIconColor = TextSecondary,
-                        unselectedTextColor = TextSecondary
-                    ),
+                    label = { Text("Home", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    colors = navColors,
                     modifier = Modifier.testTag("nav_item_home")
-                )
-
-                NavigationBarItem(
-                    selected = selectedTab == AppNavTab.SIP_CALC,
-                    onClick = { selectedTab = AppNavTab.SIP_CALC },
-                    icon = { Icon(Icons.Default.TrendingUp, contentDescription = "SIP Calc") },
-                    label = { Text("SIP Calc", fontSize = 10.sp) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = EmeraldPrimary,
-                        selectedTextColor = if (isDark) EmeraldLight else EmeraldDark,
-                        indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
-                        unselectedIconColor = TextSecondary,
-                        unselectedTextColor = TextSecondary
-                    ),
-                    modifier = Modifier.testTag("nav_item_sip_calc")
-                )
-
-                NavigationBarItem(
-                    selected = selectedTab == AppNavTab.FIRE_CALC,
-                    onClick = {
-                        selectedTab = AppNavTab.FIRE_CALC
-                        activeCalculator = null
-                    },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Whatshot,
-                            contentDescription = "FIRE Calc",
-                            tint = if (selectedTab == AppNavTab.FIRE_CALC) {
-                                if (isDark) Color(0xFFFF2E93) else GenZPink
-                            } else {
-                                if (isDark) Color(0xFFFF2E93).copy(alpha = 0.8f) else GenZPink.copy(alpha = 0.8f)
-                            }
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = "FIRE Calc",
-                            fontSize = 10.sp,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                            color = if (selectedTab == AppNavTab.FIRE_CALC) {
-                                if (isDark) Color(0xFFFF2E93) else GenZPink
-                            } else {
-                                TextSecondary
-                            }
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = GenZPink,
-                        selectedTextColor = GenZPink,
-                        indicatorColor = GenZPink.copy(alpha = 0.2f),
-                        unselectedIconColor = if (isDark) Color(0xFFFF2E93) else GenZPink,
-                        unselectedTextColor = TextSecondary
-                    ),
-                    modifier = Modifier.testTag("nav_item_fire_calc")
                 )
 
                 NavigationBarItem(
                     selected = selectedTab == AppNavTab.CALCULATORS,
                     onClick = {
+                        activeCalculator = null
                         activeCampaign = null
+                        activeCategoryFilter = null
                         selectedTab = AppNavTab.CALCULATORS
                     },
                     icon = {
                         BadgedBox(
                             badge = {
                                 Badge(
-                                    containerColor = if (isDark) Color(0xFFFF2E93) else GenZPink,
+                                    containerColor = brandPurple,
                                     contentColor = Color.White
                                 ) {
                                     Text(
@@ -346,30 +314,36 @@ fun NexzyMoneyApp(
                             Icon(Icons.Default.Calculate, contentDescription = "Calculators")
                         }
                     },
-                    label = { Text("All Tools", fontSize = 10.sp) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = EmeraldPrimary,
-                        selectedTextColor = if (isDark) EmeraldLight else EmeraldDark,
-                        indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
-                        unselectedIconColor = TextSecondary,
-                        unselectedTextColor = TextSecondary
-                    ),
+                    label = { Text("Calculators", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    colors = navColors,
                     modifier = Modifier.testTag("nav_item_calculators")
                 )
 
                 NavigationBarItem(
-                    selected = selectedTab == AppNavTab.LOAN_EMI,
-                    onClick = { selectedTab = AppNavTab.LOAN_EMI },
-                    icon = { Icon(Icons.Default.AccountBalance, contentDescription = "Loan EMI") },
-                    label = { Text("Loan EMI", fontSize = 10.sp) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = EmeraldPrimary,
-                        selectedTextColor = if (isDark) EmeraldLight else EmeraldDark,
-                        indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
-                        unselectedIconColor = TextSecondary,
-                        unselectedTextColor = TextSecondary
-                    ),
-                    modifier = Modifier.testTag("nav_item_loan_emi")
+                    selected = selectedTab == AppNavTab.HISTORY,
+                    onClick = { navigateToTab(AppNavTab.HISTORY) },
+                    icon = { Icon(Icons.Default.History, contentDescription = "History") },
+                    label = { Text("History", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    colors = navColors,
+                    modifier = Modifier.testTag("nav_item_history")
+                )
+
+                NavigationBarItem(
+                    selected = selectedTab == AppNavTab.SAVED,
+                    onClick = { navigateToTab(AppNavTab.SAVED) },
+                    icon = { Icon(Icons.Default.Bookmark, contentDescription = "Saved") },
+                    label = { Text("Saved", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    colors = navColors,
+                    modifier = Modifier.testTag("nav_item_saved")
+                )
+
+                NavigationBarItem(
+                    selected = selectedTab == AppNavTab.PROFILE,
+                    onClick = { navigateToTab(AppNavTab.PROFILE) },
+                    icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
+                    label = { Text("Profile", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    colors = navColors,
+                    modifier = Modifier.testTag("nav_item_profile")
                 )
             }
         }
@@ -384,19 +358,15 @@ fun NexzyMoneyApp(
                     HomeScreen(
                         dashboardState = dashboardState,
                         onDashboardStateChange = { dashboardState = it },
-                        onOpenCalculator = { calc ->
-                            if (calc == CalculatorType.SIP) {
-                                selectedTab = AppNavTab.SIP_CALC
-                            } else if (calc == CalculatorType.FIRE_ENGINE) {
-                                selectedTab = AppNavTab.FIRE_CALC
-                            } else if (calc == CalculatorType.HOME_LOAN_EMI) {
-                                selectedTab = AppNavTab.LOAN_EMI
-                            } else {
-                                activeCalculator = calc
-                            }
-                        },
+                        onOpenCalculator = openCalculatorRoute,
                         onViewAllCalculators = {
                             activeCampaign = null
+                            activeCategoryFilter = null
+                            selectedTab = AppNavTab.CALCULATORS
+                        },
+                        onViewAllCategory = { category ->
+                            activeCampaign = null
+                            activeCategoryFilter = category
                             selectedTab = AppNavTab.CALCULATORS
                         },
                         onOpenGuides = { guideId ->
@@ -407,8 +377,46 @@ fun NexzyMoneyApp(
                         onToggleFavorite = toggleFavorite,
                         onExploreCampaign = { campaign ->
                             activeCampaign = campaign
+                            activeCategoryFilter = null
                             selectedTab = AppNavTab.CALCULATORS
-                        }
+                        },
+                        onOpenFavorites = { navigateToTab(AppNavTab.FAVORITES) },
+                        onOpenRecent = { navigateToTab(AppNavTab.HISTORY) },
+                        onOpenSaved = { navigateToTab(AppNavTab.SAVED) },
+                        onOpenReminders = { navigateToTab(AppNavTab.REMINDERS) },
+                        onOpenProfile = { navigateToTab(AppNavTab.PROFILE) },
+                        onOpenSecuritySettings = { showSecurityDialog = true },
+                        onOpenCloudAccount = { showCloudSyncDialog = true },
+                        onOpenAiAdvisor = { navigateToTab(AppNavTab.AI_ADVISOR) },
+                        onOpenAbout = { navigateToTab(AppNavTab.ABOUT) }
+                    )
+                }
+                AppNavTab.FAVORITES -> {
+                    FavoritesTabScreen(
+                        favoriteIds = favoriteIds,
+                        onOpenCalculator = openCalculatorRoute,
+                        onToggleFavorite = toggleFavorite,
+                        onBrowseAllCalculators = {
+                            activeCampaign = null
+                            activeCategoryFilter = null
+                            selectedTab = AppNavTab.CALCULATORS
+                        },
+                        onNavigateBack = { navigateToTab(AppNavTab.HOME) }
+                    )
+                }
+                AppNavTab.SAVED -> {
+                    SavedTabScreen(
+                        onOpenCalculator = openCalculatorRoute,
+                        onNavigateHome = { navigateToTab(AppNavTab.HOME) }
+                    )
+                }
+                AppNavTab.PROFILE -> {
+                    ProfileTabScreen(
+                        themeMode = themeMode,
+                        onSelectThemeMode = onThemeModeChange,
+                        onOpenCloudAccount = { showCloudSyncDialog = true },
+                        onOpenSecuritySettings = { showSecurityDialog = true },
+                        onNavigateToTab = navigateToTab
                     )
                 }
                 AppNavTab.REMINDERS -> {
@@ -416,20 +424,9 @@ fun NexzyMoneyApp(
                 }
                 AppNavTab.HISTORY -> {
                     com.example.ui.screens.HistoryScreen(
-                        onNavigateBack = {
-                            selectedTab = AppNavTab.HOME
-                        },
-                        onOpenCalculator = { calc ->
-                            if (calc == CalculatorType.SIP) {
-                                selectedTab = AppNavTab.SIP_CALC
-                            } else if (calc == CalculatorType.FIRE_ENGINE) {
-                                selectedTab = AppNavTab.FIRE_CALC
-                            } else if (calc == CalculatorType.HOME_LOAN_EMI) {
-                                selectedTab = AppNavTab.LOAN_EMI
-                            } else {
-                                activeCalculator = calc
-                            }
-                        }
+                        onNavigateBack = { navigateToTab(AppNavTab.HOME) },
+                        onOpenCalculator = openCalculatorRoute,
+                        isPrimaryDestination = true
                     )
                 }
                 AppNavTab.SIP_CALC -> {
@@ -461,20 +458,11 @@ fun NexzyMoneyApp(
                 }
                 AppNavTab.CALCULATORS -> {
                     CalculatorsScreen(
-                        onSelectCalculator = { calc ->
-                            if (calc == CalculatorType.SIP) {
-                                selectedTab = AppNavTab.SIP_CALC
-                            } else if (calc == CalculatorType.FIRE_ENGINE) {
-                                selectedTab = AppNavTab.FIRE_CALC
-                            } else if (calc == CalculatorType.HOME_LOAN_EMI) {
-                                selectedTab = AppNavTab.LOAN_EMI
-                            } else {
-                                activeCalculator = calc
-                            }
-                        },
+                        onSelectCalculator = openCalculatorRoute,
                         favoriteIds = favoriteIds,
                         onToggleFavorite = toggleFavorite,
-                        initialCampaign = activeCampaign
+                        initialCampaign = activeCampaign,
+                        initialCategory = activeCategoryFilter
                     )
                 }
                 AppNavTab.AI_ADVISOR -> {
