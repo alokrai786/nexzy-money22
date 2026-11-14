@@ -175,6 +175,9 @@ class SavedCalculationPlanRepository(
                     "ssy" -> "ssy"
                     "gratuity" -> "gratuity"
                     "bonus" -> "bonus"
+                    "stock_profit_loss" -> "stock_profit_loss"
+                    "stock_brokerage" -> "stock_brokerage"
+                    "dividend_income" -> "dividend_income"
                     else -> planType.lowercase()
                 }
                 val payload = rawResultJson ?: "{}"

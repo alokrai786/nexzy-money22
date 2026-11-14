@@ -209,6 +209,9 @@ fun CalculatorDetailSheet(
                 CalculatorType.GRATUITY -> GratuityCalculatorView()
                 CalculatorType.NPS_VATSALYA -> NpsVatsalyaCalculatorView()
                 CalculatorType.BONUS -> BonusCalculatorView()
+                CalculatorType.STOCK_PROFIT_LOSS -> StockProfitLossCalculatorView()
+                CalculatorType.STOCK_BROKERAGE -> StockBrokerageCalculatorView()
+                CalculatorType.DIVIDEND_INCOME -> DividendIncomeCalculatorView()
             }
         }
     }

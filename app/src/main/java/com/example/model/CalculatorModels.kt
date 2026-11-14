@@ -2,6 +2,7 @@ package com.example.model
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -393,6 +394,33 @@ enum class CalculatorType(
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.CardGiftcard,
         badge = "Code on Wages",
+        isGridCalculator = true
+    ),
+    STOCK_PROFIT_LOSS(
+        id = "stock_profit_loss",
+        title = "Stock P&L",
+        shortDesc = "Realized & unrealized equity profit/loss, net return % and break-even price.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.AutoMirrored.Filled.ShowChart,
+        badge = "P&L & Break-Even",
+        isGridCalculator = true
+    ),
+    STOCK_BROKERAGE(
+        id = "stock_brokerage",
+        title = "Brokerage",
+        shortDesc = "Editable Delivery & Intraday brokerage, STT, exchange fees, stamp duty, DP & GST.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.Default.ReceiptLong,
+        badge = "Delivery & Intraday",
+        isGridCalculator = true
+    ),
+    DIVIDEND_INCOME(
+        id = "dividend_income",
+        title = "Dividend Yield",
+        shortDesc = "Pre-tax annual & monthly dividend income, current yield, YoC and multi-year view.",
+        category = CalculatorCategory.INVESTING,
+        icon = Icons.Default.Payments,
+        badge = "Yield & YoC",
         isGridCalculator = true
     );
 

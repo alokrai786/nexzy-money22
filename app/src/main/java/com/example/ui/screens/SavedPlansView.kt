@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.*
@@ -302,6 +303,9 @@ private fun SavedPlanCard(
                                     "SSY" -> Color(0xFFF43F5E).copy(alpha = 0.2f)
                                     "GRATUITY" -> Color(0xFFFBBF24).copy(alpha = 0.2f)
                                     "BONUS" -> EmeraldPrimary.copy(alpha = 0.2f)
+                                    "STOCK_PROFIT_LOSS" -> Color(0xFF06B6D4).copy(alpha = 0.2f)
+                                    "STOCK_BROKERAGE" -> Color(0xFFF59E0B).copy(alpha = 0.2f)
+                                    "DIVIDEND_INCOME" -> Color(0xFF10B981).copy(alpha = 0.2f)
                                     else -> EmeraldPrimary.copy(alpha = 0.2f)
                                 }
                             ),
@@ -317,6 +321,9 @@ private fun SavedPlanCard(
                                 "SSY" -> Icons.Default.ChildCare
                                 "GRATUITY" -> Icons.Default.AccountBalance
                                 "BONUS" -> Icons.Default.CardGiftcard
+                                "STOCK_PROFIT_LOSS" -> Icons.AutoMirrored.Filled.ShowChart
+                                "STOCK_BROKERAGE" -> Icons.Default.ReceiptLong
+                                "DIVIDEND_INCOME" -> Icons.Default.Payments
                                 else -> Icons.Default.Bookmark
                             },
                             contentDescription = plan.planType,
@@ -328,6 +335,9 @@ private fun SavedPlanCard(
                                 "SSY" -> Color(0xFFF43F5E)
                                 "GRATUITY" -> Color(0xFFFBBF24)
                                 "BONUS" -> EmeraldPrimary
+                                "STOCK_PROFIT_LOSS" -> Color(0xFF06B6D4)
+                                "STOCK_BROKERAGE" -> Color(0xFFF59E0B)
+                                "DIVIDEND_INCOME" -> Color(0xFF10B981)
                                 else -> EmeraldLight
                             },
                             modifier = Modifier.size(18.dp)
@@ -542,21 +552,30 @@ private fun CompareRow(label: String, val1: String, val2: String) {
 }
 
 private fun formatPlanShareText(plan: SavedCalculationPlanEntity): String {
-    return if (plan.planType == "FIRE_ENGINE") {
-        "📊 NexzyMoney FIRE Plan: ${plan.title}\n" +
-        "Target FIRE Age: ${plan.targetFireAge} years\n" +
-        "Required Corpus: ${CurrencyFormatter.formatInr(plan.requiredCorpus ?: 0.0)}\n" +
-        "Current Net Worth: ${CurrencyFormatter.formatInr(plan.currentNetWorth ?: 0.0)}\n" +
-        "Readiness: ${plan.readinessPercent}%\n" +
-        "Safe Withdrawal Rate: ${plan.safeWithdrawalRate}%\n" +
-        "#NexzyMoney #FIREMovement #WealthPlanning"
-    } else {
-        "🏠 NexzyMoney Loan Switch Plan: ${plan.title}\n" +
-        "Outstanding Principal: ${CurrencyFormatter.formatInr(plan.outstandingPrincipal ?: 0.0)}\n" +
-        "Rate Switch: ${plan.currentRatePercent}% → ${plan.newRatePercent}%\n" +
-        "Monthly Savings: ${CurrencyFormatter.formatInr(plan.monthlyEmiSavings ?: 0.0)}\n" +
-        "Net Lifetime Savings: ${CurrencyFormatter.formatInr(plan.netLifetimeSavings ?: 0.0)}\n" +
-        "Breakeven Period: ${plan.breakevenMonths} Months\n" +
-        "#NexzyMoney #HomeLoanOptimization"
+    return when (plan.planType) {
+        "FIRE_ENGINE" -> {
+            "📊 NexzyMoney FIRE Plan: ${plan.title}\n" +
+            "Target FIRE Age: ${plan.targetFireAge} years\n" +
+            "Required Corpus: ${CurrencyFormatter.formatInr(plan.requiredCorpus ?: 0.0)}\n" +
+            "Current Net Worth: ${CurrencyFormatter.formatInr(plan.currentNetWorth ?: 0.0)}\n" +
+            "Readiness: ${plan.readinessPercent}%\n" +
+            "Safe Withdrawal Rate: ${plan.safeWithdrawalRate}%\n" +
+            "#NexzyMoney #FIREMovement #WealthPlanning"
+        }
+        "LOAN_SWITCH" -> {
+            "🏠 NexzyMoney Loan Switch Plan: ${plan.title}\n" +
+            "Outstanding Principal: ${CurrencyFormatter.formatInr(plan.outstandingPrincipal ?: 0.0)}\n" +
+            "Rate Switch: ${plan.currentRatePercent}% → ${plan.newRatePercent}%\n" +
+            "Monthly Savings: ${CurrencyFormatter.formatInr(plan.monthlyEmiSavings ?: 0.0)}\n" +
+            "Net Lifetime Savings: ${CurrencyFormatter.formatInr(plan.netLifetimeSavings ?: 0.0)}\n" +
+            "Breakeven Period: ${plan.breakevenMonths} Months\n" +
+            "#NexzyMoney #HomeLoanOptimization"
+        }
+        else -> {
+            "📈 NexzyMoney Scenario: ${plan.title}\n" +
+            "${plan.rawResultJson ?: ""}\n" +
+            "${plan.userNotes?.let { "Notes: $it\n" } ?: ""}" +
+            "#NexzyMoney #PersonalFinance"
+        }
     }
 }

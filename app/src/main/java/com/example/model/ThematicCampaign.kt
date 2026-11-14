@@ -135,7 +135,10 @@ enum class CampaignPack(
             CalculatorType.GRATUITY,
             CalculatorType.SSY,
             CalculatorType.LUMPSUM,
-            CalculatorType.BONUS
+            CalculatorType.BONUS,
+            CalculatorType.STOCK_PROFIT_LOSS,
+            CalculatorType.STOCK_BROKERAGE,
+            CalculatorType.DIVIDEND_INCOME
         )
     );
 
