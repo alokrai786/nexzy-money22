@@ -70,8 +70,12 @@ fun RechartsAreaLineChart(
         val peak = points.maxOfOrNull { max(it.totalValue, it.investedAmount) } ?: 1.0
         peak * 1.15 // 15% headroom for aesthetic spacing
     }
+    val isDark = LocalIsDarkTheme.current
     val axisLabelColor = TextSecondary
     val centerDotColor = DarkSurfaceElevated
+    val gridLineColor = if (isDark) Color(0x1FFFFFFF) else Color(0x1F0F172A)
+    val cursorLineColor = if (isDark) Color(0x80FFFFFF) else Color(0x800F172A)
+    val activeDotCenterColor = if (isDark) Color.White else DarkSurface
 
     Box(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -134,7 +138,7 @@ fun RechartsAreaLineChart(
                 val gridVal = maxValue * (1f - (i.toFloat() / gridLines))
 
                 drawLine(
-                    color = Color(0x1FFFFFFF),
+                    color = gridLineColor,
                     start = Offset(paddingLeft, y),
                     end = Offset(size.width - paddingRight, y),
                     strokeWidth = 1.dp.toPx(),
@@ -256,7 +260,7 @@ fun RechartsAreaLineChart(
 
                     // Vertical Recharts cursor line
                     drawLine(
-                        color = Color(0x80FFFFFF),
+                        color = cursorLineColor,
                         start = Offset(activeOffsetTotal.x, paddingTop),
                         end = Offset(activeOffsetTotal.x, paddingTop + chartHeight),
                         strokeWidth = 1.5.dp.toPx(),
@@ -287,7 +291,7 @@ fun RechartsAreaLineChart(
                         center = activeOffsetTotal
                     )
                     drawCircle(
-                        color = Color.White,
+                        color = activeDotCenterColor,
                         radius = 2.5.dp.toPx(),
                         center = activeOffsetTotal
                     )
@@ -342,7 +346,10 @@ fun RechartsBarChart(
         val peak = points.maxOfOrNull { it.principalPaidYear + it.interestPaidYear } ?: 1.0
         peak * 1.15
     }
+    val isDark = LocalIsDarkTheme.current
     val axisLabelColor = TextSecondary
+    val gridLineColor = if (isDark) Color(0x1FFFFFFF) else Color(0x1F0F172A)
+    val selectionStrokeColor = if (isDark) Color.White else Color(0xFF0F172A)
 
     Box(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -405,7 +412,7 @@ fun RechartsBarChart(
                 val gridVal = maxAnnualPayment * (1f - (i.toFloat() / gridLines))
 
                 drawLine(
-                    color = Color(0x1FFFFFFF),
+                    color = gridLineColor,
                     start = Offset(paddingLeft, y),
                     end = Offset(size.width - paddingRight, y),
                     strokeWidth = 1.dp.toPx(),
@@ -472,7 +479,7 @@ fun RechartsBarChart(
                 if (isSelected) {
                     val totalHeight = principalHeight + interestHeight
                     drawRoundRect(
-                        color = Color.White,
+                        color = selectionStrokeColor,
                         topLeft = Offset(barLeft - 2f, interestTopY - 2f),
                         size = Size(barWidth + 4f, totalHeight + 4f),
                         cornerRadius = CornerRadius(5.dp.toPx()),
@@ -539,7 +546,11 @@ fun RechartsLoanBalanceLineChart(
     val textMeasurer = rememberTextMeasurer()
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
     val maxLoan = initialPrincipal.coerceAtLeast(1.0) * 1.1
+    val isDark = LocalIsDarkTheme.current
     val axisLabelColor = TextSecondary
+    val gridLineColor = if (isDark) Color(0x1FFFFFFF) else Color(0x1F0F172A)
+    val cursorLineColor = if (isDark) Color(0x80FFFFFF) else Color(0x800F172A)
+    val activeDotCenterColor = if (isDark) Color.White else DarkSurface
 
     Box(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -587,7 +598,7 @@ fun RechartsLoanBalanceLineChart(
                 val gridVal = maxLoan * (1f - (i.toFloat() / 4))
 
                 drawLine(
-                    color = Color(0x1FFFFFFF),
+                    color = gridLineColor,
                     start = Offset(paddingLeft, y),
                     end = Offset(size.width - paddingRight, y),
                     strokeWidth = 1.dp.toPx(),
@@ -687,7 +698,7 @@ fun RechartsLoanBalanceLineChart(
                     val offset = balanceOffsets[index]
 
                     drawLine(
-                        color = Color(0x80FFFFFF),
+                        color = cursorLineColor,
                         start = Offset(offset.x, paddingTop),
                         end = Offset(offset.x, paddingTop + chartHeight),
                         strokeWidth = 1.5.dp.toPx(),
@@ -695,7 +706,7 @@ fun RechartsLoanBalanceLineChart(
                     )
 
                     drawCircle(color = balanceColor, radius = 5.dp.toPx(), center = offset)
-                    drawCircle(color = Color.White, radius = 2.dp.toPx(), center = offset)
+                    drawCircle(color = activeDotCenterColor, radius = 2.dp.toPx(), center = offset)
                 }
             }
         }
@@ -740,11 +751,12 @@ fun RechartsTooltipCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = LocalIsDarkTheme.current
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(DarkSurfaceElevated.copy(alpha = 0.96f))
-            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
+            .border(1.dp, if (isDark) Color(0x33FFFFFF) else GlassBorderSubtle, RoundedCornerShape(12.dp))
             .clickable { onDismiss() }
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
@@ -801,6 +813,7 @@ fun SavingsGrowthVisualization(
 ) {
     if (points.isEmpty()) return
 
+    val isDark = LocalIsDarkTheme.current
     var chartMode by remember { mutableStateOf(GrowthChartMode.AREA_CURVE) }
 
     GlassCard(
@@ -811,7 +824,7 @@ fun SavingsGrowthVisualization(
         borderBrush = Brush.linearGradient(
             listOf(EmeraldPrimary.copy(alpha = 0.8f), GlassBorderEmerald)
         ),
-        backgroundColor = Color(0xF00D1822)
+        backgroundColor = if (isDark) Color(0xF00D1822) else DarkSurfaceElevated
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -858,7 +871,7 @@ fun SavingsGrowthVisualization(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0x1FFFFFFF))
+                        .background(ChipUnselectedBg)
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
@@ -912,7 +925,7 @@ fun SavingsGrowthVisualization(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Total Wealth (Gains + Invested)",
-                        color = EmeraldLight,
+                        color = if (isDark) EmeraldLight else EmeraldDark,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1017,6 +1030,7 @@ fun LoanAmortizationVisualization(
 ) {
     if (points.isEmpty()) return
 
+    val isDark = LocalIsDarkTheme.current
     var chartMode by remember { mutableStateOf(AmortizationChartMode.STACKED_BARS) }
 
     GlassCard(
@@ -1027,7 +1041,7 @@ fun LoanAmortizationVisualization(
         borderBrush = Brush.linearGradient(
             listOf(EmeraldPrimary.copy(alpha = 0.7f), RoseExpense.copy(alpha = 0.4f))
         ),
-        backgroundColor = Color(0xF00D1822)
+        backgroundColor = if (isDark) Color(0xF00D1822) else DarkSurfaceElevated
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -1049,7 +1063,7 @@ fun LoanAmortizationVisualization(
                         ) {
                             Text(
                                 text = "AMORTIZATION SCHEDULE",
-                                color = EmeraldLight,
+                                color = if (isDark) EmeraldLight else EmeraldDark,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.8.sp
@@ -1074,7 +1088,7 @@ fun LoanAmortizationVisualization(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0x1FFFFFFF))
+                        .background(ChipUnselectedBg)
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
@@ -1122,7 +1136,7 @@ fun LoanAmortizationVisualization(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(EmeraldPrimary))
                         Spacer(modifier = Modifier.width(5.dp))
-                        Text(text = "Principal Paid", color = EmeraldLight, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(text = "Principal Paid", color = if (isDark) EmeraldLight else EmeraldDark, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(RoseExpense))
@@ -1138,7 +1152,7 @@ fun LoanAmortizationVisualization(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(EmeraldPrimary))
                         Spacer(modifier = Modifier.width(5.dp))
-                        Text(text = "Principal Paid", color = EmeraldLight, fontSize = 11.sp)
+                        Text(text = "Principal Paid", color = if (isDark) EmeraldLight else EmeraldDark, fontSize = 11.sp)
                     }
                 }
             }

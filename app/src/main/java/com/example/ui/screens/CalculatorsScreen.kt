@@ -302,12 +302,13 @@ fun CalculatorsScreen(
 
                     // Favorites Pill
                     val isFavSelected = selectedCategory == CalculatorCategory.FAVORITES
+                    val favAccent = if (LocalIsDarkTheme.current) Color(0xFFFBBF24) else Color(0xFFB45309)
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = if (isFavSelected) Color(0x33FBBF24) else ChipUnselectedBg,
                         border = androidx.compose.foundation.BorderStroke(
                             width = if (isFavSelected) 1.5.dp else 1.dp,
-                            color = if (isFavSelected) Color(0xFFFBBF24) else ChipUnselectedBorder
+                            color = if (isFavSelected) favAccent else ChipUnselectedBorder
                         ),
                         modifier = Modifier
                             .clickable {
@@ -318,7 +319,7 @@ fun CalculatorsScreen(
                     ) {
                         Text(
                             text = "★ Favorites (${favoriteIds.size})",
-                            color = if (isFavSelected) Color(0xFFFBBF24) else TextSecondary,
+                            color = if (isFavSelected) favAccent else TextSecondary,
                             fontSize = 12.sp,
                             fontWeight = if (isFavSelected) FontWeight.Bold else FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)

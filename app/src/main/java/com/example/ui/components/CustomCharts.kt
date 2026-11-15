@@ -97,8 +97,9 @@ fun SmoothProgressBar(
     modifier: Modifier = Modifier,
     height: Dp = 8.dp,
     brush: Brush = Brush.horizontalGradient(listOf(EmeraldPrimary, LimeAccent)),
-    trackColor: Color = Color(0x22FFFFFF)
+    trackColor: Color = Color.Unspecified
 ) {
+    val resolvedTrackColor = if (trackColor == Color.Unspecified) ChipUnselectedBg else trackColor
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 600),
@@ -110,7 +111,7 @@ fun SmoothProgressBar(
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(height / 2))
-            .background(trackColor)
+            .background(resolvedTrackColor)
     ) {
         Box(
             modifier = Modifier
@@ -135,6 +136,8 @@ fun FinancialHealthGauge(
         label = "gauge"
     )
 
+    val trackArcColor = ChipUnselectedBg
+
     Box(
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center
@@ -147,7 +150,7 @@ fun FinancialHealthGauge(
 
             // Track arc: 240 degrees (from 150 deg to 390 deg)
             drawArc(
-                color = Color(0x20FFFFFF),
+                color = trackArcColor,
                 startAngle = 150f,
                 sweepAngle = 240f,
                 useCenter = false,

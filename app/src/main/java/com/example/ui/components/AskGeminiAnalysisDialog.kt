@@ -45,6 +45,7 @@ fun AskGeminiAnalysisDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
     val coroutineScope = rememberCoroutineScope()
     val db = remember { AppDatabase.getInstance(context) }
     val feedbackRepository = remember { AIFeedbackRepository(db.aiFeedbackDao()) }
@@ -143,7 +144,7 @@ fun AskGeminiAnalysisDialog(
                     }
                 }
 
-                HorizontalDivider(color = Color(0x1AFFFFFF), thickness = 1.dp)
+                HorizontalDivider(color = DividerColor, thickness = 1.dp)
 
                 // Body content based on step
                 when (currentStep) {
@@ -192,7 +193,7 @@ fun AskGeminiAnalysisDialog(
                                     ) {
                                         Text(
                                             text = "Daily AI Token Limit Reached",
-                                            color = Color(0xFFFBBF24),
+                                            color = if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309),
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -248,7 +249,7 @@ fun AskGeminiAnalysisDialog(
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(10.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = TextSecondary),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x33FFFFFF))
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, ChipUnselectedBorder)
                                 ) {
                                     Text("Cancel")
                                 }
@@ -336,7 +337,7 @@ fun AskGeminiAnalysisDialog(
 
                             // AI Analysis Body Text
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                                colors = CardDefaults.cardColors(containerColor = DarkSurface),
                                 shape = RoundedCornerShape(14.dp),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald)
                             ) {
@@ -389,7 +390,7 @@ fun AskGeminiAnalysisDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(Color(0x0DFFFFFF), RoundedCornerShape(10.dp))
+                                    .background(ChipUnselectedBg, RoundedCornerShape(10.dp))
                                     .padding(horizontal = 14.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically

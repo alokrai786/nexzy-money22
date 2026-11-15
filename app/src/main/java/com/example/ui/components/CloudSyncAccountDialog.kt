@@ -45,7 +45,7 @@ fun CloudSyncAccountDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
+        containerColor = DarkSurfaceElevated,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -128,7 +128,7 @@ fun CloudSyncAccountDialog(
                     val user = currentUser!!
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
-                        backgroundColor = Color(0x14FFFFFF)
+                        backgroundColor = ChipUnselectedBg
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

@@ -315,7 +315,7 @@ fun HistoryScreen(
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(CircleShape)
-                                .background(Color(0x1FFFFFFF)),
+                                .background(ChipUnselectedBg),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(

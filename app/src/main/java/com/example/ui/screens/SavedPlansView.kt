@@ -95,7 +95,7 @@ fun SavedPlansView(
                 )
                 Text(
                     text = "Deliberately saved financial plans (${allPlans.size})",
-                    color = EmeraldLight,
+                    color = if (LocalIsDarkTheme.current) EmeraldLight else EmeraldDark,
                     fontSize = 12.sp
                 )
             }
@@ -541,7 +541,7 @@ private fun SavedPlanCard(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Open / Recalculate",
-                            color = EmeraldLight,
+                            color = if (LocalIsDarkTheme.current) EmeraldLight else EmeraldDark,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold
                         )

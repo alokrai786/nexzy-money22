@@ -63,7 +63,7 @@ fun TopNavBar(
     onOpenCalculator: (CalculatorType) -> Unit = {},
     onOpenSecuritySettings: () -> Unit = {},
     onOpenCloudAccount: () -> Unit = {},
-    themeMode: ThemeMode = ThemeMode.DARK,
+    themeMode: ThemeMode = ThemeMode.LIGHT,
     onThemeToggle: () -> Unit = {},
     onSelectThemeMode: (ThemeMode) -> Unit = {},
     modifier: Modifier = Modifier

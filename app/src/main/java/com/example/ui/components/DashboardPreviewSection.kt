@@ -2004,11 +2004,11 @@ fun EmiReminderPreviewCard(
                 val daysUntil = nextDue.getDaysUntilDue()
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                    colors = CardDefaults.cardColors(containerColor = DarkSurface),
                     shape = RoundedCornerShape(12.dp),
                     border = CardDefaults.outlinedCardBorder().copy(
                         brush = Brush.horizontalGradient(
-                            listOf(Color(0xFF38BDF8).copy(alpha = 0.3f), Color(0xFF334155))
+                            listOf(Color(0xFF38BDF8).copy(alpha = 0.3f), ChipUnselectedBorder)
                         )
                     )
                 ) {

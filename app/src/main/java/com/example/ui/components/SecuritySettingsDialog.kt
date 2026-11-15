@@ -47,6 +47,7 @@ fun SecuritySettingsDialog(
     if (!isOpen) return
 
     val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
     val activity = context as? FragmentActivity
 
     var isLockEnabled by remember { mutableStateOf(BiometricAuthManager.isBiometricLockEnabled(context)) }
@@ -142,7 +143,7 @@ fun SecuritySettingsDialog(
                         Icon(
                             imageVector = if (hardwareStatus == BiometricHardwareStatus.READY) Icons.Default.Fingerprint else Icons.Default.Info,
                             contentDescription = null,
-                            tint = if (hardwareStatus == BiometricHardwareStatus.READY) EmeraldPrimary else Color(0xFFFBBF24),
+                            tint = if (hardwareStatus == BiometricHardwareStatus.READY) EmeraldPrimary else if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309),
                             modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -205,7 +206,7 @@ fun SecuritySettingsDialog(
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = DarkBg,
                             checkedTrackColor = EmeraldPrimary,
-                            uncheckedTrackColor = Color(0xFF334155),
+                            uncheckedTrackColor = if (isDark) Color(0xFF334155) else ChipUnselectedBorder,
                             uncheckedThumbColor = TextSecondary
                         ),
                         modifier = Modifier.testTag("toggle_biometric_lock")
@@ -249,7 +250,7 @@ fun SecuritySettingsDialog(
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = DarkBg,
                             checkedTrackColor = EmeraldPrimary,
-                            uncheckedTrackColor = Color(0xFF334155),
+                            uncheckedTrackColor = if (isDark) Color(0xFF334155) else ChipUnselectedBorder,
                             uncheckedThumbColor = TextSecondary
                         ),
                         modifier = Modifier.testTag("toggle_autolock_background")
@@ -429,7 +430,7 @@ fun SecuritySettingsDialog(
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = feedback,
-                        color = if (feedback.contains("SUCCESS")) LimeAccent else Color(0xFFFDA4AF),
+                        color = if (feedback.contains("SUCCESS")) LimeAccent else if (isDark) Color(0xFFFDA4AF) else RoseExpense,
                         fontSize = 11.sp
                     )
                 }

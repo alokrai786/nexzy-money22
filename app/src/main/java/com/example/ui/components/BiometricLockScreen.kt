@@ -46,6 +46,7 @@ fun BiometricLockScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
     val activity = context as? FragmentActivity
 
     val hardwareStatus = remember { BiometricAuthManager.checkBiometricStatus(context) }
@@ -215,13 +216,13 @@ fun BiometricLockScreen(
                     Icon(
                         imageVector = if (hardwareStatus == BiometricHardwareStatus.READY) Icons.Default.Shield else Icons.Default.Warning,
                         contentDescription = null,
-                        tint = if (hardwareStatus == BiometricHardwareStatus.READY) SageGreen else Color(0xFFFBBF24),
+                        tint = if (hardwareStatus == BiometricHardwareStatus.READY) SageGreen else if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309),
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = hardwareStatus.title,
-                        color = if (hardwareStatus == BiometricHardwareStatus.READY) SageGreen else Color(0xFFFBBF24),
+                        color = if (hardwareStatus == BiometricHardwareStatus.READY) SageGreen else if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -241,7 +242,7 @@ fun BiometricLockScreen(
                 ) {
                     Text(
                         text = feedback,
-                        color = Color(0xFFFDA4AF),
+                        color = if (isDark) Color(0xFFFDA4AF) else RoseExpense,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()

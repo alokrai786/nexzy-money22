@@ -164,7 +164,7 @@ fun ApproachingEmiBanner(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF0F172A))
+                    .background(DarkSurface)
                     .padding(12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -193,7 +193,7 @@ fun ApproachingEmiBanner(
                             text = primaryReminder.loanName,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -235,7 +235,7 @@ fun ApproachingEmiBanner(
                     "💡 Pay before due date via net banking or UPI to prevent late payment interest charges."
                 },
                 fontSize = 11.sp,
-                color = Color(0xFF94A3B8),
+                color = TextSecondary,
                 lineHeight = 15.sp
             )
 

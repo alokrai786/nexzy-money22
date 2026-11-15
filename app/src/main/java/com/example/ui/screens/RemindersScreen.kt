@@ -515,7 +515,7 @@ fun MonthlyOutflowCard(
 
             Text(
                 text = CurrencyFormatter.formatInr(totalOutflow),
-                color = Color.White,
+                color = TextPrimary,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Black
             )
@@ -794,8 +794,9 @@ fun FilterChipItem(
     onClick: () -> Unit,
     tag: String
 ) {
+    val isDark = LocalIsDarkTheme.current
     Surface(
-        color = if (isSelected) EmeraldPrimary.copy(alpha = 0.2f) else ChipUnselectedBg,
+        color = if (isSelected) EmeraldPrimary.copy(alpha = if (isDark) 0.2f else 0.14f) else ChipUnselectedBg,
         shape = RoundedCornerShape(20.dp),
         border = CardDefaults.outlinedCardBorder().copy(
             brush = Brush.horizontalGradient(
@@ -809,7 +810,7 @@ fun FilterChipItem(
     ) {
         Text(
             text = title,
-            color = if (isSelected) EmeraldLight else TextSecondary,
+            color = if (isSelected) (if (isDark) EmeraldLight else EmeraldDark) else TextSecondary,
             fontSize = 12.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
@@ -845,7 +846,7 @@ fun NotificationSettingsBanner(
             ) {
                 Icon(Icons.Default.NotificationsOff, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(20.dp))
                 Column {
-                    Text("Notifications are disabled", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                    Text("Notifications are disabled", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                     Text("Enable to receive automated alerts before payments are due.", color = TextSecondary, fontSize = 11.sp)
                 }
             }
@@ -891,7 +892,7 @@ fun OemBatteryGuideBanner(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Default.BatteryAlert, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
-                    Text("${brand.displayName} Optimization Notice", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                    Text("${brand.displayName} Optimization Notice", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
                     Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = TextSecondary, modifier = Modifier.size(16.dp))

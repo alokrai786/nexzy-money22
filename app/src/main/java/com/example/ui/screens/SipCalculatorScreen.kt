@@ -326,7 +326,7 @@ fun SipCalculatorScreen(
                     )
                 ),
                 borderWidth = 1.5.dp,
-                backgroundColor = Color(0xF00D1822)
+                backgroundColor = if (LocalIsDarkTheme.current) Color(0xF00D1822) else DarkSurfaceElevated
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),

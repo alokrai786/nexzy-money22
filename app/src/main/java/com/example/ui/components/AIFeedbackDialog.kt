@@ -107,7 +107,7 @@ fun AIFeedbackDialog(
                                 )
                                 .border(
                                     1.dp,
-                                    if (rating == "LIKE") EmeraldPrimary else Color(0x33FFFFFF),
+                                    if (rating == "LIKE") EmeraldPrimary else ChipUnselectedBorder,
                                     RoundedCornerShape(8.dp)
                                 )
                                 .testTag("feedback_dialog_like_btn")
@@ -133,7 +133,7 @@ fun AIFeedbackDialog(
                                 )
                                 .border(
                                     1.dp,
-                                    if (rating == "DISLIKE") Color(0xFFEF4444) else Color(0x33FFFFFF),
+                                    if (rating == "DISLIKE") Color(0xFFEF4444) else ChipUnselectedBorder,
                                     RoundedCornerShape(8.dp)
                                 )
                                 .testTag("feedback_dialog_dislike_btn")
@@ -168,12 +168,12 @@ fun AIFeedbackDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(
-                                    if (isSelected) Color(0x2210B981) else Color(0x0DFFFFFF),
+                                    if (isSelected) Color(0x2210B981) else ChipUnselectedBg,
                                     RoundedCornerShape(10.dp)
                                 )
                                 .border(
                                     1.dp,
-                                    if (isSelected) EmeraldPrimary else Color(0x1AFFFFFF),
+                                    if (isSelected) EmeraldPrimary else ChipUnselectedBorder,
                                     RoundedCornerShape(10.dp)
                                 )
                                 .clickable {
@@ -196,7 +196,7 @@ fun AIFeedbackDialog(
                                     )
                                     .border(
                                         1.dp,
-                                        if (isSelected) EmeraldPrimary else Color(0x4DFFFFFF),
+                                        if (isSelected) EmeraldPrimary else ChipUnselectedBorder,
                                         RoundedCornerShape(4.dp)
                                     ),
                                 contentAlignment = Alignment.Center
@@ -266,7 +266,7 @@ fun AIFeedbackDialog(
                             .testTag("feedback_cancel_btn"),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = TextSecondary),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x33FFFFFF))
+                        border = androidx.compose.foundation.BorderStroke(1.dp, ChipUnselectedBorder)
                     ) {
                         Text("Cancel", fontSize = 13.sp)
                     }

@@ -6,8 +6,8 @@ import androidx.compose.ui.graphics.Color
 import com.example.utils.ThemeMode
 
 // CompositionLocal to provide current dark theme state across the entire composition tree
-val LocalIsDarkTheme = compositionLocalOf { true }
-val LocalThemeMode = compositionLocalOf { ThemeMode.DARK }
+val LocalIsDarkTheme = compositionLocalOf { false }
+val LocalThemeMode = compositionLocalOf { ThemeMode.LIGHT }
 
 // Static constants for fallback or non-composable uses
 val StaticDarkBg = Color(0xFF0A0F1D)

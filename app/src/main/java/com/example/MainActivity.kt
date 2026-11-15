@@ -111,7 +111,7 @@ class MainActivity : FragmentActivity() {
 @Composable
 fun NexzyMoneyApp(
     initialCalculatorId: String? = null,
-    themeMode: com.example.utils.ThemeMode = com.example.utils.ThemeMode.DARK,
+    themeMode: com.example.utils.ThemeMode = com.example.utils.ThemeMode.LIGHT,
     onThemeModeChange: (com.example.utils.ThemeMode) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -232,6 +232,7 @@ fun NexzyMoneyApp(
             .background(DarkBg),
         containerColor = DarkBg,
         topBar = {
+            val isDarkNow = LocalIsDarkTheme.current
             if (selectedTab != AppNavTab.HOME) {
                 TopNavBar(
                     selectedTab = selectedTab,
@@ -251,7 +252,7 @@ fun NexzyMoneyApp(
                     },
                     themeMode = themeMode,
                     onThemeToggle = {
-                        val nextMode = themeMode.next()
+                        val nextMode = themeMode.next(isDarkNow)
                         onThemeModeChange(nextMode)
                     },
                     onSelectThemeMode = { newMode ->
@@ -263,57 +264,64 @@ fun NexzyMoneyApp(
         bottomBar = {
             val isDark = LocalIsDarkTheme.current
             val brandPurple = if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
+            val brandGreen = if (isDark) Color(0xFF10B981) else Color(0xFF059669)
             val navColors = NavigationBarItemDefaults.colors(
-                selectedIconColor = EmeraldPrimary,
-                selectedTextColor = if (isDark) EmeraldLight else EmeraldDark,
-                indicatorColor = EmeraldPrimary.copy(alpha = 0.2f),
+                selectedIconColor = brandPurple,
+                selectedTextColor = brandPurple,
+                indicatorColor = brandPurple.copy(alpha = if (isDark) 0.22f else 0.14f),
                 unselectedIconColor = TextSecondary,
                 unselectedTextColor = TextSecondary
             )
 
-            NavigationBar(
-                containerColor = NavContainerBg,
-                contentColor = TextPrimary,
-                tonalElevation = 6.dp,
+            Column(
                 modifier = Modifier
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .testTag("bottom_nav_bar")
+                    .fillMaxWidth()
+                    .background(NavContainerBg)
             ) {
-                NavigationBarItem(
-                    selected = selectedTab == AppNavTab.HOME,
-                    onClick = { navigateToTab(AppNavTab.HOME) },
-                    icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-                    label = { Text("Home", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    colors = navColors,
-                    modifier = Modifier.testTag("nav_item_home")
-                )
+                HorizontalDivider(color = DividerColor, thickness = 1.dp)
+                NavigationBar(
+                    containerColor = NavContainerBg,
+                    contentColor = TextPrimary,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .testTag("bottom_nav_bar")
+                ) {
+                    NavigationBarItem(
+                        selected = selectedTab == AppNavTab.HOME,
+                        onClick = { navigateToTab(AppNavTab.HOME) },
+                        icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+                        label = { Text("Home", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        colors = navColors,
+                        modifier = Modifier.testTag("nav_item_home")
+                    )
 
-                NavigationBarItem(
-                    selected = selectedTab == AppNavTab.CALCULATORS,
-                    onClick = {
-                        activeCalculator = null
-                        activeCampaign = null
-                        activeCategoryFilter = null
-                        selectedTab = AppNavTab.CALCULATORS
-                    },
-                    icon = {
-                        BadgedBox(
-                            badge = {
-                                Badge(
-                                    containerColor = brandPurple,
-                                    contentColor = Color.White
-                                ) {
-                                    Text(
-                                        text = "${CalculatorType.entries.size}",
-                                        fontSize = 9.sp,
-                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                                    )
+                    NavigationBarItem(
+                        selected = selectedTab == AppNavTab.CALCULATORS,
+                        onClick = {
+                            activeCalculator = null
+                            activeCampaign = null
+                            activeCategoryFilter = null
+                            selectedTab = AppNavTab.CALCULATORS
+                        },
+                        icon = {
+                            BadgedBox(
+                                badge = {
+                                    Badge(
+                                        containerColor = brandGreen,
+                                        contentColor = Color.White
+                                    ) {
+                                        Text(
+                                            text = "${CalculatorType.entries.size}",
+                                            fontSize = 9.sp,
+                                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                        )
+                                    }
                                 }
+                            ) {
+                                Icon(Icons.Default.Calculate, contentDescription = "Calculators")
                             }
-                        ) {
-                            Icon(Icons.Default.Calculate, contentDescription = "Calculators")
-                        }
-                    },
+                        },
                     label = { Text("Calculators", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = navColors,
                     modifier = Modifier.testTag("nav_item_calculators")
@@ -337,14 +345,15 @@ fun NexzyMoneyApp(
                     modifier = Modifier.testTag("nav_item_saved")
                 )
 
-                NavigationBarItem(
-                    selected = selectedTab == AppNavTab.PROFILE,
-                    onClick = { navigateToTab(AppNavTab.PROFILE) },
-                    icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
-                    label = { Text("Profile", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    colors = navColors,
-                    modifier = Modifier.testTag("nav_item_profile")
-                )
+                    NavigationBarItem(
+                        selected = selectedTab == AppNavTab.PROFILE,
+                        onClick = { navigateToTab(AppNavTab.PROFILE) },
+                        icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
+                        label = { Text("Profile", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        colors = navColors,
+                        modifier = Modifier.testTag("nav_item_profile")
+                    )
+                }
             }
         }
     ) { innerPadding ->

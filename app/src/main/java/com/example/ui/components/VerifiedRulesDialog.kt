@@ -37,6 +37,7 @@ fun VerifiedRulesDialog(
     onDismissRequest: () -> Unit
 ) {
     val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
     val coroutineScope = rememberCoroutineScope()
     val database = remember { AppDatabase.getInstance(context) }
     val ruleRepo = remember { FinancialRuleRepository(database.financialRuleDao()) }
@@ -159,7 +160,7 @@ fun VerifiedRulesDialog(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "OFFICIALLY ENACTED & ACTIVE",
-                                    color = EmeraldLight,
+                                    color = if (isDark) EmeraldLight else EmeraldDark,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.5.sp
@@ -240,16 +241,16 @@ fun VerifiedRulesDialog(
                                 .clip(RoundedCornerShape(8.dp))
                                 .border(
                                     1.dp,
-                                    if (isSelected) EmeraldPrimary else Color(0x22FFFFFF),
+                                    if (isSelected) EmeraldPrimary else ChipUnselectedBorder,
                                     RoundedCornerShape(8.dp)
                                 ),
-                            color = if (isSelected) Color(0x3310B981) else Color(0x11FFFFFF),
+                            color = if (isSelected) EmeraldPrimary.copy(alpha = if (isDark) 0.2f else 0.14f) else ChipUnselectedBg,
                             shape = RoundedCornerShape(8.dp),
                             onClick = { selectedCategoryFilter = key }
                         ) {
                             Text(
                                 text = label,
-                                color = if (isSelected) EmeraldLight else TextSecondary,
+                                color = if (isSelected) (if (isDark) EmeraldLight else EmeraldDark) else TextSecondary,
                                 fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -278,11 +279,12 @@ fun VerifiedRulesDialog(
 
 @Composable
 private fun RuleCard(rule: FinancialRuleEntity) {
+    val isDark = LocalIsDarkTheme.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color(0x14FFFFFF),
+        color = ChipUnselectedBg,
         shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x1FFFFFFF))
+        border = androidx.compose.foundation.BorderStroke(1.dp, ChipUnselectedBorder)
     ) {
         Column(
             modifier = Modifier.padding(12.dp)
@@ -300,12 +302,12 @@ private fun RuleCard(rule: FinancialRuleEntity) {
                     modifier = Modifier.weight(1f)
                 )
                 Surface(
-                    color = Color(0x3310B981),
+                    color = EmeraldPrimary.copy(alpha = if (isDark) 0.2f else 0.14f),
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
                         text = "v${rule.version}",
-                        color = EmeraldLight,
+                        color = if (isDark) EmeraldLight else EmeraldDark,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

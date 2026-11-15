@@ -204,7 +204,7 @@ fun StandardCalculatorResultCard(
             )
         ),
         borderWidth = 1.5.dp,
-        backgroundColor = Color(0xF00D1822)
+        backgroundColor = if (isDark) Color(0xF00D1822) else DarkSurfaceElevated
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -281,7 +281,7 @@ fun StandardCalculatorResultCard(
                 }
             }
 
-            HorizontalDivider(color = Color(0x2610B981), thickness = 1.dp)
+            HorizontalDivider(color = if (isDark) Color(0x2610B981) else DividerColor, thickness = 1.dp)
 
             // C. Interactive Chart & Itemized Breakdown
             if (effectiveSlices.isNotEmpty()) {
@@ -373,7 +373,7 @@ fun StandardCalculatorResultCard(
                     data.metricChips.forEach { chip ->
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = Color(0x1AFFFFFF),
+                            color = if (isDark) Color(0x1AFFFFFF) else ChipUnselectedBg,
                             border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald)
                         ) {
                             Row(

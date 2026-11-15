@@ -174,7 +174,7 @@ fun AddReminderFromCalculatorDialog(
                         colors = SliderDefaults.colors(
                             thumbColor = EmeraldPrimary,
                             activeTrackColor = EmeraldPrimary,
-                            inactiveTrackColor = Color(0x22FFFFFF)
+                            inactiveTrackColor = ChipUnselectedBg
                         ),
                         modifier = Modifier.fillMaxWidth().testTag("slider_calc_reminder_due_day")
                     )
@@ -188,7 +188,7 @@ fun AddReminderFromCalculatorDialog(
                 ) {
                     Text(
                         text = "Automated alerts will fire 3 days, 1 day, and on the due date at 09:00 AM IST.",
-                        color = EmeraldLight,
+                        color = if (LocalIsDarkTheme.current) EmeraldLight else EmeraldDark,
                         fontSize = 10.5.sp,
                         modifier = Modifier.padding(8.dp)
                     )

@@ -85,7 +85,7 @@ fun SaveLoanReminderSection(
                             text = "Track EMI in Payment Reminders",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = Color.White
+                            color = TextPrimary
                         )
                         Text(
                             text = "Get automated alerts before due date so you never miss a payment",
@@ -190,7 +190,7 @@ fun SaveLoanReminderSection(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("NACH Auto-Debit Active", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            Text("NACH Auto-Debit Active", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
                             Text("Reminds to maintain minimum balance", fontSize = 10.sp, color = TextMuted)
                         }
                         Switch(

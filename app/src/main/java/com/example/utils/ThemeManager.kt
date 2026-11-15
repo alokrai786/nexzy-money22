@@ -32,14 +32,19 @@ object ThemeManager {
     }
 
     /**
-     * Retrieves stored ThemeMode; defaults to DARK mode for NexzyMoney's signature fintech aesthetic.
+     * Retrieves stored ThemeMode; defaults to LIGHT mode for fresh installations
+     * while preserving any previously saved LIGHT, DARK, or SYSTEM preference.
      */
     fun getThemeMode(context: Context): ThemeMode {
-        val savedName = getPrefs(context).getString(KEY_THEME_MODE, ThemeMode.DARK.name)
+        val savedName = getPrefs(context).getString(KEY_THEME_MODE, null)
         return try {
-            ThemeMode.valueOf(savedName ?: ThemeMode.DARK.name)
+            if (savedName.isNullOrBlank()) {
+                ThemeMode.LIGHT
+            } else {
+                ThemeMode.valueOf(savedName)
+            }
         } catch (_: Exception) {
-            ThemeMode.DARK
+            ThemeMode.LIGHT
         }
     }
 
