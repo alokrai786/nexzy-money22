@@ -47,6 +47,31 @@ service cloud.firestore {
         && isValidTimestamp(data.createdAt);
     }
 
+    function isValidReminder(data) {
+      return data.keys().hasAll([
+          'id', 'type', 'title', 'amount', 'frequency',
+          'nextDueDate', 'leadDays', 'notifyTime', 'status', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'type', 'title', 'amount', 'frequency', 'dueDay',
+          'nextDueDate', 'leadDays', 'notifyTime', 'status',
+          'lastPaidDate', 'snoozedUntilDate', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 100
+        && data.type in ['EMI', 'SIP', 'FD_MATURITY', 'PPF', 'INSURANCE', 'TAX', 'CUSTOM']
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 150
+        && data.amount is string && data.amount.size() > 0 && data.amount.size() <= 40
+        && data.frequency in ['ONCE', 'MONTHLY', 'QUARTERLY', 'YEARLY']
+        && (!('dueDay' in data) || data.dueDay == null || (data.dueDay is int && data.dueDay >= 1 && data.dueDay <= 31))
+        && data.nextDueDate is int && data.nextDueDate >= 0
+        && data.leadDays is list && data.leadDays.size() <= 10
+        && data.notifyTime is string && data.notifyTime.size() >= 4 && data.notifyTime.size() <= 8
+        && data.status in ['PENDING', 'PAID', 'SNOOZED', 'DISMISSED']
+        && (!('lastPaidDate' in data) || data.lastPaidDate == null || (data.lastPaidDate is int && data.lastPaidDate >= 0))
+        && (!('snoozedUntilDate' in data) || data.snoozedUntilDate == null || (data.snoozedUntilDate is int && data.snoozedUntilDate >= 0))
+        && data.updatedAt is int && data.updatedAt >= 0;
+    }
+
     // User document and private subcollections
     match /users/{userId} {
       allow read, delete: if isOwner(userId);
@@ -66,6 +91,16 @@ service cloud.firestore {
         allow read, delete: if isOwner(userId);
         allow create: if isOwner(userId) && isValidCurrencyConversion(request.resource.data);
         allow update: if false; // Audit records are immutable once logged
+      }
+
+      match /reminders/{reminderId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidReminder(request.resource.data)
+          && request.resource.data.id == reminderId;
+        allow update: if isOwner(userId)
+          && isValidReminder(request.resource.data)
+          && request.resource.data.id == resource.data.id;
       }
     }
   }

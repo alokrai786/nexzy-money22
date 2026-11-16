@@ -54,6 +54,7 @@ fun SecuritySettingsDialog(
     var isAutoLockEnabled by remember { mutableStateOf(BiometricAuthManager.isAutoLockOnBackgroundEnabled(context)) }
     val hardwareStatus = remember { BiometricAuthManager.checkBiometricStatus(context) }
 
+    var isUsingDefaultPin by remember { mutableStateOf(BiometricAuthManager.isUsingDefaultPin(context)) }
     var isChangingPin by remember { mutableStateOf(false) }
     var newPinInput by remember { mutableStateOf("") }
     var pinFeedback by remember { mutableStateOf<String?>(null) }
@@ -281,7 +282,11 @@ fun SecuritySettingsDialog(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Current PIN: •••• (Default is 1234)",
+                                    text = if (isUsingDefaultPin) {
+                                        "Default PIN active — please set a custom 4–6 digit PIN"
+                                    } else {
+                                        "Custom PIN configured (salted hash)"
+                                    },
                                     color = TextMuted,
                                     fontSize = 11.sp
                                 )
@@ -330,11 +335,11 @@ fun SecuritySettingsDialog(
 
                                 Button(
                                     onClick = {
-                                        if (newPinInput.length in 4..6) {
-                                            BiometricAuthManager.setBackupPin(context, newPinInput)
+                                        if (BiometricAuthManager.setBackupPin(context, newPinInput)) {
+                                            isUsingDefaultPin = false
                                             isChangingPin = false
                                             newPinInput = ""
-                                            pinFeedback = "PIN updated successfully!"
+                                            pinFeedback = "PIN updated securely!"
                                         } else {
                                             pinFeedback = "PIN must be between 4 and 6 digits."
                                         }

@@ -191,7 +191,7 @@ fun CloudSyncAccountDialog(
                 } else {
                     // Sign-in prompt
                     Text(
-                        text = "Sign in with your Google account to automatically back up your 28 calculators, currency conversions, and savings goals across devices:",
+                        text = "Sign in with your Google account to automatically back up your 45 calculators, currency conversions, and savings goals across devices:",
                         color = TextSecondary,
                         fontSize = 12.sp
                     )

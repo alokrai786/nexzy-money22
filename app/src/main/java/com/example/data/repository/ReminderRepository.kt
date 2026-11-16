@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import android.content.Context
+import com.example.R
 import com.example.data.local.AppDatabase
 import com.example.data.local.entity.ReminderEntity
 import com.example.data.local.entity.ReminderStatus
@@ -84,6 +85,11 @@ class ReminderRepository(private val context: Context) {
         mirrorToFirestore(snoozed)
     }
 
+    private fun getNamedFirestore(): FirebaseFirestore {
+        val databaseId = context.applicationContext.getString(R.string.firestore_database_id)
+        return FirebaseFirestore.getInstance(databaseId)
+    }
+
     /**
      * Architectural Design for Server-side FCM Push Backup:
      * When a user is signed in with Firebase, reminders are mirrored to:
@@ -93,9 +99,9 @@ class ReminderRepository(private val context: Context) {
      * and trigger high-priority FCM backup notifications if device wakeups fail.
      */
     private fun mirrorToFirestore(reminder: ReminderEntity) {
-        val user = FirebaseAuth.getInstance().currentUser ?: return
+        val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() ?: return
         try {
-            val firestore = FirebaseFirestore.getInstance()
+            val firestore = getNamedFirestore()
             val payload = hashMapOf(
                 "id" to reminder.id,
                 "type" to reminder.type.name,
@@ -123,9 +129,9 @@ class ReminderRepository(private val context: Context) {
     }
 
     private fun deleteFromFirestore(reminderId: String) {
-        val user = FirebaseAuth.getInstance().currentUser ?: return
+        val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() ?: return
         try {
-            FirebaseFirestore.getInstance()
+            getNamedFirestore()
                 .collection("users")
                 .document(user.uid)
                 .collection("reminders")

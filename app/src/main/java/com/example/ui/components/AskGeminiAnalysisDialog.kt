@@ -29,6 +29,7 @@ import com.example.service.ChatSender
 import com.example.service.GeminiChatService
 import com.example.ui.theme.*
 import com.example.utils.*
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -460,10 +461,13 @@ fun AskGeminiAnalysisDialog(
 
                                 OutlinedButton(
                                     onClick = {
+                                        val signedInEmail = runCatching {
+                                            FirebaseAuth.getInstance().currentUser?.email.orEmpty()
+                                        }.getOrDefault("")
                                         val reportData = PdfReportData(
                                             calculatorTitle = "$calculatorTitle AI Strategy",
                                             category = "AI Wealth Analysis",
-                                            userEmail = "user@nexzymoney.app",
+                                            userEmail = signedInEmail,
                                             userMobile = "",
                                             summaryMetrics = metrics.map {
                                                 PdfReportItem(it.first, it.second)

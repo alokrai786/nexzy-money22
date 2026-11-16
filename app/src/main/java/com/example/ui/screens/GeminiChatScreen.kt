@@ -51,6 +51,7 @@ fun GeminiChatScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
@@ -179,7 +180,7 @@ fun GeminiChatScreen(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0x18FFFFFF))
+                        .background(ChipUnselectedBg)
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -200,7 +201,7 @@ fun GeminiChatScreen(
                         ) {
                             Text(
                                 text = label,
-                                color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                                color = if (isSelected) Color.White else TextSecondary,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -226,20 +227,20 @@ fun GeminiChatScreen(
                 Icon(
                     imageVector = Icons.Default.VerifiedUser,
                     contentDescription = "Verified Data",
-                    tint = EmeraldLight,
+                    tint = TextGreen,
                     modifier = Modifier.size(13.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "Verified Rules Active: Budget 2024 Slabs, Repo (6.5%), PPF (7.1%) • $formattedLastVerified",
-                    color = EmeraldLight,
+                    color = TextGreen,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = "View",
-                    color = LimeAccent,
+                    color = TextAccent,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -258,8 +259,8 @@ fun GeminiChatScreen(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0x14FFFFFF))
-                        .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(16.dp))
+                        .background(ChipUnselectedBg)
+                        .border(1.dp, ChipUnselectedBorder, RoundedCornerShape(16.dp))
                         .clickable(enabled = !isLoading) {
                             inputText = suggestion
                         }
@@ -306,14 +307,14 @@ fun GeminiChatScreen(
                             Icon(
                                 imageVector = Icons.Default.AutoAwesome,
                                 contentDescription = null,
-                                tint = LimeAccent,
+                                tint = TextAccent,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "Analyzing financial parameters with $selectedModel...",
-                            color = LimeAccent,
+                            color = TextAccent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -395,13 +396,13 @@ fun GeminiChatScreen(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(if (inputText.isNotBlank() && !isLoading) EmeraldPrimary else Color(0x22FFFFFF))
+                        .background(if (inputText.isNotBlank() && !isLoading) EmeraldPrimary else ChipUnselectedBg)
                         .testTag("chat_send_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Send,
                         contentDescription = "Send Message",
-                        tint = if (inputText.isNotBlank() && !isLoading) Color(0xFF022C22) else TextMuted,
+                        tint = if (inputText.isNotBlank() && !isLoading) Color.White else TextMuted,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -419,6 +420,7 @@ fun GeminiChatScreen(
 @Composable
 fun ChatBubble(message: ChatMessage) {
     val isUser = message.sender == ChatSender.USER
+    val isDark = LocalIsDarkTheme.current
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -454,12 +456,15 @@ fun ChatBubble(message: ChatMessage) {
                     )
                 )
                 .background(
-                    if (isUser) Brush.horizontalGradient(listOf(Color(0xFF064E3B), Color(0xFF047857)))
-                    else Brush.horizontalGradient(listOf(Color(0xFF131D2A), Color(0xFF172435)))
+                    when {
+                        isUser -> Brush.horizontalGradient(listOf(Color(0xFF064E3B), Color(0xFF047857)))
+                        isDark -> Brush.horizontalGradient(listOf(Color(0xFF131D2A), Color(0xFF172435)))
+                        else -> Brush.horizontalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF1F5F9)))
+                    }
                 )
                 .border(
                     width = 1.dp,
-                    color = if (isUser) GlassBorderEmerald else Color(0x1FFFFFFF),
+                    color = if (isUser) GlassBorderEmerald else DividerColor,
                     shape = RoundedCornerShape(
                         topStart = 16.dp,
                         topEnd = 16.dp,

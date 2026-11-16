@@ -35,7 +35,9 @@ import com.example.R
 import com.example.security.BiometricAuthManager
 import com.example.security.BiometricAuthResult
 import com.example.security.BiometricHardwareStatus
+import com.example.security.PinVerificationResult
 import com.example.ui.theme.*
+import kotlinx.coroutines.delay
 
 /**
  * Full-screen biometric authentication gate protecting NexzyMoney financial data.
@@ -54,6 +56,51 @@ fun BiometricLockScreen(
     var isPinFallbackActive by remember { mutableStateOf(hardwareStatus != BiometricHardwareStatus.READY) }
     var enteredPin by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf(false) }
+    var lockoutRemainingSeconds by remember {
+        mutableStateOf(BiometricAuthManager.getRemainingLockoutSeconds(context))
+    }
+
+    LaunchedEffect(lockoutRemainingSeconds) {
+        if (lockoutRemainingSeconds > 0L) {
+            delay(1_000L)
+            lockoutRemainingSeconds = BiometricAuthManager.getRemainingLockoutSeconds(context)
+            if (lockoutRemainingSeconds == 0L) {
+                authFeedbackMessage = null
+            }
+        }
+    }
+
+    fun submitBackupPin() {
+        if (lockoutRemainingSeconds > 0L) {
+            pinError = true
+            authFeedbackMessage = "Too many failed attempts. Try again in ${lockoutRemainingSeconds}s."
+            return
+        }
+        when (val result = BiometricAuthManager.verifyBackupPinWithStatus(context, enteredPin)) {
+            is PinVerificationResult.Success -> {
+                enteredPin = ""
+                pinError = false
+                authFeedbackMessage = null
+                onUnlockSuccess()
+            }
+            is PinVerificationResult.InvalidPin -> {
+                pinError = true
+                enteredPin = ""
+                authFeedbackMessage = "Incorrect PIN. ${result.remainingAttempts} attempt(s) remaining before cooldown."
+            }
+            is PinVerificationResult.RateLimited -> {
+                pinError = true
+                enteredPin = ""
+                lockoutRemainingSeconds = result.remainingSeconds
+                authFeedbackMessage = "Too many failed attempts. Please wait ${result.remainingSeconds}s" +
+                    if (hardwareStatus == BiometricHardwareStatus.READY) " or unlock with biometrics." else "."
+            }
+            is PinVerificationResult.InvalidFormat -> {
+                pinError = true
+                authFeedbackMessage = "Please enter your 4–6 digit backup PIN."
+            }
+        }
+    }
 
     fun triggerBiometricPrompt() {
         if (activity == null) {
@@ -318,13 +365,17 @@ fun BiometricLockScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Enter 4-Digit Backup PIN",
+                            text = "Enter Backup PIN",
                             color = TextPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Default PIN is 1234 (configurable in Security Settings)",
+                            text = if (lockoutRemainingSeconds > 0L) {
+                                "Cooldown active: wait ${lockoutRemainingSeconds}s or use biometrics"
+                            } else {
+                                "Enter your 4–6 digit PIN configured in Security Settings"
+                            },
                             color = TextMuted,
                             fontSize = 11.sp,
                             textAlign = TextAlign.Center,
@@ -339,6 +390,7 @@ fun BiometricLockScreen(
                                     pinError = false
                                 }
                             },
+                            enabled = lockoutRemainingSeconds == 0L,
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(
@@ -346,14 +398,7 @@ fun BiometricLockScreen(
                                 imeAction = ImeAction.Done
                             ),
                             keyboardActions = KeyboardActions(
-                                onDone = {
-                                    if (BiometricAuthManager.verifyBackupPin(context, enteredPin)) {
-                                        onUnlockSuccess()
-                                    } else {
-                                        pinError = true
-                                        authFeedbackMessage = "Incorrect PIN. Default is 1234."
-                                    }
-                                }
+                                onDone = { submitBackupPin() }
                             ),
                             isError = pinError,
                             colors = OutlinedTextFieldDefaults.colors(
@@ -372,14 +417,8 @@ fun BiometricLockScreen(
                         Spacer(modifier = Modifier.height(16.dp))
 
                         Button(
-                            onClick = {
-                                if (BiometricAuthManager.verifyBackupPin(context, enteredPin)) {
-                                    onUnlockSuccess()
-                                } else {
-                                    pinError = true
-                                    authFeedbackMessage = "Incorrect PIN. Please try again (Default: 1234)."
-                                }
-                            },
+                            onClick = { submitBackupPin() },
+                            enabled = lockoutRemainingSeconds == 0L,
                             colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
@@ -388,7 +427,11 @@ fun BiometricLockScreen(
                                 .testTag("verify_pin_button")
                         ) {
                             Text(
-                                text = "Verify PIN & Unlock",
+                                text = if (lockoutRemainingSeconds > 0L) {
+                                    "Locked (${lockoutRemainingSeconds}s)"
+                                } else {
+                                    "Verify PIN & Unlock"
+                                },
                                 color = DarkBg,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
