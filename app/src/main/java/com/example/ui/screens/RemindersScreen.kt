@@ -90,6 +90,7 @@ fun RemindersScreen(
     var showOemGuide by remember { mutableStateOf(OemBatteryOptimizationHelper.shouldShowGuide(context)) }
 
     // In-context Notification Permission State (Android 13+)
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     var hasNotificationPermission by remember {
         mutableStateOf(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -98,6 +99,22 @@ fun RemindersScreen(
         )
     }
     var notificationPermissionDeniedInContext by remember { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                } else true
+                hasNotificationPermission = granted
+                if (granted) {
+                    notificationPermissionDeniedInContext = false
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -234,10 +251,14 @@ fun RemindersScreen(
                 item {
                     NotificationSettingsBanner(
                         onOpenSettings = {
-                            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationPermissionDeniedInContext) {
+                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                }
+                                runCatching { context.startActivity(intent) }
                             }
-                            context.startActivity(intent)
                         }
                     )
                 }
@@ -1054,10 +1075,10 @@ fun AddEditReminderBottomSheet(
             // Amount
             OutlinedTextField(
                 value = amount,
-                onValueChange = { amount = it },
+                onValueChange = { amount = sanitizeCurrencyDecimalInput(it) },
                 label = { Text("Amount (₹)") },
                 placeholder = { Text("e.g. 25000") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("input_reminder_amount")
             )

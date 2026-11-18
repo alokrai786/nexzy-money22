@@ -122,7 +122,7 @@
     <string name="title_inhand_salary">In-Hand Salary</string>
     <string name="sub_inhand_salary">CTC to monthly take-home</string>
     <string name="title_forex">Forex</string>
-    <string name="sub_forex">Live rate currency converter</string>
+    <string name="sub_forex">Indicative reference currency converter</string>
     <string name="title_ssy">Sukanya (SSY)</string>
     <string name="sub_ssy">8.2% tax-free girl savings</string>
     <string name="title_lumpsum">Lumpsum</string>

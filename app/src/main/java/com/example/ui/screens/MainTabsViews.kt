@@ -132,7 +132,7 @@ fun FavoritesTabScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Browse All ${CalculatorType.entries.size} Calculators",
+                        text = "Browse All ${CalculatorType.enabledCalculators.size} Calculators",
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.5.sp
@@ -252,6 +252,7 @@ fun ProfileTabScreen(
 
     val notificationsAllowed = areSystemNotificationsEnabled && hasPostNotificationPermission
     var showDisclaimerDialog by remember { mutableStateOf(false) }
+    var showPrivacyDialog by remember { mutableStateOf(false) }
     var showRulesDialog by remember { mutableStateOf(false) }
     var showLicensesDialog by remember { mutableStateOf(false) }
 
@@ -470,6 +471,30 @@ fun ProfileTabScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
+                            }
+                        }
+
+                        if (currentUser != null) {
+                            TextButton(
+                                onClick = onOpenCloudAccount,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("profile_delete_account_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.DeleteForever,
+                                    contentDescription = "Delete Account & Cloud Data",
+                                    tint = RoseExpense,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Delete Account & Cloud Data",
+                                    color = RoseExpense,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
                     }
@@ -737,6 +762,17 @@ fun ProfileTabScreen(
                         HorizontalDivider(color = DividerColor)
 
                         ProfileSettingsRow(
+                            icon = Icons.Default.PrivacyTip,
+                            iconTint = EmeraldPrimary,
+                            title = "Privacy Policy",
+                            subtitle = "On-device storage, optional Google Sign-In & deletion rights",
+                            testTag = "profile_privacy_policy_row",
+                            onClick = { showPrivacyDialog = true }
+                        )
+
+                        HorizontalDivider(color = DividerColor)
+
+                        ProfileSettingsRow(
                             icon = Icons.Default.Description,
                             iconTint = TextSecondary,
                             title = "Open Source Licenses",
@@ -810,6 +846,46 @@ fun ProfileTabScreen(
                     }
                 ) {
                     Text("View About", color = TextSecondary)
+                }
+            }
+        )
+    }
+
+    if (showPrivacyDialog) {
+        AlertDialog(
+            onDismissRequest = { showPrivacyDialog = false },
+            containerColor = DarkSurfaceElevated,
+            title = {
+                Text(
+                    text = "Privacy Policy",
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "NexzyMoney stores your calculations, saved plans, savings goals, and preferences locally on your device by default. If you choose to sign in with Google, Firebase Authentication manages your account session and supported reminder backup data is scoped strictly to your user ID. You can permanently delete your account and cloud data anytime from Profile > Cloud Sync.",
+                    color = TextSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPrivacyDialog = false
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://nexzy.online/privacy-policy"))
+                        runCatching { context.startActivity(intent) }.onFailure {
+                            Toast.makeText(context, "Unable to open https://nexzy.online/privacy-policy", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                ) {
+                    Text("Open Full Policy", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPrivacyDialog = false }) {
+                    Text("Close", color = TextSecondary)
                 }
             }
         )

@@ -377,6 +377,17 @@ fun HistoryScreen(
                         HistoryItemCard(
                             entry = entry,
                             onClick = {
+                                // Map calculatorId to CalculatorType and check release availability
+                                val calcType = resolveHistoryCalculator(entry.calculatorId)
+                                val (consolidated, _) = CalculatorType.mapToConsolidated(calcType)
+                                if (!consolidated.isReleaseEnabled) {
+                                    Toast.makeText(
+                                        context,
+                                        CalculatorType.unavailableMessage(consolidated),
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                    return@HistoryItemCard
+                                }
                                 // Check if statutory rules differ
                                 val currentRules = HistoryRepository.CURRENT_RULES_VERSION
                                 if (entry.rulesVersion != currentRules && entry.rulesVersion.isNotBlank()) {
@@ -389,9 +400,6 @@ fun HistoryScreen(
                                 } else {
                                     Toast.makeText(context, "Reopening ${entry.title}", Toast.LENGTH_SHORT).show()
                                 }
-                                // Map calculatorId to CalculatorType and open calculator
-                                val calcType = resolveHistoryCalculator(entry.calculatorId)
-                                val (consolidated, _) = CalculatorType.mapToConsolidated(calcType)
                                 onOpenCalculator(consolidated)
                             },
                             onToggleFavorite = {

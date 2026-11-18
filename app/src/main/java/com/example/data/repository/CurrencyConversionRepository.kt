@@ -68,6 +68,38 @@ class CurrencyConversionRepository(
     }
 
     suspend fun saveCustomExchangeRate(currencyCode: String, customRate: Double) {
-        rateDao.updateCustomRate(currencyCode, customRate)
+        val existing = rateDao.getRateByCode(currencyCode)
+        if (existing != null) {
+            rateDao.updateCustomRate(currencyCode, customRate)
+        } else {
+            val currency = com.example.model.GlobalCurrency.entries.find { it.code == currencyCode }
+            rateDao.insertOrUpdateRate(
+                CachedExchangeRateEntity(
+                    currencyCode = currencyCode,
+                    currencyName = currency?.currencyName ?: currencyCode,
+                    symbol = currency?.symbol ?: currencyCode,
+                    flagEmoji = currency?.flagEmoji ?: "",
+                    inrRate = customRate,
+                    isCustomRate = true,
+                    typicalDailySpend = currency?.typicalDailySpend ?: 0.0,
+                    lastUpdatedEpochMs = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    suspend fun resetExchangeRateToDefault(currency: com.example.model.GlobalCurrency) {
+        rateDao.insertOrUpdateRate(
+            CachedExchangeRateEntity(
+                currencyCode = currency.code,
+                currencyName = currency.currencyName,
+                symbol = currency.symbol,
+                flagEmoji = currency.flagEmoji,
+                inrRate = currency.defaultInrRate,
+                isCustomRate = false,
+                typicalDailySpend = currency.typicalDailySpend,
+                lastUpdatedEpochMs = System.currentTimeMillis()
+            )
+        )
     }
 }

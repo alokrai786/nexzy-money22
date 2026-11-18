@@ -64,7 +64,7 @@ fun GeminiChatScreen(
         SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date(ts))
     }
 
-    var selectedModel by remember { mutableStateOf("gemini-3.5-flash") }
+    var selectedModel by remember { mutableStateOf(GeminiChatService.DEFAULT_MODEL_ID) }
     var inputText by remember { mutableStateOf(initialPrompt ?: "") }
     var isLoading by remember { mutableStateOf(false) }
     var showRulesDialog by remember { mutableStateOf(false) }
@@ -101,9 +101,16 @@ fun GeminiChatScreen(
                     verifiedRulesContext = verifiedRulesContext
                 )
                 isLoading = false
-                val aiMsg = ChatMessage(
-                    sender = ChatSender.AI,
-                    text = responseResult.getOrDefault("I couldn't process your request right now. Please try again.")
+                val aiMsg = responseResult.fold(
+                    onSuccess = { reply ->
+                        ChatMessage(sender = ChatSender.AI, text = reply)
+                    },
+                    onFailure = { error ->
+                        ChatMessage(
+                            sender = ChatSender.AI,
+                            text = "⚠️ **AI Service Unavailable**\n\n${error.message ?: "Unable to reach NexzyMoney AI right now. Please try again."}"
+                        )
+                    }
                 )
                 messages.add(aiMsg)
                 listState.animateScrollToItem(messages.size - 1)
@@ -184,11 +191,9 @@ fun GeminiChatScreen(
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    listOf(
-                        "gemini-3.5-flash" to "Flash",
-                        "gemini-3.1-pro-preview" to "Pro",
-                        "gemini-3.1-flash-lite-preview" to "Lite"
-                    ).forEach { (modelId, label) ->
+                    GeminiChatService.supportedModels.forEach { option ->
+                        val modelId = option.modelId
+                        val label = option.label
                         val isSelected = selectedModel == modelId
                         Box(
                             modifier = Modifier
@@ -383,9 +388,16 @@ fun GeminiChatScreen(
                                     verifiedRulesContext = verifiedRulesContext
                                 )
                                 isLoading = false
-                                val aiMsg = ChatMessage(
-                                    sender = ChatSender.AI,
-                                    text = result.getOrDefault("Error retrieving advice.")
+                                val aiMsg = result.fold(
+                                    onSuccess = { reply ->
+                                        ChatMessage(sender = ChatSender.AI, text = reply)
+                                    },
+                                    onFailure = { error ->
+                                        ChatMessage(
+                                            sender = ChatSender.AI,
+                                            text = "⚠️ **AI Service Unavailable**\n\n${error.message ?: "Unable to reach NexzyMoney AI right now. Please try again."}"
+                                        )
+                                    }
                                 )
                                 messages.add(aiMsg)
                                 listState.animateScrollToItem(messages.size - 1)

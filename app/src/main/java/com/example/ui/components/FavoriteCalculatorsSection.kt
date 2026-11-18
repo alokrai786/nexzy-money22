@@ -35,7 +35,7 @@ fun FavoriteCalculatorsSection(
     onViewAllClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val favoriteCalculators = CalculatorType.entries.filter { favoriteIds.contains(it.id) }
+    val favoriteCalculators = CalculatorType.enabledCalculators.filter { favoriteIds.contains(it.id) }
 
     Column(
         modifier = modifier
@@ -143,8 +143,9 @@ fun FavoriteCalculatorsSection(
                         listOf(
                             CalculatorType.SIP to "Pin SIP",
                             CalculatorType.INCOME_TAX to "Pin Tax",
-                            CalculatorType.HRA to "Pin HRA"
-                        ).forEach { (calc, label) ->
+                            CalculatorType.HRA to "Pin HRA",
+                            CalculatorType.HOME_LOAN_EMI to "Pin EMI"
+                        ).filter { it.first.isReleaseEnabled }.take(3).forEach { (calc, label) ->
                             OutlinedButton(
                                 onClick = { onToggleFavorite(calc.id) },
                                 modifier = Modifier.weight(1f),

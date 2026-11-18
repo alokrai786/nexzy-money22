@@ -27,33 +27,18 @@ class ReminderActionReceiver : BroadcastReceiver() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val db = AppDatabase.getInstance(context)
-                val reminderDao = db.reminderDao()
-                val reminder = reminderDao.getReminderById(reminderId)
+                val repository = com.example.data.repository.ReminderRepository(context)
+                val reminder = repository.getReminderById(reminderId)
 
                 if (reminder != null) {
                     when (intent.action) {
                         ACTION_MARK_PAID -> {
-                            val (newStatus, nextDueDate) = ReminderDateCalculator.advanceDueDateOnPayment(reminder)
-                            reminderDao.updateStatusAndDueDate(
-                                id = reminder.id,
-                                status = newStatus,
-                                lastPaidDate = System.currentTimeMillis(),
-                                nextDueDate = nextDueDate
-                            )
+                            repository.markAsPaid(reminder.id)
                             UnifiedNotificationHelper.cancelNotification(context, notificationId)
                         }
 
                         ACTION_SNOOZE -> {
-                            val snoozedDateEpoch = ReminderDateCalculator.calculateSnoozeDate(
-                                daysToSnooze = 1,
-                                notifyTime = reminder.notifyTime
-                            )
-                            reminderDao.updateSnooze(
-                                id = reminder.id,
-                                status = ReminderStatus.SNOOZED,
-                                snoozedUntilDate = snoozedDateEpoch
-                            )
+                            repository.snoozeReminder(reminder.id, days = 1)
                             UnifiedNotificationHelper.cancelNotification(context, notificationId)
                         }
                     }

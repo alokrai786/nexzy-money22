@@ -15,6 +15,7 @@ import org.json.JSONObject
 object SavingsGoalManager {
     private const val PREFS_NAME = "nexzy_money_savings_goals"
     private const val KEY_GOALS_JSON = "saved_goals_json"
+    private const val KEY_INITIALIZED = "goals_initialized"
 
     @Volatile
     private var repositoryInstance: SavingsGoalRepository? = null
@@ -63,10 +64,15 @@ object SavingsGoalManager {
     }
 
     fun getGoals(context: Context): List<SavingsGoal> {
-        val jsonStr = getPrefs(context).getString(KEY_GOALS_JSON, null)
-        if (jsonStr.isNullOrBlank()) {
+        val prefs = getPrefs(context)
+        val jsonStr = prefs.getString(KEY_GOALS_JSON, null)
+        val isInitialized = prefs.getBoolean(KEY_INITIALIZED, false)
+        if (jsonStr == null && !isInitialized) {
             saveGoals(context, DEFAULT_GOALS)
             return DEFAULT_GOALS
+        }
+        if (jsonStr.isNullOrBlank()) {
+            return emptyList()
         }
         return try {
             val jsonArray = JSONArray(jsonStr)
@@ -92,13 +98,13 @@ object SavingsGoalManager {
                     )
                 )
             }
-            if (goals.isEmpty()) DEFAULT_GOALS else goals
+            goals
         } catch (e: Exception) {
-            DEFAULT_GOALS
+            if (!isInitialized) DEFAULT_GOALS else emptyList()
         }
     }
 
-    fun saveGoals(context: Context, goals: List<SavingsGoal>) {
+    private fun persistGoalsToPrefs(context: Context, goals: List<SavingsGoal>) {
         val jsonArray = JSONArray()
         for (g in goals) {
             val obj = JSONObject().apply {
@@ -113,7 +119,14 @@ object SavingsGoalManager {
             }
             jsonArray.put(obj)
         }
-        getPrefs(context).edit().putString(KEY_GOALS_JSON, jsonArray.toString()).apply()
+        getPrefs(context).edit()
+            .putString(KEY_GOALS_JSON, jsonArray.toString())
+            .putBoolean(KEY_INITIALIZED, true)
+            .apply()
+    }
+
+    fun saveGoals(context: Context, goals: List<SavingsGoal>) {
+        persistGoalsToPrefs(context, goals)
 
         // Sync with Room DB asynchronously
         CoroutineScope(Dispatchers.IO).launch {
@@ -135,7 +148,7 @@ object SavingsGoalManager {
         } else {
             goals.add(0, goal)
         }
-        saveGoals(context, goals)
+        persistGoalsToPrefs(context, goals)
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -147,19 +160,24 @@ object SavingsGoalManager {
     }
 
     fun addMoneyToGoal(context: Context, goalId: String, amount: Double, note: String? = null): List<SavingsGoal> {
+        if (amount <= 0.0) return getGoals(context)
         val goals = getGoals(context).toMutableList()
         val index = goals.indexOfFirst { it.id == goalId }
         if (index >= 0) {
             val current = goals[index]
             val updated = current.copy(currentSaved = current.currentSaved + amount)
             goals[index] = updated
-            saveGoals(context, goals)
-        }
+            persistGoalsToPrefs(context, goals)
 
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                getRepository(context).addMoneyToGoal(goalId, amount, note)
-            } catch (ignored: Exception) {
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val repo = getRepository(context)
+                    if (repo.getGoalById(goalId) == null) {
+                        repo.upsertGoal(current)
+                    }
+                    repo.addMoneyToGoal(goalId, amount, note)
+                } catch (ignored: Exception) {
+                }
             }
         }
         return goals
@@ -168,7 +186,7 @@ object SavingsGoalManager {
     fun deleteGoal(context: Context, goalId: String): List<SavingsGoal> {
         val goals = getGoals(context).toMutableList()
         goals.removeAll { it.id == goalId }
-        saveGoals(context, goals)
+        persistGoalsToPrefs(context, goals)
 
         CoroutineScope(Dispatchers.IO).launch {
             try {

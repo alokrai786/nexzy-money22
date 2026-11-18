@@ -573,11 +573,12 @@ fun GoalEditorDialog(
     onDismiss: () -> Unit,
     onSave: (SavingsGoal) -> Unit
 ) {
+    val context = LocalContext.current
     var selectedCategory by remember { mutableStateOf(initialGoal?.category ?: GoalCategory.HOME) }
     var name by remember { mutableStateOf(initialGoal?.name ?: selectedCategory.title) }
-    var targetAmountText by remember { mutableStateOf((initialGoal?.targetAmount ?: selectedCategory.defaultTarget).toInt().toString()) }
-    var currentSavedText by remember { mutableStateOf((initialGoal?.currentSaved ?: 0.0).toInt().toString()) }
-    var monthlySavingsText by remember { mutableStateOf((initialGoal?.monthlySavingsRate ?: selectedCategory.defaultMonthly).toInt().toString()) }
+    var targetAmountText by remember { mutableStateOf((initialGoal?.targetAmount ?: selectedCategory.defaultTarget).toLong().toString()) }
+    var currentSavedText by remember { mutableStateOf((initialGoal?.currentSaved ?: 0.0).toLong().toString()) }
+    var monthlySavingsText by remember { mutableStateOf((initialGoal?.monthlySavingsRate ?: selectedCategory.defaultMonthly).toLong().toString()) }
     var deadlineText by remember { mutableStateOf(initialGoal?.targetDeadline ?: "Dec 2027") }
 
     AlertDialog(
@@ -614,8 +615,8 @@ fun GoalEditorDialog(
                                 selectedCategory = cat
                                 if (initialGoal == null) {
                                     name = cat.title
-                                    targetAmountText = cat.defaultTarget.toInt().toString()
-                                    monthlySavingsText = cat.defaultMonthly.toInt().toString()
+                                    targetAmountText = cat.defaultTarget.toLong().toString()
+                                    monthlySavingsText = cat.defaultMonthly.toLong().toString()
                                 }
                             },
                             shape = RoundedCornerShape(8.dp),
@@ -715,17 +716,21 @@ fun GoalEditorDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val target = targetAmountText.toDoubleOrNull() ?: 500_000.0
-                    val saved = currentSavedText.toDoubleOrNull() ?: 0.0
-                    val monthly = monthlySavingsText.toDoubleOrNull() ?: 15_000.0
+                    val target = targetAmountText.toDoubleOrNull()
+                    if (target == null || target <= 0.0) {
+                        Toast.makeText(context, "Please enter a valid target amount greater than ₹0", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
+                    val saved = (currentSavedText.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+                    val monthly = (monthlySavingsText.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
                     val goal = SavingsGoal(
                         id = initialGoal?.id ?: "goal_${System.currentTimeMillis()}",
-                        name = name.ifBlank { selectedCategory.title },
+                        name = name.trim().ifBlank { selectedCategory.title },
                         category = selectedCategory,
                         targetAmount = target,
                         currentSaved = saved,
                         monthlySavingsRate = monthly,
-                        targetDeadline = deadlineText.ifBlank { null },
+                        targetDeadline = deadlineText.trim().ifBlank { null },
                         createdAtEpochMs = initialGoal?.createdAtEpochMs ?: System.currentTimeMillis()
                     )
                     onSave(goal)

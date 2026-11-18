@@ -231,7 +231,7 @@ fun HeroSection(
                 )
 
                 Text(
-                    text = "${com.example.model.CalculatorType.entries.size} Calculators",
+                    text = "${com.example.model.CalculatorType.enabledCalculators.size} Calculators",
                     color = LimeAccent,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold

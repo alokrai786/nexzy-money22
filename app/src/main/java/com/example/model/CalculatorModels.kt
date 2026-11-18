@@ -22,7 +22,13 @@ enum class CalculatorType(
     val category: CalculatorCategory,
     val icon: ImageVector,
     val badge: String? = null,
-    val isGridCalculator: Boolean = true
+    val isGridCalculator: Boolean = true,
+    /**
+     * Stage 7.4 release containment gate.
+     * Set to `false` to hide a calculator from all UI entry points and block navigation
+     * without deleting formulas, enum constants, or persisted user history/plans/favorites.
+     */
+    val isReleaseEnabled: Boolean = true
 ) {
     SIP(
         id = "sip",
@@ -60,6 +66,8 @@ enum class CalculatorType(
         badge = "High Growth",
         isGridCalculator = false
     ),
+    // STAGE 7.4 CONTAINMENT: Disabled pending independent statutory verification.
+    // Re-enablement: flip `isReleaseEnabled` to `true` (single-line change) after QA sign-off.
     INCOME_TAX(
         id = "income_tax",
         title = "Income Tax",
@@ -67,7 +75,8 @@ enum class CalculatorType(
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.ReceiptLong,
         badge = "FY 24-25 / 25-26",
-        isGridCalculator = true
+        isGridCalculator = true,
+        isReleaseEnabled = false
     ),
     HRA(
         id = "hra",
@@ -246,7 +255,7 @@ enum class CalculatorType(
     CURRENCY_CONVERTER(
         id = "currency_converter",
         title = "Forex",
-        shortDesc = "Live foreign currency converter & trip budget.",
+        shortDesc = "Indicative currency converter & trip budget.",
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.CurrencyExchange,
         badge = "✈️ Forex & Trips",
@@ -449,6 +458,34 @@ enum class CalculatorType(
 
         val activeGridCalculators: List<CalculatorType>
             get() = entries.filter { it.isGridCalculator }
+
+        /** Calculators enabled for end-user access in the current release. */
+        val enabledCalculators: List<CalculatorType>
+            get() = entries.filter { it.isReleaseEnabled }
+
+        /** Grid calculators enabled for end-user access in the current release. */
+        val enabledGridCalculators: List<CalculatorType>
+            get() = entries.filter { it.isGridCalculator && it.isReleaseEnabled }
+
+        fun isEnabled(type: CalculatorType): Boolean = type.isReleaseEnabled
+
+        /**
+         * Resolves a calculator ID or enum name for direct navigation/deep links,
+         * returning null if unknown or disabled in the current release.
+         */
+        fun resolveEnabledById(rawId: String?): CalculatorType? {
+            val normalized = rawId?.trim().orEmpty()
+            if (normalized.isBlank()) return null
+            return entries.firstOrNull { calc ->
+                calc.isReleaseEnabled && (
+                    calc.id.equals(normalized, ignoreCase = true) ||
+                        calc.name.equals(normalized, ignoreCase = true)
+                    )
+            }
+        }
+
+        fun unavailableMessage(type: CalculatorType): String =
+            "${type.title} calculator is temporarily unavailable while statutory rules are verified."
     }
 }
 

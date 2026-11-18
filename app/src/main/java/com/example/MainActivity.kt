@@ -183,22 +183,37 @@ fun NexzyMoneyApp(
         favoriteIds = FavoritesManager.toggleFavorite(context, id)
     }
 
-    // Auto-open EMI reminder if opened from notification
-    LaunchedEffect(Unit) {
+    // Auto-open launch calculator or reminders screen from notification/intent only if release-enabled
+    LaunchedEffect(initialCalculatorId) {
         val activity = context as? android.app.Activity
-        val openCalcId = activity?.intent?.getStringExtra("OPEN_CALCULATOR_ID")
-        if (openCalcId == "emi_reminder") {
-            activeCalculator = CalculatorType.EMI_REMINDER
+        val openCalcId = initialCalculatorId ?: activity?.intent?.getStringExtra("OPEN_CALCULATOR_ID")
+        if (openCalcId == "reminders") {
+            activeCalculator = null
+            selectedTab = AppNavTab.REMINDERS
+        } else {
+            val resolvedLaunchCalc = CalculatorType.resolveEnabledById(openCalcId)
+            if (resolvedLaunchCalc == CalculatorType.EMI_REMINDER) {
+                activeCalculator = CalculatorType.EMI_REMINDER
+            }
         }
     }
 
     val openCalculatorRoute: (CalculatorType) -> Unit = { calc ->
-        activeCalculator = null
-        when (calc) {
-            CalculatorType.SIP -> selectedTab = AppNavTab.SIP_CALC
-            CalculatorType.FIRE_ENGINE -> selectedTab = AppNavTab.FIRE_CALC
-            CalculatorType.HOME_LOAN_EMI -> selectedTab = AppNavTab.LOAN_EMI
-            else -> activeCalculator = calc
+        if (!calc.isReleaseEnabled) {
+            activeCalculator = null
+            android.widget.Toast.makeText(
+                context,
+                CalculatorType.unavailableMessage(calc),
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        } else {
+            activeCalculator = null
+            when (calc) {
+                CalculatorType.SIP -> selectedTab = AppNavTab.SIP_CALC
+                CalculatorType.FIRE_ENGINE -> selectedTab = AppNavTab.FIRE_CALC
+                CalculatorType.HOME_LOAN_EMI -> selectedTab = AppNavTab.LOAN_EMI
+                else -> activeCalculator = calc
+            }
         }
     }
 
@@ -312,7 +327,7 @@ fun NexzyMoneyApp(
                                         contentColor = Color.White
                                     ) {
                                         Text(
-                                            text = "${CalculatorType.entries.size}",
+                                            text = "${CalculatorType.enabledCalculators.size}",
                                             fontSize = 9.sp,
                                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                                         )

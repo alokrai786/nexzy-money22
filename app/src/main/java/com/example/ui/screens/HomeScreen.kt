@@ -101,6 +101,12 @@ object HomeCalculatorGroups {
 
     val allHomeGroupedCalculators: List<CalculatorType> =
         investingStocksAndGold + loansAndTaxes + fireAndIndependence + careerAndPlanning
+
+    fun visibleCalculators(group: List<CalculatorType>): List<CalculatorType> =
+        group.filter { it.isReleaseEnabled }
+
+    val allVisibleHomeCalculators: List<CalculatorType>
+        get() = visibleCalculators(allHomeGroupedCalculators)
 }
 
 private fun CalculatorType.homeDisplayTitle(): String = when (this) {
@@ -142,7 +148,7 @@ fun HomeScreen(
     val searchResults = remember(homeSearchQuery) {
         if (homeSearchQuery.isBlank()) emptyList()
         else {
-            CalculatorType.entries.filter {
+            CalculatorType.enabledCalculators.filter {
                 it.title.contains(homeSearchQuery, ignoreCase = true) ||
                     it.homeDisplayTitle().contains(homeSearchQuery, ignoreCase = true) ||
                     it.shortDesc.contains(homeSearchQuery, ignoreCase = true) ||
@@ -150,6 +156,9 @@ fun HomeScreen(
                     it.id.contains(homeSearchQuery, ignoreCase = true)
             }
         }
+    }
+    val visibleFavoriteCount = remember(favoriteIds) {
+        CalculatorType.enabledCalculators.count { favoriteIds.contains(it.id) }
     }
 
     LazyColumn(
@@ -292,7 +301,7 @@ fun HomeScreen(
                     onValueChange = { homeSearchQuery = it },
                     placeholder = {
                         Text(
-                            text = "Search all ${CalculatorType.entries.size} calculators (SIP, FIRE, Stocks, Gold...)",
+                            text = "Search all ${CalculatorType.enabledCalculators.size} calculators (SIP, FIRE, Stocks, Gold...)",
                             color = TextMuted,
                             fontSize = 13.sp,
                             maxLines = 1,
@@ -410,7 +419,7 @@ fun HomeScreen(
                     onOpenSaved = onOpenSaved,
                     onOpenReminders = onOpenReminders,
                     onViewAllClick = { onViewAllCategory(null) },
-                    favoritesCount = favoriteIds.size
+                    favoritesCount = visibleFavoriteCount
                 )
             }
         }
@@ -467,7 +476,7 @@ fun HomeScreen(
             HomeCategoryGridSection(
                 title = "INVESTING, STOCKS & GOLD",
                 subtitle = "Wealth, equity, P&L, brokerage, dividends & gold",
-                calculators = HomeCalculatorGroups.investingStocksAndGold,
+                calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.investingStocksAndGold),
                 accentColor = brandGreen,
                 favoriteIds = favoriteIds,
                 onCalculatorClick = onOpenCalculator,
@@ -485,7 +494,7 @@ fun HomeScreen(
             HomeCategoryGridSection(
                 title = "LOANS & TAXES",
                 subtitle = "EMI, prepay, balance transfer, tax & debt payoff",
-                calculators = HomeCalculatorGroups.loansAndTaxes,
+                calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.loansAndTaxes),
                 accentColor = brandPurple,
                 favoriteIds = favoriteIds,
                 onCalculatorClick = onOpenCalculator,
@@ -586,7 +595,7 @@ fun HomeScreen(
                 }
 
                 FourColumnCalculatorGrid(
-                    calculators = HomeCalculatorGroups.fireAndIndependence,
+                    calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.fireAndIndependence),
                     accentColor = brandPurple,
                     favoriteIds = favoriteIds,
                     onCalculatorClick = onOpenCalculator,
@@ -602,7 +611,7 @@ fun HomeScreen(
             HomeCategoryGridSection(
                 title = "CAREER & PLANNING",
                 subtitle = "Salary, hikes, offers, gratuity, bonus, rent & saved plans",
-                calculators = HomeCalculatorGroups.careerAndPlanning,
+                calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.careerAndPlanning),
                 accentColor = brandGreen,
                 favoriteIds = favoriteIds,
                 onCalculatorClick = onOpenCalculator,
@@ -661,7 +670,7 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "NexzyMoney • ${CalculatorType.entries.size} Financial Calculators",
+                    text = "NexzyMoney • ${CalculatorType.enabledCalculators.size} Financial Calculators",
                     color = TextMuted,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold

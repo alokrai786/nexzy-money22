@@ -134,7 +134,7 @@ fun QuickAccessCalculatorsSection(
                 modifier = Modifier.testTag("view_all_calculators_link")
             ) {
                 Text(
-                    text = "View All (${CalculatorType.entries.size})",
+                    text = "View All (${CalculatorType.enabledCalculators.size})",
                     color = if (isDark) EmeraldLight else EmeraldDark,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold

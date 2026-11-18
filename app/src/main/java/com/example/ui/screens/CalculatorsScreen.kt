@@ -48,8 +48,8 @@ fun CalculatorsScreen(
     val isDark = LocalIsDarkTheme.current
 
     val filteredList = remember(searchQuery, selectedCategory, selectedCampaign, favoriteIds) {
-        CalculatorType.entries.filter { calc ->
-            val matchesCampaign = selectedCampaign == null || selectedCampaign!!.allCalculators.contains(calc)
+        CalculatorType.enabledCalculators.filter { calc ->
+            val matchesCampaign = selectedCampaign == null || selectedCampaign!!.activeCalculators.contains(calc)
             val matchesCategory = when {
                 selectedCategory == null -> true
                 selectedCategory == CalculatorCategory.ALL -> true
@@ -63,6 +63,9 @@ fun CalculatorsScreen(
                 calc.id.contains(searchQuery, ignoreCase = true)
             matchesCampaign && matchesCategory && matchesSearch
         }
+    }
+    val visibleFavoriteCount = remember(favoriteIds) {
+        CalculatorType.enabledCalculators.count { favoriteIds.contains(it.id) }
     }
 
     BoxWithConstraints(
@@ -114,7 +117,7 @@ fun CalculatorsScreen(
                         text = if (selectedCampaign != null)
                             selectedCampaign!!.headline
                         else
-                            "Grouped into categories and searchable across all ${CalculatorType.entries.size} calculators.",
+                            "Grouped into categories and searchable across all ${CalculatorType.enabledCalculators.size} calculators.",
                         color = TextSecondary,
                         fontSize = 13.sp
                     )
@@ -128,7 +131,7 @@ fun CalculatorsScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = {
                         Text(
-                            text = "Search all ${CalculatorType.entries.size} calculators (FIRE, Stock P&L, Gold...)",
+                            text = "Search all ${CalculatorType.enabledCalculators.size} calculators (FIRE, Stock P&L, Gold...)",
                             color = TextMuted,
                             fontSize = 13.sp,
                             maxLines = 1,
@@ -251,7 +254,7 @@ fun CalculatorsScreen(
                             .testTag("campaign_chip_all")
                     ) {
                         Text(
-                            text = "All Tools (${CalculatorType.entries.size})",
+                            text = "All Tools (${CalculatorType.enabledCalculators.size})",
                             color = if (isAllSelected) (if (isDark) EmeraldLight else EmeraldDark) else TextSecondary,
                             fontSize = 12.sp,
                             fontWeight = if (isAllSelected) FontWeight.Bold else FontWeight.Medium,
@@ -318,7 +321,7 @@ fun CalculatorsScreen(
                             .testTag("campaign_chip_favorites")
                     ) {
                         Text(
-                            text = "★ Favorites (${favoriteIds.size})",
+                            text = "★ Favorites ($visibleFavoriteCount)",
                             color = if (isFavSelected) favAccent else TextSecondary,
                             fontSize = 12.sp,
                             fontWeight = if (isFavSelected) FontWeight.Bold else FontWeight.Medium,
@@ -387,7 +390,7 @@ fun CalculatorsScreen(
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            pack.featuredCalculators.forEach { featuredCalc ->
+                            pack.activeFeaturedCalculators.forEach { featuredCalc ->
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
                                     color = if (isDark) DarkSurfaceElevated else Color(0xFFF1F5F9),

@@ -519,7 +519,11 @@ private fun SavedPlanCard(
                     )
                 }
 
-                if (resolvedCalculator != null && resolvedCalculator != CalculatorType.SAVED_PLANS && onOpenCalculator != null) {
+                if (resolvedCalculator != null &&
+                    resolvedCalculator != CalculatorType.SAVED_PLANS &&
+                    resolvedCalculator.isReleaseEnabled &&
+                    onOpenCalculator != null
+                ) {
                     OutlinedButton(
                         onClick = {
                             Toast.makeText(context, "Opening ${resolvedCalculator.title}...", Toast.LENGTH_SHORT).show()
@@ -544,6 +548,21 @@ private fun SavedPlanCard(
                             color = if (LocalIsDarkTheme.current) EmeraldLight else EmeraldDark,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold
+                        )
+                    }
+                } else if (resolvedCalculator != null && !resolvedCalculator.isReleaseEnabled) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = DarkBg,
+                        border = BorderStroke(1.dp, DividerColor),
+                        modifier = Modifier.testTag("disabled_saved_plan_${plan.id}")
+                    ) {
+                        Text(
+                            text = "Temporarily unavailable",
+                            color = TextMuted,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                         )
                     }
                 } else if (resolvedCalculator == null) {

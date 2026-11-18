@@ -51,7 +51,7 @@ data class SavingsGoal(
         get() = (targetAmount - currentSaved).coerceAtLeast(0.0)
 
     val isCompleted: Boolean
-        get() = currentSaved >= targetAmount
+        get() = targetAmount > 0.0 && currentSaved >= targetAmount
 
     val monthsToReachGoal: Int?
         get() = if (isCompleted) 0

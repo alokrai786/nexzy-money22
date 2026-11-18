@@ -142,6 +142,12 @@ enum class CampaignPack(
         )
     );
 
+    val activeFeaturedCalculators: List<CalculatorType>
+        get() = featuredCalculators.filter { it.isReleaseEnabled }
+
+    val activeCalculators: List<CalculatorType>
+        get() = allCalculators.filter { it.isReleaseEnabled }
+
     companion object {
         fun findCampaignForCalculator(calculator: CalculatorType): CampaignPack {
             return entries.firstOrNull { it.allCalculators.contains(calculator) } ?: GEN_Z_WEALTH

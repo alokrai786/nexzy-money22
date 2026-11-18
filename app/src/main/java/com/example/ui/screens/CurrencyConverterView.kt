@@ -49,14 +49,27 @@ fun CurrencyConverterView(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val currencyRepository = remember(context) {
+        val db = AppDatabase.getInstance(context)
+        CurrencyConversionRepository(db.currencyConversionDao(), db.cachedExchangeRateDao())
+    }
+    val cachedRates by currencyRepository.allCachedRates.collectAsStateWithLifecycle(initialValue = emptyList())
     var selectedTab by remember { mutableStateOf(0) } // 0: Quick Converter, 1: Trip Budget, 2: Global Investment, 3: Rate Table
 
     // Quick Converter State
     var selectedCurrency by remember { mutableStateOf(GlobalCurrency.USD) }
     var isForeignToInr by remember { mutableStateOf(true) } // true: Foreign -> INR, false: INR -> Foreign
     var inputAmountText by remember { mutableStateOf("1000") }
-    var customExchangeRates by remember { mutableStateOf(mutableMapOf<String, Double>()) }
+    var customExchangeRates by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
     var showCustomRateDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(cachedRates) {
+        val persistedCustomRates = cachedRates
+            .filter { it.isCustomRate && it.inrRate > 0.0 }
+            .associate { it.currencyCode to it.inrRate }
+        customExchangeRates = persistedCustomRates
+    }
 
     val currentRate = customExchangeRates[selectedCurrency.code] ?: selectedCurrency.defaultInrRate
 
@@ -108,7 +121,7 @@ fun CurrencyConverterView(
                 "⚡ Quick FX",
                 "✈️ Trip Planner",
                 "📈 Global Investing",
-                "📊 Live Rates Table"
+                "📊 Reference Rates"
             )
             tabs.forEachIndexed { index, title ->
                 val isSelected = selectedTab == index
@@ -234,7 +247,7 @@ fun CurrencyConverterView(
                         // Input Field
                         OutlinedTextField(
                             value = inputAmountText,
-                            onValueChange = { inputAmountText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                            onValueChange = { inputAmountText = sanitizeCurrencyDecimalInput(it) },
                             label = {
                                 Text(
                                     if (isForeignToInr) "Amount in ${selectedCurrency.code} (${selectedCurrency.symbol})" else "Amount in Indian Rupees (₹)"
@@ -924,16 +937,16 @@ fun CurrencyConverterView(
             }
 
             3 -> {
-                // TAB 3: LIVE RATES BENCHMARK TABLE
+                // TAB 3: INDICATIVE REFERENCE RATES TABLE
                 Text(
-                    text = "Major Global Currencies Benchmark Rates to INR:",
+                    text = "Major Global Currencies Reference Rates to INR:",
                     color = TextPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
 
                 Text(
-                    text = "Official benchmark indicative interbank exchange rates. Tap any currency to convert instantly.",
+                    text = "Indicative offline reference rates (not live market feeds). Tap any currency to convert or adjust to your bank quote.",
                     color = TextSecondary,
                     fontSize = 11.5.sp
                 )
@@ -1031,7 +1044,7 @@ fun CurrencyConverterView(
 
                     OutlinedTextField(
                         value = tempRateText,
-                        onValueChange = { tempRateText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        onValueChange = { tempRateText = sanitizeCurrencyDecimalInput(it) },
                         label = { Text("1 ${selectedCurrency.code} in INR (₹)") },
                         leadingIcon = { Text("₹", color = EmeraldPrimary, fontWeight = FontWeight.Bold) },
                         singleLine = true,
@@ -1040,7 +1053,7 @@ fun CurrencyConverterView(
                     )
 
                     Text(
-                        text = "Benchmark Standard: ₹${selectedCurrency.defaultInrRate} INR",
+                        text = "Reference Standard: ₹${selectedCurrency.defaultInrRate} INR",
                         color = TextMuted,
                         fontSize = 11.sp
                     )
@@ -1050,12 +1063,15 @@ fun CurrencyConverterView(
                 Button(
                     onClick = {
                         val parsed = tempRateText.toDoubleOrNull()
-                        if (parsed != null && parsed > 0) {
-                            val newMap = customExchangeRates.toMutableMap()
-                            newMap[selectedCurrency.code] = parsed
-                            customExchangeRates = newMap
+                        if (parsed != null && parsed > 0.0) {
+                            customExchangeRates = customExchangeRates + (selectedCurrency.code to parsed)
+                            coroutineScope.launch {
+                                currencyRepository.saveCustomExchangeRate(selectedCurrency.code, parsed)
+                            }
                             showCustomRateDialog = false
                             Toast.makeText(context, "Rate for ${selectedCurrency.code} updated to ₹$parsed", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Please enter a valid exchange rate greater than 0", Toast.LENGTH_SHORT).show()
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = Color(0xFF032219))
@@ -1066,14 +1082,15 @@ fun CurrencyConverterView(
             dismissButton = {
                 TextButton(
                     onClick = {
-                        val newMap = customExchangeRates.toMutableMap()
-                        newMap.remove(selectedCurrency.code)
-                        customExchangeRates = newMap
+                        customExchangeRates = customExchangeRates - selectedCurrency.code
+                        coroutineScope.launch {
+                            currencyRepository.resetExchangeRateToDefault(selectedCurrency)
+                        }
                         showCustomRateDialog = false
-                        Toast.makeText(context, "Reset to benchmark rate", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Reset to reference rate", Toast.LENGTH_SHORT).show()
                     }
                 ) {
-                    Text("Reset to Benchmark", color = TextSecondary)
+                    Text("Reset to Reference", color = TextSecondary)
                 }
             }
         )
@@ -1086,4 +1103,19 @@ fun CurrencyConverterView(
             onDismiss = { showAffiliateSheet = false }
         )
     }
+}
+
+internal fun sanitizeCurrencyDecimalInput(raw: String): String {
+    val sb = StringBuilder()
+    var seenDecimal = false
+    for (ch in raw) {
+        when {
+            ch.isDigit() -> sb.append(ch)
+            ch == '.' && !seenDecimal -> {
+                seenDecimal = true
+                sb.append(ch)
+            }
+        }
+    }
+    return sb.toString()
 }

@@ -268,7 +268,7 @@ fun TopNavBar(
                                 modifier = Modifier.offset(x = (-4).dp, y = 4.dp)
                             ) {
                                 Text(
-                                    text = "${CalculatorType.entries.size}",
+                                    text = "${CalculatorType.enabledCalculators.size}",
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -277,7 +277,7 @@ fun TopNavBar(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Calculate,
-                            contentDescription = "All Tools (${CalculatorType.entries.size})",
+                            contentDescription = "All Tools (${CalculatorType.enabledCalculators.size})",
                             tint = if (isDark) Color(0xFF00F2FE) else FiroziPrimary,
                             modifier = Modifier.size(20.dp)
                         )

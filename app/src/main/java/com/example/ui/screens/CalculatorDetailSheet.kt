@@ -119,15 +119,17 @@ fun CalculatorDetailSheet(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { showSheetDownloadDialog = true },
-                        modifier = Modifier.testTag("sheet_download_report_icon_${calculatorType.id}")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PictureAsPdf,
-                            contentDescription = "Download Report",
-                            tint = LimeAccent
-                        )
+                    if (calculatorType.isReleaseEnabled) {
+                        IconButton(
+                            onClick = { showSheetDownloadDialog = true },
+                            modifier = Modifier.testTag("sheet_download_report_icon_${calculatorType.id}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PictureAsPdf,
+                                contentDescription = "Download Report",
+                                tint = LimeAccent
+                            )
+                        }
                     }
 
                     if (onToggleFavorite != null) {
@@ -165,6 +167,43 @@ fun CalculatorDetailSheet(
 
             HorizontalDivider(color = Color(0x1AFFFFFF), thickness = 1.dp)
 
+            // Defense-in-depth release containment guard
+            if (!calculatorType.isReleaseEnabled) {
+                GlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("calculator_unavailable_notice_${calculatorType.id}"),
+                    cornerRadius = 16.dp
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Temporarily Unavailable",
+                            color = TextPrimary,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = CalculatorType.unavailableMessage(calculatorType),
+                            color = TextSecondary,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
+                        )
+                        Button(
+                            onClick = onDismiss,
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("dismiss_unavailable_calculator_btn")
+                        ) {
+                            Text("Close", color = DarkBg, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            } else {
             // Dynamic Calculator Body
             when (calculatorType) {
                 CalculatorType.SIP,
@@ -212,6 +251,7 @@ fun CalculatorDetailSheet(
                 CalculatorType.STOCK_PROFIT_LOSS -> StockProfitLossCalculatorView()
                 CalculatorType.STOCK_BROKERAGE -> StockBrokerageCalculatorView()
                 CalculatorType.DIVIDEND_INCOME -> DividendIncomeCalculatorView()
+            }
             }
         }
     }

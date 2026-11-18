@@ -205,7 +205,7 @@ fun TrendingCampaignPacksSection(
                         }
 
                         Text(
-                            text = "${pack.allCalculators.size} Calculators",
+                            text = "${pack.activeCalculators.size} Calculators",
                             color = TextSecondary,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold
@@ -240,7 +240,7 @@ fun TrendingCampaignPacksSection(
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        pack.featuredCalculators.forEach { calc ->
+                        pack.activeFeaturedCalculators.forEach { calc ->
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = if (isDark) DarkSurfaceElevated.copy(alpha = 0.6f) else Color(0xFFF8FAFC),
@@ -340,7 +340,7 @@ fun TrendingCampaignPacksSection(
                             .testTag("btn_explore_pack_${pack.id}")
                     ) {
                         Text(
-                            text = "Explore All ${pack.allCalculators.size} Tools in this Pack →",
+                            text = "Explore All ${pack.activeCalculators.size} Tools in this Pack →",
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold
                         )

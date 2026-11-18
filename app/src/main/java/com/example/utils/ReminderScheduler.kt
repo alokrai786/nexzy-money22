@@ -68,7 +68,14 @@ object ReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val triggerAtMillis = reminder.nextDueDate
+        val triggerAtMillis = if (
+            reminder.status == com.example.data.local.entity.ReminderStatus.SNOOZED &&
+            reminder.snoozedUntilDate != null
+        ) {
+            reminder.snoozedUntilDate
+        } else {
+            reminder.nextDueDate
+        }
 
         // Only schedule if in the future
         if (triggerAtMillis > System.currentTimeMillis()) {

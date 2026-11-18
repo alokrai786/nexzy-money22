@@ -64,6 +64,7 @@ fun AskGeminiAnalysisDialog(
     // Flow steps: 0 = Privacy Disclosure & Token Check, 1 = Loading, 2 = Result Analysis
     var currentStep by remember { mutableStateOf(0) }
     var analysisResult by remember { mutableStateOf<String?>(null) }
+    var analysisError by remember { mutableStateOf<String?>(null) }
     val responseId = remember { UUID.randomUUID().toString() }
 
     // Feedback dialog state
@@ -264,6 +265,8 @@ fun AskGeminiAnalysisDialog(
                                             currentStep = 1
 
                                             coroutineScope.launch {
+                                                analysisError = null
+                                                analysisResult = null
                                                 val prompt = "Please analyze my financial plan for $calculatorTitle. " +
                                                         "Plan details:\n$planSummaryText\n\n" +
                                                         "Provide: 1. Strategic wealth evaluation. 2. Critical risks & inflation assumptions. " +
@@ -271,9 +274,19 @@ fun AskGeminiAnalysisDialog(
                                                 val res = GeminiChatService.sendMessage(
                                                     history = emptyList(),
                                                     userMessage = prompt,
-                                                    modelName = "gemini-2.5-flash"
+                                                    modelName = GeminiChatService.DEFAULT_MODEL_ID
                                                 )
-                                                analysisResult = res.getOrNull() ?: "Unable to complete AI analysis at this moment. Please check your connectivity and try again."
+                                                res.fold(
+                                                    onSuccess = { reply ->
+                                                        analysisResult = reply
+                                                        analysisError = null
+                                                    },
+                                                    onFailure = { error ->
+                                                        analysisResult = null
+                                                        analysisError = error.message
+                                                            ?: "Unable to complete AI analysis at this moment. Please check your connectivity and try again."
+                                                    }
+                                                )
                                                 currentStep = 2
                                             }
                                         } else {
@@ -321,13 +334,61 @@ fun AskGeminiAnalysisDialog(
                     }
 
                     2 -> {
-                        // Step 2: Result Analysis View
+                        // Step 2: Result Analysis or Honest Error View
                         Column(
                             modifier = Modifier
                                 .weight(1f)
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
+                            if (analysisError != null) {
+                                Card(
+                                    colors = CardDefaults.cardColors(containerColor = Color(0x22EF4444)),
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, RoseExpense.copy(alpha = 0.5f)),
+                                    modifier = Modifier.testTag("ai_analysis_error_card")
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.ErrorOutline,
+                                                contentDescription = "AI Error",
+                                                tint = RoseExpense,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            Text(
+                                                text = "AI Service Unavailable",
+                                                color = RoseExpense,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                        Text(
+                                            text = analysisError.orEmpty(),
+                                            color = TextPrimary,
+                                            fontSize = 13.sp,
+                                            lineHeight = 18.sp
+                                        )
+                                        OutlinedButton(
+                                            onClick = {
+                                                analysisError = null
+                                                currentStep = 0
+                                            },
+                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
+                                            border = androidx.compose.foundation.BorderStroke(1.dp, DividerColor),
+                                            shape = RoundedCornerShape(10.dp)
+                                        ) {
+                                            Text("Back", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                            } else {
                             // Indian Voice Assistant Player Bar (Feature H)
                             analysisResult?.let { text ->
                                 VoiceAssistantPlayerBar(
@@ -493,6 +554,7 @@ fun AskGeminiAnalysisDialog(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text("Download PDF", fontSize = 12.sp)
                                 }
+                            }
                             }
                         }
                     }
