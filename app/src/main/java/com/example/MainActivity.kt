@@ -1,10 +1,12 @@
 package com.example
 
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
@@ -35,6 +37,7 @@ import com.example.model.CalculatorCategory
 import com.example.model.CalculatorType
 import com.example.model.CampaignPack
 import com.example.model.FinancialDashboardState
+import com.example.model.LoanTermsCalculatorPrefill
 import com.example.security.BiometricAuthManager
 import com.example.security.GoogleAuthManager
 import com.example.ui.components.AppNavTab
@@ -50,6 +53,7 @@ import com.example.ui.screens.FireCalculatorScreen
 import com.example.ui.screens.FinancialGuidesScreen
 import com.example.ui.screens.GeminiChatScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.LoanCardTermsExplainerScreen
 import com.example.ui.screens.LoanEmiCalculatorScreen
 import com.example.ui.screens.ProfileTabScreen
 import com.example.ui.screens.SavedTabScreen
@@ -83,8 +87,29 @@ class MainActivity : FragmentActivity() {
         setContent {
             val context = LocalContext.current
             var themeMode by remember { mutableStateOf(com.example.utils.ThemeManager.getThemeMode(context)) }
+            val systemDark = isSystemInDarkTheme()
+            val resolvedDarkTheme = when (themeMode) {
+                com.example.utils.ThemeMode.DARK -> true
+                com.example.utils.ThemeMode.LIGHT -> false
+                com.example.utils.ThemeMode.SYSTEM -> systemDark
+            }
 
-            NexzyMoneyTheme(themeMode = themeMode) {
+            SideEffect {
+                val barStyle = if (resolvedDarkTheme) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT
+                    )
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = barStyle
+                )
+            }
+
+            NexzyMoneyTheme(themeMode = themeMode, darkTheme = resolvedDarkTheme) {
                 NexzyMoneyApp(
                     initialCalculatorId = initialCalculatorId,
                     themeMode = themeMode,
@@ -124,6 +149,7 @@ fun NexzyMoneyApp(
     var dashboardState by remember { mutableStateOf(FinancialDashboardState()) }
     var activeCalculator by remember { mutableStateOf<CalculatorType?>(null) }
     var pendingAiPrompt by remember { mutableStateOf<String?>(null) }
+    var pendingLoanEmiPrefill by remember { mutableStateOf<LoanTermsCalculatorPrefill?>(null) }
     var favoriteIds by remember { mutableStateOf(FavoritesManager.getFavorites(context)) }
 
     // Check approaching reminders and fire alerts on app start
@@ -230,6 +256,9 @@ fun NexzyMoneyApp(
             activeCampaign = null
             activeCategoryFilter = null
         }
+        if (tab != AppNavTab.LOAN_EMI) {
+            pendingLoanEmiPrefill = null
+        }
     }
 
     // Custom back handler navigation
@@ -278,14 +307,13 @@ fun NexzyMoneyApp(
         },
         bottomBar = {
             val isDark = LocalIsDarkTheme.current
-            val brandPurple = if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
-            val brandGreen = if (isDark) Color(0xFF10B981) else Color(0xFF059669)
+            val colorScheme = MaterialTheme.colorScheme
             val navColors = NavigationBarItemDefaults.colors(
-                selectedIconColor = brandPurple,
-                selectedTextColor = brandPurple,
-                indicatorColor = brandPurple.copy(alpha = if (isDark) 0.22f else 0.14f),
-                unselectedIconColor = TextSecondary,
-                unselectedTextColor = TextSecondary
+                selectedIconColor = colorScheme.primary,
+                selectedTextColor = colorScheme.primary,
+                indicatorColor = colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.12f),
+                unselectedIconColor = colorScheme.onSurfaceVariant,
+                unselectedTextColor = colorScheme.onSurfaceVariant
             )
 
             Column(
@@ -323,8 +351,8 @@ fun NexzyMoneyApp(
                             BadgedBox(
                                 badge = {
                                     Badge(
-                                        containerColor = brandGreen,
-                                        contentColor = Color.White
+                                        containerColor = colorScheme.secondary,
+                                        contentColor = colorScheme.onSecondary
                                     ) {
                                         Text(
                                             text = "${CalculatorType.enabledCalculators.size}",
@@ -412,7 +440,8 @@ fun NexzyMoneyApp(
                         onOpenSecuritySettings = { showSecurityDialog = true },
                         onOpenCloudAccount = { showCloudSyncDialog = true },
                         onOpenAiAdvisor = { navigateToTab(AppNavTab.AI_ADVISOR) },
-                        onOpenAbout = { navigateToTab(AppNavTab.ABOUT) }
+                        onOpenAbout = { navigateToTab(AppNavTab.ABOUT) },
+                        onOpenLoanCardExplainer = { navigateToTab(AppNavTab.LOAN_CARD_EXPLAINER) }
                     )
                 }
                 AppNavTab.FAVORITES -> {
@@ -477,6 +506,21 @@ fun NexzyMoneyApp(
                         onConsultAi = { prompt ->
                             pendingAiPrompt = prompt
                             selectedTab = AppNavTab.AI_ADVISOR
+                        },
+                        prefill = pendingLoanEmiPrefill,
+                        onClearPrefill = { pendingLoanEmiPrefill = null }
+                    )
+                }
+                AppNavTab.LOAN_CARD_EXPLAINER -> {
+                    LoanCardTermsExplainerScreen(
+                        onCheckInEmiCalculator = { prefill ->
+                            pendingLoanEmiPrefill = prefill
+                            activeCalculator = null
+                            selectedTab = AppNavTab.LOAN_EMI
+                        },
+                        onNavigateHome = {
+                            pendingLoanEmiPrefill = null
+                            navigateToTab(AppNavTab.HOME)
                         }
                     )
                 }

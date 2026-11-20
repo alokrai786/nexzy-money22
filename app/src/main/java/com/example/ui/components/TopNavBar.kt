@@ -45,6 +45,7 @@ enum class AppNavTab(val title: String) {
     SIP_CALC("SIP Calculator"),
     FIRE_CALC("FIRE Calculator"),
     LOAN_EMI("Loan EMI"),
+    LOAN_CARD_EXPLAINER("Loan & Card Terms"),
     CALCULATORS("Calculators"),
     FAVORITES("Favorites"),
     SAVED("Saved"),
@@ -134,6 +135,7 @@ fun TopNavBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 var showThemeMenu by remember { mutableStateOf(false) }
                 val isDark = LocalIsDarkTheme.current
+                val colorScheme = MaterialTheme.colorScheme
 
                 // Global Theme Toggle Quick Button & Mode Selector
                 Box {
@@ -141,8 +143,8 @@ fun TopNavBar(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (isDark) Color(0x1F10B981) else Color(0x14059669))
-                            .border(1.dp, GlassBorderEmerald, RoundedCornerShape(10.dp))
+                            .background(colorScheme.surfaceVariant)
+                            .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
                     ) {
                         IconButton(
                             onClick = onThemeToggle,
@@ -153,7 +155,7 @@ fun TopNavBar(
                             Icon(
                                 imageVector = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
                                 contentDescription = if (isDark) "Switch to Light Mode" else "Switch to Dark Mode",
-                                tint = if (isDark) LimeAccent else EmeraldDark,
+                                tint = TextGold,
                                 modifier = Modifier.size(19.dp)
                             )
                         }
@@ -168,7 +170,7 @@ fun TopNavBar(
                             Icon(
                                 imageVector = Icons.Default.ArrowDropDown,
                                 contentDescription = "Choose Theme Mode",
-                                tint = if (isDark) LimeAccent else EmeraldDark,
+                                tint = colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -177,14 +179,14 @@ fun TopNavBar(
                     DropdownMenu(
                         expanded = showThemeMenu,
                         onDismissRequest = { showThemeMenu = false },
-                        modifier = Modifier.background(DarkSurface)
+                        modifier = Modifier.background(colorScheme.surface)
                     ) {
                         ThemeMode.entries.forEach { mode ->
                             DropdownMenuItem(
                                 text = {
                                     Column {
-                                        Text(text = mode.title, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                        Text(text = mode.subtitle, color = TextSecondary, fontSize = 11.sp)
+                                        Text(text = mode.title, color = colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text(text = mode.subtitle, color = colorScheme.onSurfaceVariant, fontSize = 11.sp)
                                     }
                                 },
                                 leadingIcon = {
@@ -195,7 +197,7 @@ fun TopNavBar(
                                             ThemeMode.SYSTEM -> Icons.Default.SettingsBrightness
                                         },
                                         contentDescription = null,
-                                        tint = if (themeMode == mode) EmeraldPrimary else TextSecondary,
+                                        tint = if (themeMode == mode) colorScheme.primary else colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 },
@@ -216,14 +218,14 @@ fun TopNavBar(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0x1F10B981))
-                        .border(1.dp, GlassBorderEmerald, RoundedCornerShape(10.dp))
+                        .background(colorScheme.surfaceVariant)
+                        .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
                         .testTag("top_bar_security_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Security,
                         contentDescription = "App Security & Biometric Lock",
-                        tint = EmeraldPrimary,
+                        tint = colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -236,14 +238,14 @@ fun TopNavBar(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (isDark) Color(0x1F10B981) else Color(0x14059669))
-                        .border(1.dp, GlassBorderEmerald, RoundedCornerShape(10.dp))
+                        .background(colorScheme.surfaceVariant)
+                        .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
                         .testTag("top_bar_cloud_sync_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.CloudSync,
                         contentDescription = "Cloud Account & Firebase Sync",
-                        tint = if (isDark) EmeraldPrimary else EmeraldDark,
+                        tint = TextGreen,
                         modifier = Modifier.size(19.dp)
                     )
                 }
@@ -256,15 +258,15 @@ fun TopNavBar(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (isDark) Color(0x2200F2FE) else Color(0x1F0891B2))
-                        .border(1.dp, GlassBorderEmerald, RoundedCornerShape(10.dp))
+                        .background(colorScheme.primaryContainer)
+                        .border(1.dp, colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
                         .testTag("explore_calculators_cta_top")
                 ) {
                     BadgedBox(
                         badge = {
                             Badge(
-                                containerColor = if (isDark) Color(0xFFFF2E93) else GenZPink,
-                                contentColor = Color.White,
+                                containerColor = colorScheme.tertiary,
+                                contentColor = colorScheme.onTertiary,
                                 modifier = Modifier.offset(x = (-4).dp, y = 4.dp)
                             ) {
                                 Text(
@@ -278,7 +280,7 @@ fun TopNavBar(
                         Icon(
                             imageVector = Icons.Default.Calculate,
                             contentDescription = "All Tools (${CalculatorType.enabledCalculators.size})",
-                            tint = if (isDark) Color(0xFF00F2FE) else FiroziPrimary,
+                            tint = colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -295,8 +297,9 @@ fun TopNavBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val isDark = LocalIsDarkTheme.current
+            val colorScheme = MaterialTheme.colorScheme
             val visibleTabs = listOf(
+                AppNavTab.LOAN_CARD_EXPLAINER,
                 AppNavTab.REMINDERS,
                 AppNavTab.SIP_CALC,
                 AppNavTab.FIRE_CALC,
@@ -315,19 +318,19 @@ fun TopNavBar(
                         .clip(RoundedCornerShape(20.dp))
                         .background(
                             when {
-                                isSelected -> if (isDark) Color(0x3300F2FE) else Color(0xFFE0F2FE) // Firozi ice
-                                isFireTab -> if (isDark) Color(0x26FF2E93) else Color(0xFFFCE7F3) // Gen-Z Pink soft
-                                isLoanEmiTab -> if (isDark) Color(0x1F38BDF8) else Color(0xFFF0F9FF)
-                                else -> ChipUnselectedBg
+                                isSelected -> colorScheme.primaryContainer
+                                isFireTab -> colorScheme.tertiaryContainer
+                                isLoanEmiTab -> colorScheme.secondaryContainer
+                                else -> colorScheme.surfaceVariant
                             }
                         )
                         .border(
-                            width = if (isSelected || isFireTab || isLoanEmiTab) 1.2.dp else 1.dp,
+                            width = if (isSelected) 1.5.dp else 1.dp,
                             color = when {
-                                isSelected -> if (isDark) Color(0xFF00F2FE) else FiroziPrimary
-                                isFireTab -> if (isDark) Color(0x66FF2E93) else GenZPink.copy(alpha = 0.5f)
-                                isLoanEmiTab -> if (isDark) Color(0x6638BDF8) else Color(0xFF38BDF8).copy(alpha = 0.5f)
-                                else -> ChipUnselectedBorder
+                                isSelected -> colorScheme.primary
+                                isFireTab -> colorScheme.tertiary.copy(alpha = 0.65f)
+                                isLoanEmiTab -> colorScheme.secondary.copy(alpha = 0.55f)
+                                else -> colorScheme.outlineVariant
                             },
                             shape = RoundedCornerShape(20.dp)
                         )
@@ -345,30 +348,20 @@ fun TopNavBar(
                     if (isFireTab) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Whatshot,
                                 contentDescription = "FIRE Calculator",
-                                tint = if (isDark) Color(0xFFFF2E93) else GenZPink,
+                                tint = colorScheme.onTertiaryContainer,
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
                                 text = "FIRE Calc",
-                                color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
+                                color = colorScheme.onTertiaryContainer,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold
+                                fontWeight = FontWeight.Bold
                             )
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isDark) Color(0xFFFF2E93) else GenZPink
-                            ) {
-                                Text(
-                                    text = "🔥",
-                                    fontSize = 10.sp,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                                )
-                            }
                         }
                     } else if (isLoanEmiTab) {
                         Row(
@@ -378,12 +371,12 @@ fun TopNavBar(
                             Icon(
                                 imageVector = Icons.Default.AccountBalance,
                                 contentDescription = "Loan EMI",
-                                tint = if (isSelected) (if (isDark) Color(0xFF00F2FE) else FiroziPrimary) else Color(0xFF38BDF8),
+                                tint = if (isSelected) colorScheme.onPrimaryContainer else colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = "Loan EMI",
-                                color = if (isSelected) (if (isDark) Color(0xFF00F2FE) else FiroziPrimary) else (if (isDark) Color(0xFFE2E8F0) else Color(0xFF0F172A)),
+                                color = if (isSelected) colorScheme.onPrimaryContainer else colorScheme.onSecondaryContainer,
                                 fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
                             )
@@ -391,7 +384,7 @@ fun TopNavBar(
                     } else {
                         Text(
                             text = tab.title,
-                            color = if (isSelected) (if (isDark) Color(0xFF00F2FE) else FiroziPrimary) else TextSecondary,
+                            color = if (isSelected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
                             fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                         )

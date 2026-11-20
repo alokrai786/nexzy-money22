@@ -1,15 +1,27 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
@@ -18,12 +30,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -137,23 +156,41 @@ fun HomeScreen(
     onOpenCloudAccount: () -> Unit = {},
     onOpenAiAdvisor: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
+    onOpenLoanCardExplainer: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var isSearchExpanded by remember { mutableStateOf(false) }
     var homeSearchQuery by remember { mutableStateOf("") }
+    var recentSearches by remember { mutableStateOf<List<String>>(emptyList()) }
     val isDark = LocalIsDarkTheme.current
+    val colorScheme = MaterialTheme.colorScheme
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
 
-    val brandPurple = if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
-    val brandGreen = if (isDark) Color(0xFF34D399) else Color(0xFF059669)
+    val primaryAccent = colorScheme.primary
+    val emeraldAccent = TextGreen
+
+    val popularCalculators = remember {
+        listOf(
+            CalculatorType.SIP,
+            CalculatorType.HOME_LOAN_EMI,
+            CalculatorType.INCOME_TAX,
+            CalculatorType.FIRE_ENGINE,
+            CalculatorType.PPF
+        ).filter { it.isReleaseEnabled }.take(5)
+    }
 
     val searchResults = remember(homeSearchQuery) {
-        if (homeSearchQuery.isBlank()) emptyList()
+        val q = homeSearchQuery.trim()
+        if (q.isEmpty()) emptyList()
         else {
-            CalculatorType.enabledCalculators.filter {
-                it.title.contains(homeSearchQuery, ignoreCase = true) ||
-                    it.homeDisplayTitle().contains(homeSearchQuery, ignoreCase = true) ||
-                    it.shortDesc.contains(homeSearchQuery, ignoreCase = true) ||
-                    it.category.title.contains(homeSearchQuery, ignoreCase = true) ||
-                    it.id.contains(homeSearchQuery, ignoreCase = true)
+            CalculatorType.enabledCalculators.filter { calc ->
+                calc.title.contains(q, ignoreCase = true) ||
+                    calc.homeDisplayTitle().contains(q, ignoreCase = true) ||
+                    calc.shortDesc.contains(q, ignoreCase = true) ||
+                    calc.category.title.contains(q, ignoreCase = true) ||
+                    calc.id.contains(q, ignoreCase = true)
             }
         }
     }
@@ -161,526 +198,810 @@ fun HomeScreen(
         CalculatorType.enabledCalculators.count { favoriteIds.contains(it.id) }
     }
 
-    LazyColumn(
+    fun collapseSearch() {
+        isSearchExpanded = false
+        homeSearchQuery = ""
+        keyboardController?.hide()
+        focusManager.clearFocus()
+    }
+
+    fun recordAndOpenCalculator(calc: CalculatorType) {
+        val trimmed = homeSearchQuery.trim()
+        if (trimmed.isNotEmpty()) {
+            recentSearches = (listOf(trimmed) + recentSearches.filterNot { it.equals(trimmed, ignoreCase = true) }).take(5)
+        }
+        collapseSearch()
+        onOpenCalculator(calc)
+    }
+
+    LaunchedEffect(isSearchExpanded) {
+        if (isSearchExpanded) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
+    }
+
+    BackHandler(enabled = isSearchExpanded) {
+        collapseSearch()
+    }
+
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(DarkBg)
-            .testTag("home_screen"),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 72.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .background(colorScheme.background)
+            .testTag("home_screen")
     ) {
-        // ==============================================================
-        // 1. COMPACT NEXZYMONEY HEADER
-        // ==============================================================
-        item {
-            Row(
-                modifier = Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .testTag("home_compact_header"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.nexzy_logo),
-                        contentDescription = "NexzyMoney Logo",
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .border(1.5.dp, GlassBorderEmerald, CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "NEXZY",
-                                color = TextPrimary,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 18.sp,
-                                letterSpacing = 0.4.sp
-                            )
-                            Text(
-                                text = "MONEY",
-                                color = EmeraldPrimary,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 18.sp,
-                                letterSpacing = 0.4.sp
-                            )
-                        }
-                        Text(
-                            text = "Calculate smarter. Your money decisions, simplified.",
-                            color = TextSecondary,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    IconButton(
-                        onClick = onOpenCloudAccount,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("home_cloud_sync_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CloudSync,
-                            contentDescription = "Cloud Sync & Account",
-                            tint = EmeraldPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onOpenSecuritySettings,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("home_security_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Security,
-                            contentDescription = "Security Settings",
-                            tint = brandPurple,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onOpenProfile,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("home_profile_button")
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(DarkSurfaceElevated)
-                                .border(1.dp, DividerColor, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "Profile & Settings",
-                                tint = TextPrimary,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // ==============================================================
-        // 2. PROMINENT SEARCH BAR (ALL 45 CALCULATORS SEARCHABLE)
-        // ==============================================================
-        item {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedTextField(
-                    value = homeSearchQuery,
-                    onValueChange = { homeSearchQuery = it },
-                    placeholder = {
-                        Text(
-                            text = "Search all ${CalculatorType.enabledCalculators.size} calculators (SIP, FIRE, Stocks, Gold...)",
-                            color = TextMuted,
-                            fontSize = 13.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Search calculators",
-                            tint = brandGreen
-                        )
-                    },
-                    trailingIcon = {
-                        if (homeSearchQuery.isNotEmpty()) {
-                            IconButton(onClick = { homeSearchQuery = "" }) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = "Clear search",
-                                    tint = TextSecondary
-                                )
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = brandPurple,
-                        unfocusedBorderColor = DividerColor,
-                        focusedContainerColor = DarkSurfaceElevated,
-                        unfocusedContainerColor = DarkSurfaceElevated,
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary
-                    ),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("home_search_bar")
-                )
-
-                if (homeSearchQuery.isNotBlank()) {
-                    if (searchResults.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "${searchResults.size} matching calculator${if (searchResults.size == 1) "" else "s"}",
-                                color = TextSecondary,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            TextButton(
-                                onClick = { homeSearchQuery = "" },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                            ) {
-                                Text("Clear", color = brandPurple, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-
-                        FourColumnCalculatorGrid(
-                            calculators = searchResults,
-                            accentColor = brandGreen,
-                            favoriteIds = favoriteIds,
-                            onCalculatorClick = { calc ->
-                                homeSearchQuery = ""
-                                onOpenCalculator(calc)
-                            },
-                            isDark = isDark
-                        )
-                    } else {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = DarkSurfaceElevated,
-                            border = BorderStroke(1.dp, DividerColor),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("home_search_empty_state")
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "No calculator matching \"$homeSearchQuery\"",
-                                    color = TextMuted,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                TextButton(onClick = { homeSearchQuery = "" }) {
-                                    Text("Reset", color = brandPurple, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // ==============================================================
-        // 3. QUICK ACCESS (4 FUNCTIONAL SHORTCUTS)
-        // ==============================================================
-        item {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // ==============================================================
+            // 1. COMPACT NEXZYMONEY HEADER WITH COLLAPSIBLE ANIMATED SEARCH
+            // ==============================================================
             Box(
                 modifier = Modifier
                     .widthIn(max = 720.dp)
                     .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .animateContentSize(animationSpec = tween(durationMillis = 250))
             ) {
-                QuickAccessCalculatorsSection(
-                    onOpenFavorites = onOpenFavorites,
-                    onOpenRecent = onOpenRecent,
-                    onOpenSaved = onOpenSaved,
-                    onOpenReminders = onOpenReminders,
-                    onViewAllClick = { onViewAllCategory(null) },
-                    favoritesCount = visibleFavoriteCount
-                )
-            }
-        }
-
-        // ==============================================================
-        // 4. FEATURED HOME SHORTCUTS (DIRECTLY BELOW QUICK ACCESS)
-        // ==============================================================
-        item {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "FEATURED TOOLS",
-                    color = TextSecondary,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.8.sp
-                )
-
-                FeaturedHomeShortcutCard(
-                    tag = "FIRE NUMBER CALCULATOR",
-                    title = "Plan Your Financial Freedom",
-                    subtitle = "Find your FIRE number and track your journey to financial independence.",
-                    icon = Icons.Default.Whatshot,
-                    accentStart = if (isDark) Color(0xFF8B5CF6) else Color(0xFF7C3AED),
-                    accentEnd = if (isDark) Color(0xFF10B981) else Color(0xFF059669),
-                    isDark = isDark,
-                    testTag = "featured_fire_shortcut_card",
-                    onClick = { onOpenCalculator(CalculatorType.FIRE_ENGINE) }
-                )
-
-                FeaturedHomeShortcutCard(
-                    tag = "DEBT SNOWBALL CALCULATOR",
-                    title = "Become Debt-Free Faster",
-                    subtitle = "Compare repayment strategies and plan your debt-free journey.",
-                    icon = Icons.Default.PriceCheck,
-                    accentStart = if (isDark) Color(0xFF10B981) else Color(0xFF059669),
-                    accentEnd = if (isDark) Color(0xFF8B5CF6) else Color(0xFF7C3AED),
-                    isDark = isDark,
-                    testTag = "featured_debt_snowball_shortcut_card",
-                    onClick = { onOpenCalculator(CalculatorType.DEBT_AVALANCHE_SNOWBALL) }
-                )
-            }
-        }
-
-        // ==============================================================
-        // 4. SECTION 1 — INVESTING, STOCKS & GOLD (4-COLUMN GRID)
-        // ==============================================================
-        item {
-            HomeCategoryGridSection(
-                title = "INVESTING, STOCKS & GOLD",
-                subtitle = "Wealth, equity, P&L, brokerage, dividends & gold",
-                calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.investingStocksAndGold),
-                accentColor = brandGreen,
-                favoriteIds = favoriteIds,
-                onCalculatorClick = onOpenCalculator,
-                onViewAllClick = { onViewAllCategory(CalculatorCategory.INVESTING) },
-                sectionTestTag = "home_section_investing_gold",
-                viewAllTestTag = "view_all_investing_gold",
-                isDark = isDark
-            )
-        }
-
-        // ==============================================================
-        // 5. SECTION 2 — LOANS & TAXES (4-COLUMN GRID)
-        // ==============================================================
-        item {
-            HomeCategoryGridSection(
-                title = "LOANS & TAXES",
-                subtitle = "EMI, prepay, balance transfer, tax & debt payoff",
-                calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.loansAndTaxes),
-                accentColor = brandPurple,
-                favoriteIds = favoriteIds,
-                onCalculatorClick = onOpenCalculator,
-                onViewAllClick = { onViewAllCategory(CalculatorCategory.LOANS_TAX) },
-                sectionTestTag = "home_section_loans_taxes",
-                viewAllTestTag = "view_all_loans_taxes",
-                isDark = isDark
-            )
-        }
-
-        // ==============================================================
-        // 6. SECTION 3 — FIRE & FINANCIAL INDEPENDENCE (FEATURED + GRID)
-        // ==============================================================
-        item {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .testTag("home_section_fire_independence"),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                SectionHeaderRow(
-                    title = "FIRE & FINANCIAL INDEPENDENCE",
-                    subtitle = "Early retirement corpus, ₹1 Cr roadmap & goal tracking",
-                    accentColor = brandPurple,
-                    onViewAllClick = { onViewAllCategory(CalculatorCategory.CAREER_GOALS) },
-                    viewAllTestTag = "view_all_fire_independence",
-                    isDark = isDark
-                )
-
-                // Prominent FIRE discovery card inside the FIRE & Financial Independence section
-                Surface(
-                    onClick = { onOpenCalculator(CalculatorType.FIRE_ENGINE) },
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (isDark) Color(0xFF17142D) else Color(0xFFF5F3FF),
-                    border = BorderStroke(1.dp, brandPurple.copy(alpha = 0.45f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("section_fire_featured_card")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
+                AnimatedContent(
+                    targetState = isSearchExpanded,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(250)) togetherWith fadeOut(animationSpec = tween(200))
+                    },
+                    label = "home_header_search_transition"
+                ) { expanded ->
+                    if (!expanded) {
+                        Row(
                             modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(Color(0xFF8B5CF6), Color(0xFF10B981))
+                                .fillMaxWidth()
+                                .testTag("home_compact_header"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.nexzy_logo),
+                                    contentDescription = "NexzyMoney Logo",
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .border(1.5.dp, GlassBorderEmerald, CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
+
+                                Spacer(modifier = Modifier.width(8.dp))
+
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "NEXZY",
+                                            color = colorScheme.onBackground,
+                                            fontWeight = FontWeight.Black,
+                                            fontSize = 17.sp,
+                                            letterSpacing = 0.4.sp,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = "MONEY",
+                                            color = emeraldAccent,
+                                            fontWeight = FontWeight.Black,
+                                            fontSize = 17.sp,
+                                            letterSpacing = 0.4.sp,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    Text(
+                                        text = "Your money decisions, simplified.",
+                                        color = colorScheme.onSurfaceVariant,
+                                        fontSize = 11.sp,
+                                        lineHeight = 14.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Whatshot,
-                                contentDescription = "FIRE Calculator",
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp)
-                            )
+                                }
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(0.dp)
+                            ) {
+                                // Compact circular Search Icon Button (48dp touch target, before existing icons)
+                                IconButton(
+                                    onClick = { isSearchExpanded = true },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("home_search_icon_button")
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .clip(CircleShape)
+                                            .background(colorScheme.surfaceVariant)
+                                            .border(1.dp, colorScheme.outlineVariant, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Search,
+                                            contentDescription = "Search calculators",
+                                            tint = colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+
+                                IconButton(
+                                    onClick = onOpenCloudAccount,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("home_cloud_sync_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.CloudSync,
+                                        contentDescription = "Cloud Sync & Account",
+                                        tint = emeraldAccent,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = onOpenSecuritySettings,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("home_security_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Security,
+                                        contentDescription = "Security Settings",
+                                        tint = primaryAccent,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = onOpenProfile,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("home_profile_button")
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                            .background(colorScheme.surfaceVariant)
+                                            .border(1.dp, colorScheme.outlineVariant, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Settings,
+                                            contentDescription = "Profile & Settings",
+                                            tint = colorScheme.onSurface,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
                         }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = "FIRE Calculator • Lean, Standard & Fat FIRE",
-                                color = brandPurple,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Calculate Early Retirement Target",
-                                color = TextPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Text(
-                                text = "Safe withdrawal rate & years to financial independence",
-                                color = TextSecondary,
-                                fontSize = 11.5.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Open FIRE Calculator",
-                            tint = brandGreen,
-                            modifier = Modifier.size(18.dp)
+                    } else {
+                        // Expanded full-width search bar overlaying the header row
+                        OutlinedTextField(
+                            value = homeSearchQuery,
+                            onValueChange = { homeSearchQuery = it },
+                            placeholder = {
+                                Text(
+                                    text = "Search all ${CalculatorType.enabledCalculators.size} calculators (SIP, EMI, FIRE...)",
+                                    color = colorScheme.onSurfaceVariant,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            leadingIcon = {
+                                IconButton(
+                                    onClick = { collapseSearch() },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("home_search_close_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "Close search",
+                                        tint = colorScheme.onSurface
+                                    )
+                                }
+                            },
+                            trailingIcon = {
+                                if (homeSearchQuery.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = { homeSearchQuery = "" },
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .testTag("home_search_clear_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Clear,
+                                            contentDescription = "Clear search",
+                                            tint = colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            },
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = colorScheme.primary,
+                                unfocusedBorderColor = colorScheme.outlineVariant,
+                                focusedContainerColor = colorScheme.surface,
+                                unfocusedContainerColor = colorScheme.surface,
+                                focusedTextColor = colorScheme.onSurface,
+                                unfocusedTextColor = colorScheme.onSurface,
+                                cursorColor = colorScheme.primary
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focusRequester)
+                                .testTag("home_search_bar")
                         )
                     }
                 }
+            }
 
-                FourColumnCalculatorGrid(
-                    calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.fireAndIndependence),
-                    accentColor = brandPurple,
-                    favoriteIds = favoriteIds,
-                    onCalculatorClick = onOpenCalculator,
-                    isDark = isDark
-                )
+            // Main scrollable Home content (reclaimed vertical space brings Quick Access & Featured Tools above the fold)
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 72.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // ==============================================================
+                    // 2. QUICK ACCESS (FAVORITES, RECENT, EXPLAIN TERMS, REMINDERS)
+                    // ==============================================================
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .widthIn(max = 720.dp)
+                                .fillMaxWidth()
+                        ) {
+                            QuickAccessCalculatorsSection(
+                                onOpenFavorites = onOpenFavorites,
+                                onOpenRecent = onOpenRecent,
+                                onOpenSaved = onOpenSaved,
+                                onOpenReminders = onOpenReminders,
+                                onViewAllClick = { onViewAllCategory(null) },
+                                favoritesCount = visibleFavoriteCount,
+                                onOpenExplainTerms = onOpenLoanCardExplainer
+                            )
+                        }
+                    }
+
+                    // ==============================================================
+                    // 3. FEATURED TOOLS (INDIGO-VIOLET GRADIENT CARDS + EMERALD CTA)
+                    // ==============================================================
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .widthIn(max = 720.dp)
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "FEATURED TOOLS",
+                                color = colorScheme.onSurfaceVariant,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.8.sp
+                            )
+
+                            FeaturedHomeShortcutCard(
+                                tag = "AI TERMS EXPLAINER",
+                                badgeText = "NEW",
+                                title = "Explain My Loan / Card Terms",
+                                subtitle = "Upload a loan agreement or credit card MITC in English, Hindi, Bengali or Marathi to spot fees & red flags.",
+                                icon = Icons.Default.FindInPage,
+                                testTag = "home_explain_loan_card_terms_card",
+                                onClick = onOpenLoanCardExplainer
+                            )
+
+                            FeaturedHomeShortcutCard(
+                                tag = "FIRE NUMBER CALCULATOR",
+                                title = "Plan Your Financial Freedom",
+                                subtitle = "Find your FIRE number and track your journey to financial independence.",
+                                icon = Icons.Default.Whatshot,
+                                testTag = "featured_fire_shortcut_card",
+                                onClick = { onOpenCalculator(CalculatorType.FIRE_ENGINE) }
+                            )
+
+                            FeaturedHomeShortcutCard(
+                                tag = "DEBT SNOWBALL CALCULATOR",
+                                title = "Become Debt-Free Faster",
+                                subtitle = "Compare repayment strategies and plan your debt-free journey.",
+                                icon = Icons.Default.PriceCheck,
+                                testTag = "featured_debt_snowball_shortcut_card",
+                                onClick = { onOpenCalculator(CalculatorType.DEBT_AVALANCHE_SNOWBALL) }
+                            )
+                        }
+                    }
+
+                    // ==============================================================
+                    // 4. SECTION 1 — INVESTING, STOCKS & GOLD (4-COLUMN GRID)
+                    // ==============================================================
+                    item {
+                        HomeCategoryGridSection(
+                            title = "INVESTING, STOCKS & GOLD",
+                            subtitle = "Wealth, equity, P&L, brokerage, dividends & gold",
+                            calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.investingStocksAndGold),
+                            accentColor = emeraldAccent,
+                            favoriteIds = favoriteIds,
+                            onCalculatorClick = onOpenCalculator,
+                            onViewAllClick = { onViewAllCategory(CalculatorCategory.INVESTING) },
+                            sectionTestTag = "home_section_investing_gold",
+                            viewAllTestTag = "view_all_investing_gold",
+                            isDark = isDark
+                        )
+                    }
+
+                    // ==============================================================
+                    // 5. SECTION 2 — LOANS & TAXES (4-COLUMN GRID)
+                    // ==============================================================
+                    item {
+                        HomeCategoryGridSection(
+                            title = "LOANS & TAXES",
+                            subtitle = "EMI, prepay, balance transfer, tax & debt payoff",
+                            calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.loansAndTaxes),
+                            accentColor = primaryAccent,
+                            favoriteIds = favoriteIds,
+                            onCalculatorClick = onOpenCalculator,
+                            onViewAllClick = { onViewAllCategory(CalculatorCategory.LOANS_TAX) },
+                            sectionTestTag = "home_section_loans_taxes",
+                            viewAllTestTag = "view_all_loans_taxes",
+                            isDark = isDark
+                        )
+                    }
+
+                    // ==============================================================
+                    // 6. SECTION 3 — FIRE & FINANCIAL INDEPENDENCE (FEATURED + GRID)
+                    // ==============================================================
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .widthIn(max = 720.dp)
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .testTag("home_section_fire_independence"),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SectionHeaderRow(
+                                title = "FIRE & FINANCIAL INDEPENDENCE",
+                                subtitle = "Early retirement corpus, ₹1 Cr roadmap & goal tracking",
+                                accentColor = primaryAccent,
+                                onViewAllClick = { onViewAllCategory(CalculatorCategory.CAREER_GOALS) },
+                                viewAllTestTag = "view_all_fire_independence",
+                                isDark = isDark
+                            )
+
+                            // Prominent FIRE discovery card inside the FIRE & Financial Independence section
+                            Surface(
+                                onClick = { onOpenCalculator(CalculatorType.FIRE_ENGINE) },
+                                shape = RoundedCornerShape(16.dp),
+                                color = colorScheme.primaryContainer,
+                                border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.35f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("section_fire_featured_card")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(FeaturedCardGradient),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Whatshot,
+                                            contentDescription = "FIRE Calculator",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = "FIRE Calculator • Lean, Standard & Fat FIRE",
+                                            color = colorScheme.onPrimaryContainer,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "Calculate Early Retirement Target",
+                                            color = colorScheme.onPrimaryContainer,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                        Text(
+                                            text = "Safe withdrawal rate & years to financial independence",
+                                            color = colorScheme.onSurfaceVariant,
+                                            fontSize = 11.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = "Open FIRE Calculator",
+                                        tint = emeraldAccent,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+
+                            FourColumnCalculatorGrid(
+                                calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.fireAndIndependence),
+                                accentColor = primaryAccent,
+                                favoriteIds = favoriteIds,
+                                onCalculatorClick = onOpenCalculator,
+                                isDark = isDark
+                            )
+                        }
+                    }
+
+                    // ==============================================================
+                    // 7. SECTION 4 — CAREER & PLANNING (4-COLUMN GRID)
+                    // ==============================================================
+                    item {
+                        HomeCategoryGridSection(
+                            title = "CAREER & PLANNING",
+                            subtitle = "Salary, hikes, offers, gratuity, bonus, rent & saved plans",
+                            calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.careerAndPlanning),
+                            accentColor = emeraldAccent,
+                            favoriteIds = favoriteIds,
+                            onCalculatorClick = onOpenCalculator,
+                            onViewAllClick = { onViewAllCategory(CalculatorCategory.CAREER_GOALS) },
+                            sectionTestTag = "home_section_career_planning",
+                            viewAllTestTag = "view_all_career_planning",
+                            isDark = isDark
+                        )
+                    }
+
+                    // ==============================================================
+                    // 8. COMPACT RESOURCES & MINIMAL FOOTER (GUIDES, AI ADVISOR, ABOUT)
+                    // ==============================================================
+                    item {
+                        Row(
+                            modifier = Modifier
+                                .widthIn(max = 720.dp)
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            HomeUtilityChip(
+                                label = "Guides",
+                                icon = Icons.AutoMirrored.Filled.MenuBook,
+                                tint = emeraldAccent,
+                                testTag = "home_guides_shortcut",
+                                onClick = { onOpenGuides(null) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            HomeUtilityChip(
+                                label = "Ask AI",
+                                icon = Icons.Default.AutoAwesome,
+                                tint = primaryAccent,
+                                testTag = "home_ai_advisor_shortcut",
+                                onClick = onOpenAiAdvisor,
+                                modifier = Modifier.weight(1f)
+                            )
+                            HomeUtilityChip(
+                                label = "About",
+                                icon = Icons.Default.Info,
+                                tint = colorScheme.onSurfaceVariant,
+                                testTag = "home_about_shortcut",
+                                onClick = onOpenAbout,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .widthIn(max = 720.dp)
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "NexzyMoney • ${CalculatorType.enabledCalculators.size} Financial Calculators",
+                                color = colorScheme.onSurfaceVariant,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Client-side Privacy • Light & Dark Ready • India Tax & Wealth Suite",
+                                color = colorScheme.onSurfaceVariant,
+                                fontSize = 10.sp
+                            )
+                        }
+                    }
+                }
+
+                // Floating Search Dropdown Overlay + Tap-Outside Scrim (no blur, lightweight for low-end phones)
+                if (isSearchExpanded) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(colorScheme.scrim.copy(alpha = 0.42f))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { collapseSearch() }
+                                )
+                                .semantics { contentDescription = "Dismiss search" }
+                                .testTag("home_search_outside_scrim")
+                        )
+
+                        Surface(
+                            shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
+                            color = colorScheme.surface,
+                            shadowElevation = 8.dp,
+                            tonalElevation = 4.dp,
+                            border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .widthIn(max = 720.dp)
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .heightIn(max = 420.dp)
+                                .animateContentSize(animationSpec = tween(250))
+                                .pointerInput(Unit) { detectTapGestures {} }
+                                .testTag("home_search_results_panel")
+                        ) {
+                            HomeSearchResultsPanel(
+                                query = homeSearchQuery,
+                                searchResults = searchResults,
+                                recentSearches = recentSearches,
+                                popularCalculators = popularCalculators,
+                                onSelectCalculator = { recordAndOpenCalculator(it) },
+                                onSelectRecentOrHint = { homeSearchQuery = it }
+                            )
+                        }
+                    }
+                }
             }
         }
+    }
+}
 
-        // ==============================================================
-        // 7. SECTION 4 — CAREER & PLANNING (4-COLUMN GRID)
-        // ==============================================================
-        item {
-            HomeCategoryGridSection(
-                title = "CAREER & PLANNING",
-                subtitle = "Salary, hikes, offers, gratuity, bonus, rent & saved plans",
-                calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.careerAndPlanning),
-                accentColor = brandGreen,
-                favoriteIds = favoriteIds,
-                onCalculatorClick = onOpenCalculator,
-                onViewAllClick = { onViewAllCategory(CalculatorCategory.CAREER_GOALS) },
-                sectionTestTag = "home_section_career_planning",
-                viewAllTestTag = "view_all_career_planning",
-                isDark = isDark
-            )
-        }
+@Composable
+private fun HomeSearchResultsPanel(
+    query: String,
+    searchResults: List<CalculatorType>,
+    recentSearches: List<String>,
+    popularCalculators: List<CalculatorType>,
+    onSelectCalculator: (CalculatorType) -> Unit,
+    onSelectRecentOrHint: (String) -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val trimmed = query.trim()
 
-        // ==============================================================
-        // 8. COMPACT RESOURCES & MINIMAL FOOTER (GUIDES, AI ADVISOR, ABOUT)
-        // ==============================================================
-        item {
-            Row(
-                modifier = Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                HomeUtilityChip(
-                    label = "Guides",
-                    icon = Icons.AutoMirrored.Filled.MenuBook,
-                    tint = EmeraldPrimary,
-                    testTag = "home_guides_shortcut",
-                    onClick = { onOpenGuides(null) },
-                    modifier = Modifier.weight(1f)
-                )
-                HomeUtilityChip(
-                    label = "Ask AI",
-                    icon = Icons.Default.AutoAwesome,
-                    tint = brandPurple,
-                    testTag = "home_ai_advisor_shortcut",
-                    onClick = onOpenAiAdvisor,
-                    modifier = Modifier.weight(1f)
-                )
-                HomeUtilityChip(
-                    label = "About",
-                    icon = Icons.Default.Info,
-                    tint = TextSecondary,
-                    testTag = "home_about_shortcut",
-                    onClick = onOpenAbout,
-                    modifier = Modifier.weight(1f)
-                )
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (trimmed.isEmpty()) {
+            if (recentSearches.isNotEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 6.dp)
+                            .testTag("home_search_recent_section"),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "RECENT SEARCHES",
+                            color = colorScheme.onSurfaceVariant,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.6.sp
+                        )
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(recentSearches) { recent ->
+                                AssistChip(
+                                    onClick = { onSelectRecentOrHint(recent) },
+                                    label = {
+                                        Text(
+                                            text = recent,
+                                            color = colorScheme.onSurface,
+                                            fontSize = 12.sp
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.History,
+                                            contentDescription = null,
+                                            tint = colorScheme.primary,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    },
+                                    modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
-        }
 
-        item {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
+            item {
                 Text(
-                    text = "NexzyMoney • ${CalculatorType.enabledCalculators.size} Financial Calculators",
-                    color = TextMuted,
+                    text = "POPULAR CALCULATORS",
+                    color = colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = "Client-side Privacy • Light & Dark Ready • India Tax & Wealth Suite",
-                    color = TextMuted.copy(alpha = 0.75f),
-                    fontSize = 10.sp
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp,
+                    modifier = Modifier
+                        .padding(top = 2.dp, bottom = 2.dp)
+                        .testTag("home_search_popular_section")
                 )
             }
+
+            items(popularCalculators, key = { "pop_${it.id}" }) { calc ->
+                SearchCalculatorListRow(
+                    calculator = calc,
+                    onClick = { onSelectCalculator(calc) }
+                )
+            }
+        } else if (searchResults.isNotEmpty()) {
+            item {
+                Text(
+                    text = "${searchResults.size} MATCHING CALCULATOR${if (searchResults.size == 1) "" else "S"}",
+                    color = colorScheme.onSurfaceVariant,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp,
+                    modifier = Modifier.padding(bottom = 2.dp)
+                )
+            }
+
+            items(searchResults, key = { "res_${it.id}" }) { calc ->
+                SearchCalculatorListRow(
+                    calculator = calc,
+                    onClick = { onSelectCalculator(calc) }
+                )
+            }
+        } else {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp, horizontal = 8.dp)
+                        .testTag("home_search_empty_state"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.SearchOff,
+                        contentDescription = null,
+                        tint = colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Text(
+                        text = "No calculator found",
+                        color = colorScheme.onSurface,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Try searching for \"EMI\", \"SIP\" or \"tax\"",
+                        color = colorScheme.onSurfaceVariant,
+                        fontSize = 12.5.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(top = 4.dp)
+                    ) {
+                        listOf("EMI", "SIP", "tax").forEach { hint ->
+                            AssistChip(
+                                onClick = { onSelectRecentOrHint(hint) },
+                                label = { Text(hint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
+                                modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchCalculatorListRow(
+    calculator: CalculatorType,
+    onClick: () -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 56.dp)
+            .semantics {
+                contentDescription = "${calculator.title}, ${calculator.category.title}"
+            }
+            .testTag("home_search_result_${calculator.id}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = calculator.icon,
+                    contentDescription = null,
+                    tint = colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = calculator.title,
+                    color = colorScheme.onSurface,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = calculator.category.title,
+                    color = colorScheme.onSurfaceVariant,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = colorScheme.primary,
+                modifier = Modifier.size(16.dp)
+            )
         }
     }
 }
@@ -733,38 +1054,26 @@ private fun FeaturedHomeShortcutCard(
     title: String,
     subtitle: String,
     icon: ImageVector,
-    accentStart: Color,
-    accentEnd: Color,
-    isDark: Boolean,
     testTag: String,
+    badgeText: String? = null,
     onClick: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = DarkSurfaceElevated,
-        border = BorderStroke(
-            1.2.dp,
-            Brush.linearGradient(listOf(accentStart.copy(alpha = 0.75f), accentEnd.copy(alpha = 0.65f)))
-        ),
-        tonalElevation = if (isDark) 2.dp else 1.dp,
+        shape = RoundedCornerShape(18.dp),
+        color = Color.Transparent,
+        shadowElevation = 4.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 76.dp)
+            .defaultMinSize(minHeight = 80.dp)
             .testTag(testTag)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            accentStart.copy(alpha = if (isDark) 0.16f else 0.08f),
-                            accentEnd.copy(alpha = if (isDark) 0.08f else 0.04f)
-                        )
-                    )
-                )
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .background(FeaturedCardGradient)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -772,7 +1081,8 @@ private fun FeaturedHomeShortcutCard(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Brush.linearGradient(listOf(accentStart, accentEnd))),
+                    .background(Color.White.copy(alpha = 0.16f))
+                    .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -787,39 +1097,65 @@ private fun FeaturedHomeShortcutCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Text(
-                    text = tag,
-                    color = accentStart,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.7.sp
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = tag,
+                        color = GoldTertiaryDark,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.7.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (badgeText != null) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = colorScheme.tertiary
+                        ) {
+                            Text(
+                                text = badgeText,
+                                color = colorScheme.onTertiary,
+                                fontSize = 8.5.sp,
+                                fontWeight = FontWeight.Black,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = title,
-                    color = TextPrimary,
+                    color = Color.White,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
-                    color = TextSecondary,
+                    color = Color.White.copy(alpha = 0.88f),
                     fontSize = 12.sp,
-                    lineHeight = 16.sp
+                    lineHeight = 16.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
+            // Primary emerald-gradient CTA pill
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(36.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(accentEnd.copy(alpha = if (isDark) 0.22f else 0.14f)),
+                    .background(PrimaryCtaEmeraldGradient),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = "Open $title",
-                    tint = accentEnd,
-                    modifier = Modifier.size(16.dp)
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
@@ -939,20 +1275,17 @@ private fun FourColumnCalculatorGrid(
                 rowItems.forEach { calc ->
                     val isFav = favoriteIds.contains(calc.id)
                     val isGold = calc.category == CalculatorCategory.GOLD
-                    val tileTint = if (isGold) {
-                        if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
-                    } else {
-                        accentColor
-                    }
+                    val tileTint = if (isGold) TextGold else accentColor
 
                     Surface(
                         onClick = { onCalculatorClick(calc) },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = DarkSurfaceElevated,
                         border = BorderStroke(
                             1.dp,
-                            if (isFav) Color(0x66FBBF24) else DividerColor
+                            if (isFav) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f) else DividerColor
                         ),
+                        shadowElevation = 1.dp,
                         modifier = Modifier
                             .weight(1f)
                             .defaultMinSize(minHeight = 84.dp)

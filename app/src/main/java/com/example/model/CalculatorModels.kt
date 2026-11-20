@@ -15,6 +15,70 @@ enum class CalculatorCategory(val title: String) {
     CAREER_GOALS("Career & Planning")
 }
 
+/**
+ * Maps a home group card category to an existing Material 3 theme color token
+ * without defining any new colors.
+ */
+enum class HomeCategoryAccent {
+    PRIMARY,
+    SECONDARY,
+    TERTIARY
+}
+
+/**
+ * Registry-driven category grouping for Home screen group cards.
+ * Every [CalculatorType] belongs to exactly one [HomeCalculatorCategory].
+ */
+enum class HomeCalculatorCategory(
+    val title: String,
+    val subtitle: String,
+    val accent: HomeCategoryAccent,
+    val sortOrder: Int
+) {
+    LOANS_EMI(
+        title = "Loans & EMI",
+        subtitle = "EMI, loans, balance transfer & debt payoff",
+        accent = HomeCategoryAccent.PRIMARY,
+        sortOrder = 1
+    ),
+    INVESTING_WEALTH(
+        title = "Investing & Wealth",
+        subtitle = "SIP, SWP, lumpsum, CAGR & wealth goals",
+        accent = HomeCategoryAccent.SECONDARY,
+        sortOrder = 2
+    ),
+    SAVINGS_DEPOSITS(
+        title = "Savings & Deposits",
+        subtitle = "FD, RD, PPF, SSY & pension schemes",
+        accent = HomeCategoryAccent.TERTIARY,
+        sortOrder = 3
+    ),
+    TAX_GST_SALARY(
+        title = "Tax, GST & Salary",
+        subtitle = "Tax, HRA, GST, CTC, EPF & gratuity",
+        accent = HomeCategoryAccent.PRIMARY,
+        sortOrder = 4
+    ),
+    STOCKS_TRADING(
+        title = "Stocks & Trading",
+        subtitle = "Average, P&L, brokerage & dividends",
+        accent = HomeCategoryAccent.SECONDARY,
+        sortOrder = 5
+    ),
+    EVERYDAY_TOOLS(
+        title = "Everyday Tools",
+        subtitle = "Forex & gold jewellery price tools",
+        accent = HomeCategoryAccent.TERTIARY,
+        sortOrder = 6
+    ),
+    MORE_TOOLS(
+        title = "More Tools",
+        subtitle = "Home buying, money score & saved plans",
+        accent = HomeCategoryAccent.PRIMARY,
+        sortOrder = 7
+    )
+}
+
 enum class CalculatorType(
     val id: String,
     val title: String,
@@ -28,7 +92,9 @@ enum class CalculatorType(
      * Set to `false` to hide a calculator from all UI entry points and block navigation
      * without deleting formulas, enum constants, or persisted user history/plans/favorites.
      */
-    val isReleaseEnabled: Boolean = true
+    val isReleaseEnabled: Boolean = true,
+    val homeCategory: HomeCalculatorCategory,
+    val shortName: String
 ) {
     SIP(
         id = "sip",
@@ -37,7 +103,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.TrendingUp,
         badge = "Popular",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.INVESTING_WEALTH,
+        shortName = "SIP"
     ),
     CROREPATI_SIP(
         id = "crorepati_sip",
@@ -46,7 +114,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.EmojiEvents,
         badge = "👑 Crore Milestone",
-        isGridCalculator = false
+        isGridCalculator = false,
+        homeCategory = HomeCalculatorCategory.INVESTING_WEALTH,
+        shortName = "SIP Goal"
     ),
     SWP(
         id = "swp",
@@ -55,7 +125,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.Payments,
         badge = "🔥 Passive Income",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.INVESTING_WEALTH,
+        shortName = "SWP"
     ),
     STEP_UP_SIP(
         id = "step_up_sip",
@@ -64,7 +136,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.Timeline,
         badge = "High Growth",
-        isGridCalculator = false
+        isGridCalculator = false,
+        homeCategory = HomeCalculatorCategory.INVESTING_WEALTH,
+        shortName = "Step-Up SIP"
     ),
     // STAGE 7.4 CONTAINMENT: Disabled pending independent statutory verification.
     // Re-enablement: flip `isReleaseEnabled` to `true` (single-line change) after QA sign-off.
@@ -76,7 +150,9 @@ enum class CalculatorType(
         icon = Icons.Default.ReceiptLong,
         badge = "FY 24-25 / 25-26",
         isGridCalculator = true,
-        isReleaseEnabled = false
+        isReleaseEnabled = false,
+        homeCategory = HomeCalculatorCategory.TAX_GST_SALARY,
+        shortName = "Income Tax"
     ),
     HRA(
         id = "hra",
@@ -85,7 +161,9 @@ enum class CalculatorType(
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.Apartment,
         badge = "Tax Saving",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.TAX_GST_SALARY,
+        shortName = "HRA"
     ),
     CAPITAL_GAINS(
         id = "capital_gains",
@@ -94,7 +172,9 @@ enum class CalculatorType(
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.CurrencyExchange,
         badge = "Budget 2024",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.TAX_GST_SALARY,
+        shortName = "Cap Gains"
     ),
     CRYPTO_TAX(
         id = "crypto_tax",
@@ -103,7 +183,9 @@ enum class CalculatorType(
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.MonetizationOn,
         badge = "Flat 30%",
-        isGridCalculator = false
+        isGridCalculator = false,
+        homeCategory = HomeCalculatorCategory.TAX_GST_SALARY,
+        shortName = "Crypto Tax"
     ),
     PERSONAL_LOAN(
         id = "personal_loan",
@@ -111,7 +193,9 @@ enum class CalculatorType(
         shortDesc = "Personal credit EMI, interest load & repayment.",
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.CreditCard,
-        isGridCalculator = false
+        isGridCalculator = false,
+        homeCategory = HomeCalculatorCategory.LOANS_EMI,
+        shortName = "Personal Loan"
     ),
     CAR_LOAN(
         id = "car_loan",
@@ -119,7 +203,9 @@ enum class CalculatorType(
         shortDesc = "Vehicle loan installments & interest breakdown.",
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.DirectionsCar,
-        isGridCalculator = false
+        isGridCalculator = false,
+        homeCategory = HomeCalculatorCategory.LOANS_EMI,
+        shortName = "Car Loan"
     ),
     HOME_LOAN_EMI(
         id = "home_loan_emi",
@@ -128,7 +214,9 @@ enum class CalculatorType(
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.Home,
         badge = "All Loans",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.LOANS_EMI,
+        shortName = "Loan EMI"
     ),
     LOAN_PREPAYMENT(
         id = "loan_prepayment",
@@ -137,7 +225,9 @@ enum class CalculatorType(
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.AccountBalance,
         badge = "Save Lakhs",
-        isGridCalculator = false
+        isGridCalculator = false,
+        homeCategory = HomeCalculatorCategory.LOANS_EMI,
+        shortName = "Prepay Saver"
     ),
     RENT_VS_BUY(
         id = "rent_vs_buy",
@@ -146,7 +236,9 @@ enum class CalculatorType(
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.RealEstateAgent,
         badge = "Decision Maker",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.MORE_TOOLS,
+        shortName = "Rent vs Buy"
     ),
     RULE_OF_72_114(
         id = "rule_72_114",
@@ -155,7 +247,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.FlashOn,
         badge = "Quick Math",
-        isGridCalculator = false
+        isGridCalculator = false,
+        homeCategory = HomeCalculatorCategory.INVESTING_WEALTH,
+        shortName = "Double Money"
     ),
     NPS(
         id = "nps",
@@ -164,7 +258,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.Elderly,
         badge = "Pension",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.SAVINGS_DEPOSITS,
+        shortName = "NPS"
     ),
     EPF(
         id = "epf",
@@ -173,7 +269,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.Work,
         badge = "8.25% p.a.",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.TAX_GST_SALARY,
+        shortName = "EPF"
     ),
     CAGR(
         id = "cagr",
@@ -181,7 +279,9 @@ enum class CalculatorType(
         shortDesc = "Compound annual growth rate of your assets.",
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.Percent,
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.INVESTING_WEALTH,
+        shortName = "CAGR"
     ),
     FD(
         id = "fd",
@@ -190,7 +290,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.Savings,
         badge = "FD & RD",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.SAVINGS_DEPOSITS,
+        shortName = "FD Deposit"
     ),
     PPF(
         id = "ppf",
@@ -198,7 +300,9 @@ enum class CalculatorType(
         shortDesc = "Public Provident Fund tax-free compounding at 7.1%.",
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.DateRange,
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.SAVINGS_DEPOSITS,
+        shortName = "PPF"
     ),
     RETIREMENT(
         id = "retirement",
@@ -207,7 +311,9 @@ enum class CalculatorType(
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.Assessment,
         badge = "FIRE Ready",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.INVESTING_WEALTH,
+        shortName = "Retirement"
     ),
     ONE_CRORE_GOAL(
         id = "one_crore",
@@ -216,7 +322,9 @@ enum class CalculatorType(
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.EmojiEvents,
         badge = "Milestone",
-        isGridCalculator = false
+        isGridCalculator = false,
+        homeCategory = HomeCalculatorCategory.INVESTING_WEALTH,
+        shortName = "₹1 Cr Goal"
     ),
     SALARY_HIKE(
         id = "salary_hike",
@@ -224,7 +332,9 @@ enum class CalculatorType(
         shortDesc = "Calculate revised CTC and monthly take-home bump.",
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.Payments,
-        isGridCalculator = false
+        isGridCalculator = false,
+        homeCategory = HomeCalculatorCategory.TAX_GST_SALARY,
+        shortName = "Salary Hike"
     ),
     JOB_OFFER_COMPARE(
         id = "job_compare",
@@ -232,7 +342,9 @@ enum class CalculatorType(
         shortDesc = "Compare 2 job offers across fixed CTC, bonus & take-home.",
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.CompareArrows,
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.TAX_GST_SALARY,
+        shortName = "Compare Offers"
     ),
     HEALTH_SCORE(
         id = "health_score",
@@ -241,7 +353,9 @@ enum class CalculatorType(
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.HealthAndSafety,
         badge = "Transparent",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.MORE_TOOLS,
+        shortName = "Money Score"
     ),
     SAVINGS_GOAL_TRACKER(
         id = "savings_goal_tracker",
@@ -250,7 +364,9 @@ enum class CalculatorType(
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.TrackChanges,
         badge = "🎯 Interactive",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.INVESTING_WEALTH,
+        shortName = "Goal Tracker"
     ),
     CURRENCY_CONVERTER(
         id = "currency_converter",
@@ -259,7 +375,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.CurrencyExchange,
         badge = "✈️ Forex & Trips",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.EVERYDAY_TOOLS,
+        shortName = "Forex"
     ),
     EMI_REMINDER(
         id = "emi_reminder",
@@ -268,7 +386,9 @@ enum class CalculatorType(
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.EventNote,
         badge = "🔔 Automated Alerts",
-        isGridCalculator = false
+        isGridCalculator = false,
+        homeCategory = HomeCalculatorCategory.LOANS_EMI,
+        shortName = "EMI Reminder"
     ),
     FIRE_ENGINE(
         id = "fire_engine",
@@ -277,7 +397,9 @@ enum class CalculatorType(
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.Whatshot,
         badge = "🔥 Early Retire",
-        isGridCalculator = false
+        isGridCalculator = false,
+        homeCategory = HomeCalculatorCategory.INVESTING_WEALTH,
+        shortName = "FIRE Number"
     ),
     LOAN_SWITCH(
         id = "loan_switch",
@@ -286,7 +408,9 @@ enum class CalculatorType(
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.SwapHoriz,
         badge = "💡 Save Lakhs",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.LOANS_EMI,
+        shortName = "Loan Switch"
     ),
     GST(
         id = "gst",
@@ -295,7 +419,9 @@ enum class CalculatorType(
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.Receipt,
         badge = "CBIC Compliant",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.TAX_GST_SALARY,
+        shortName = "GST"
     ),
     DEBT_AVALANCHE_SNOWBALL(
         id = "debt_avalanche_snowball",
@@ -304,7 +430,9 @@ enum class CalculatorType(
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.PriceCheck,
         badge = "⚡ Debt Free",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.LOANS_EMI,
+        shortName = "Debt Snowball"
     ),
     SAVED_PLANS(
         id = "saved_plans",
@@ -313,7 +441,9 @@ enum class CalculatorType(
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.BookmarkBorder,
         badge = "📁 Offline Saved",
-        isGridCalculator = false
+        isGridCalculator = false,
+        homeCategory = HomeCalculatorCategory.MORE_TOOLS,
+        shortName = "Saved Plans"
     ),
     GOLD_JEWELLERY(
         id = "gold_jewellery",
@@ -322,7 +452,9 @@ enum class CalculatorType(
         category = CalculatorCategory.GOLD,
         icon = Icons.Default.Diamond,
         badge = "✨ 3% GST",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.EVERYDAY_TOOLS,
+        shortName = "Jewellery Cost"
     ),
     STOCK_AVERAGE(
         id = "stock_average",
@@ -331,7 +463,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.TrendingUp,
         badge = "📈 Multi-Lot",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.STOCKS_TRADING,
+        shortName = "Stock Average"
     ),
     GOLD_LOAN(
         id = "gold_loan",
@@ -340,7 +474,9 @@ enum class CalculatorType(
         category = CalculatorCategory.GOLD,
         icon = Icons.Default.AccountBalance,
         badge = "🏛️ RBI 75% LTV",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.LOANS_EMI,
+        shortName = "Gold Loan"
     ),
     LUMPSUM(
         id = "lumpsum",
@@ -349,7 +485,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.TrendingUp,
         badge = "MF Lumpsum",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.INVESTING_WEALTH,
+        shortName = "Lumpsum"
     ),
     CTC_INHAND(
         id = "ctc_inhand",
@@ -358,7 +496,9 @@ enum class CalculatorType(
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.Payments,
         badge = "Take-Home",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.TAX_GST_SALARY,
+        shortName = "In-Hand Pay"
     ),
     RD(
         id = "rd",
@@ -367,7 +507,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.Savings,
         badge = "Quarterly Compounding",
-        isGridCalculator = false
+        isGridCalculator = false,
+        homeCategory = HomeCalculatorCategory.SAVINGS_DEPOSITS,
+        shortName = "RD Deposit"
     ),
     SSY(
         id = "ssy",
@@ -376,7 +518,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.ChildCare,
         badge = "8.2% Tax-Free",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.SAVINGS_DEPOSITS,
+        shortName = "Sukanya SSY"
     ),
     GRATUITY(
         id = "gratuity",
@@ -385,7 +529,9 @@ enum class CalculatorType(
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.AccountBalance,
         badge = "₹20L Tax Free",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.TAX_GST_SALARY,
+        shortName = "Gratuity"
     ),
     NPS_VATSALYA(
         id = "nps_vatsalya",
@@ -394,7 +540,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.ChildCare,
         badge = "👶 PFRDA Minor",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.SAVINGS_DEPOSITS,
+        shortName = "NPS Vatsalya"
     ),
     BONUS(
         id = "bonus",
@@ -403,7 +551,9 @@ enum class CalculatorType(
         category = CalculatorCategory.CAREER_GOALS,
         icon = Icons.Default.CardGiftcard,
         badge = "Code on Wages",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.TAX_GST_SALARY,
+        shortName = "Bonus"
     ),
     STOCK_PROFIT_LOSS(
         id = "stock_profit_loss",
@@ -412,7 +562,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.AutoMirrored.Filled.ShowChart,
         badge = "P&L & Break-Even",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.STOCKS_TRADING,
+        shortName = "Stock P&L"
     ),
     STOCK_BROKERAGE(
         id = "stock_brokerage",
@@ -421,7 +573,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.ReceiptLong,
         badge = "Delivery & Intraday",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.STOCKS_TRADING,
+        shortName = "Brokerage"
     ),
     DIVIDEND_INCOME(
         id = "dividend_income",
@@ -430,7 +584,9 @@ enum class CalculatorType(
         category = CalculatorCategory.INVESTING,
         icon = Icons.Default.Payments,
         badge = "Yield & YoC",
-        isGridCalculator = true
+        isGridCalculator = true,
+        homeCategory = HomeCalculatorCategory.STOCKS_TRADING,
+        shortName = "Dividends"
     );
 
 
@@ -466,6 +622,20 @@ enum class CalculatorType(
         /** Grid calculators enabled for end-user access in the current release. */
         val enabledGridCalculators: List<CalculatorType>
             get() = entries.filter { it.isGridCalculator && it.isReleaseEnabled }
+
+        /**
+         * Groups registered calculators into non-empty [HomeCalculatorCategory] buckets sorted by [HomeCalculatorCategory.sortOrder].
+         * Built dynamically from the registry so newly added calculators appear automatically.
+         */
+        fun groupedForHome(includeDisabled: Boolean = false): List<Pair<HomeCalculatorCategory, List<CalculatorType>>> {
+            val source = if (includeDisabled) entries else enabledCalculators
+            return HomeCalculatorCategory.entries
+                .sortedBy { it.sortOrder }
+                .mapNotNull { homeCat ->
+                    val items = source.filter { it.homeCategory == homeCat }
+                    if (items.isEmpty()) null else homeCat to items
+                }
+        }
 
         fun isEnabled(type: CalculatorType): Boolean = type.isReleaseEnabled
 

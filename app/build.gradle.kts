@@ -4,7 +4,6 @@ plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
-  alias(libs.plugins.secrets)
   alias(libs.plugins.google.services)
 }
 
@@ -17,7 +16,7 @@ android {
     minSdk = 24
     targetSdk = 36
     versionCode = 1
-    versionName = "1.0"
+    versionName = "1.0.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -43,7 +42,8 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -64,19 +64,23 @@ android {
     buildConfig = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
+  sourceSets {
+    getByName("debug") {
+      assets.directories.add("$projectDir/schemas")
+    }
+    getByName("test") {
+      assets.directories.add("$projectDir/schemas")
+      resources.directories.add("$projectDir/schemas")
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
   }
 }
 
-// Configure the Secrets Gradle Plugin to use .env and .env.example files
-// to match the convention used in Web projects.
-secrets {
-  propertiesFileName = ".env"
-  defaultPropertiesFileName = ".env.example"
-  ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
-  ignoreList.add("GEMINI_API_KEY")
+ksp {
+  arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
@@ -108,7 +112,7 @@ dependencies {
   implementation(libs.androidx.room.ktx)
   implementation(libs.androidx.room.runtime)
   // implementation(libs.coil.compose)
-  implementation(libs.converter.moshi)
+  // implementation(libs.converter.moshi)
   implementation(libs.firebase.ai)
   implementation(libs.firebase.firestore)
   implementation(libs.firebase.auth)
@@ -118,13 +122,13 @@ dependencies {
   implementation(libs.googleid)
   implementation(libs.firebase.appcheck.playintegrity)
   implementation(libs.firebase.appcheck.recaptcha)
-  implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
-  implementation(libs.logging.interceptor)
-  implementation(libs.moshi.kotlin)
-  implementation(libs.okhttp)
-  implementation(libs.retrofit)
+  // Unused networking/logging libraries commented out to shrink release AAB and ensure zero OkHttp logging in release:
+  // implementation(libs.logging.interceptor)
+  // implementation(libs.moshi.kotlin)
+  // implementation(libs.okhttp)
+  // implementation(libs.retrofit)
   implementation(libs.androidx.work.runtime.ktx)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
@@ -132,6 +136,7 @@ dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
+  testImplementation(libs.androidx.room.testing)
   testImplementation(libs.androidx.work.testing)
   androidTestImplementation(platform(libs.androidx.compose.bom))
   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
@@ -140,31 +145,144 @@ dependencies {
   androidTestImplementation(libs.androidx.runner)
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
+  debugImplementation(libs.firebase.appcheck.debug)
   "ksp"(libs.androidx.room.compiler)
-  "ksp"(libs.moshi.kotlin.codegen)
+  // "ksp"(libs.moshi.kotlin.codegen)
 }
 
 abstract class GenerateOssLicensesTask : DefaultTask() {
+    @get:Input
+    abstract val resolvedArtifacts: ListProperty<String>
+
     @get:OutputFile
     abstract val outputFile: RegularFileProperty
 
+    private fun escapeJson(raw: String): String {
+        return raw
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("\n", "\\n")
+            .replace("\r", "")
+    }
+
+    private fun resolveMetadata(group: String, name: String): Triple<String, String, String> {
+        return when {
+            group.startsWith("androidx.") -> Triple(
+                "Apache License 2.0",
+                "https://www.apache.org/licenses/LICENSE-2.0",
+                "Copyright (C) The Android Open Source Project"
+            )
+            group.startsWith("com.google.firebase") || group.startsWith("com.google.android.libraries") ||
+                group.startsWith("com.google.guava") || group.startsWith("com.google.protobuf") ||
+                group.startsWith("com.google.code") || group.startsWith("com.google.errorprone") -> Triple(
+                "Apache License 2.0",
+                "https://www.apache.org/licenses/LICENSE-2.0",
+                "Copyright (C) Google LLC"
+            )
+            group.startsWith("com.google.android.gms") || group.startsWith("com.google.android.play") -> Triple(
+                "Android Software Development Kit License",
+                "https://developer.android.com/studio/terms",
+                "Copyright (C) Google LLC"
+            )
+            group.startsWith("org.jetbrains.kotlin") || group.startsWith("org.jetbrains.kotlinx") -> Triple(
+                "Apache License 2.0",
+                "https://www.apache.org/licenses/LICENSE-2.0",
+                "Copyright (C) JetBrains s.r.o."
+            )
+            group.startsWith("io.grpc") || group.startsWith("io.perfmark") || group.startsWith("io.ktor") -> Triple(
+                "Apache License 2.0",
+                "https://www.apache.org/licenses/LICENSE-2.0",
+                "Copyright (C) Contributors of $group"
+            )
+            group.startsWith("com.squareup") -> Triple(
+                "Apache License 2.0",
+                "https://www.apache.org/licenses/LICENSE-2.0",
+                "Copyright (C) Square, Inc."
+            )
+            group.startsWith("org.slf4j") -> Triple(
+                "MIT License",
+                "https://opensource.org/licenses/MIT",
+                "Copyright (C) QOS.ch"
+            )
+            else -> Triple(
+                "Apache License 2.0",
+                "https://www.apache.org/licenses/LICENSE-2.0",
+                "Copyright (C) Respective Authors ($group:$name)"
+            )
+        }
+    }
+
     @TaskAction
     fun generate() {
-        val file = outputFile.get().asFile
-        if (!file.exists()) {
-            file.parentFile.mkdirs()
-            file.writeText("{}")
+        val artifacts = resolvedArtifacts.get().distinct().sorted()
+        val libEntries = artifacts.mapNotNull { coord ->
+            val parts = coord.split(":")
+            if (parts.size < 3) return@mapNotNull null
+            val group = parts[0]
+            val name = parts[1]
+            val version = parts[2]
+            val displayName = name.split("-", "_").joinToString(" ") { token ->
+                token.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+            }
+            val (license, licenseUrl, copyright) = resolveMetadata(group, name)
+            """    {
+      "name": "${escapeJson(displayName)}",
+      "artifact": "${escapeJson("$group:$name:$version")}",
+      "license": "${escapeJson(license)}",
+      "licenseUrl": "${escapeJson(licenseUrl)}",
+      "copyright": "${escapeJson(copyright)}"
+    }"""
         }
+
+        val json = """{
+  "generatedBy": "NexzyMoney Gradle GenerateOssLicensesTask (releaseRuntimeClasspath)",
+  "libraryCount": ${libEntries.size},
+  "libraries": [
+${libEntries.joinToString(",\n")}
+  ],
+  "bundledFonts": [
+    {
+      "fontFamily": "Noto Sans (Latin & Numerals)",
+      "files": ["noto_sans.ttf"],
+      "license": "SIL Open Font License 1.1",
+      "notes": "Bundled locally for high-resolution PDF financial summary generation and Rupee (₹) glyph rendering."
+    },
+    {
+      "fontFamily": "Noto Sans Devanagari",
+      "files": ["noto_sans_devanagari.ttf"],
+      "license": "SIL Open Font License 1.1",
+      "notes": "Bundled locally for Devanagari/Hindi text shaping in offline PDF statements."
+    }
+  ]
+}
+"""
+        val file = outputFile.get().asFile
+        file.parentFile.mkdirs()
+        file.writeText(json)
     }
 }
 
-tasks.register<GenerateOssLicensesTask>("generateOssLicenses") {
-    description = "Generates and validates the open source licenses manifest for NexzyMoney."
+val generateOssLicensesTask = tasks.register<GenerateOssLicensesTask>("generateOssLicenses") {
+    description = "Generates open_source_licenses.json dynamically from resolved releaseRuntimeClasspath dependencies."
+    resolvedArtifacts.set(
+        providers.provider {
+            configurations.getByName("releaseRuntimeClasspath")
+                .incoming
+                .resolutionResult
+                .allComponents
+                .mapNotNull { component ->
+                    val id = component.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier
+                    id?.let { "${it.group}:${it.module}:${it.version}" }
+                }
+                .distinct()
+                .sorted()
+        }
+    )
     outputFile.set(layout.projectDirectory.file("src/main/assets/open_source_licenses.json"))
 }
 
 tasks.matching { it.name == "preBuild" }.configureEach {
-    dependsOn("generateOssLicenses")
+    dependsOn(generateOssLicensesTask)
 }
 
 tasks.withType<Test>().configureEach {

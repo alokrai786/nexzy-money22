@@ -3,12 +3,14 @@ package com.example
 import android.app.AlarmManager
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.testing.WorkManagerTestInitHelper
 import com.example.data.local.AppDatabase
 import com.example.data.local.entity.ReminderEntity
 import com.example.data.local.entity.ReminderFrequency
@@ -57,6 +59,7 @@ class CoreFeaturesVerificationRegressionTest {
     @Before
     fun setup() {
         context = ApplicationProvider.getApplicationContext()
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
         context.getSharedPreferences("nexzy_money_savings_goals", Context.MODE_PRIVATE)
             .edit()
             .clear()
@@ -233,8 +236,10 @@ class CoreFeaturesVerificationRegressionTest {
             }
         }
 
+        composeTestRule.onNodeWithTag("profile_tab_screen")
+            .performScrollToNode(hasTestTag("profile_privacy_policy_row"))
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("profile_privacy_policy_row")
-            .performScrollTo()
             .assertIsDisplayed()
             .performClick()
 

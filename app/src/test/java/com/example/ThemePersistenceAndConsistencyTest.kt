@@ -119,11 +119,12 @@ class ThemePersistenceAndConsistencyTest {
     }
 
     @Test
-    fun `NexzyMoneyTheme uses Light mode by default and applies Purple primary and Green secondary`() {
+    fun `NexzyMoneyTheme uses Light mode by default and applies Midnight Indigo primary, Emerald secondary, and Gold tertiary`() {
         var resolvedDark = true
         var resolvedMode: ThemeMode? = null
         var lightPrimary = Color.Unspecified
         var lightSecondary = Color.Unspecified
+        var lightTertiary = Color.Unspecified
 
         composeTestRule.setContent {
             NexzyMoneyTheme {
@@ -131,22 +132,25 @@ class ThemePersistenceAndConsistencyTest {
                 resolvedMode = LocalThemeMode.current
                 lightPrimary = MaterialTheme.colorScheme.primary
                 lightSecondary = MaterialTheme.colorScheme.secondary
+                lightTertiary = MaterialTheme.colorScheme.tertiary
             }
         }
         composeTestRule.waitForIdle()
 
         assertFalse(resolvedDark)
         assertEquals(ThemeMode.LIGHT, resolvedMode)
-        assertEquals(Color(0xFF7C3AED), lightPrimary)
-        assertEquals(Color(0xFF059669), lightSecondary)
+        assertEquals(Color(0xFF1E2A78), lightPrimary)
+        assertEquals(Color(0xFF0FA968), lightSecondary)
+        assertEquals(Color(0xFFF2B233), lightTertiary)
     }
 
     @Test
-    fun `NexzyMoneyTheme applies Purple primary and Green secondary in Dark mode`() {
+    fun `NexzyMoneyTheme applies Midnight Indigo primary, Emerald secondary, and Gold tertiary in Dark mode`() {
         var resolvedDark = false
         var resolvedMode: ThemeMode? = null
         var darkPrimary = Color.Unspecified
         var darkSecondary = Color.Unspecified
+        var darkTertiary = Color.Unspecified
 
         composeTestRule.setContent {
             NexzyMoneyTheme(themeMode = ThemeMode.DARK) {
@@ -154,14 +158,16 @@ class ThemePersistenceAndConsistencyTest {
                 resolvedMode = LocalThemeMode.current
                 darkPrimary = MaterialTheme.colorScheme.primary
                 darkSecondary = MaterialTheme.colorScheme.secondary
+                darkTertiary = MaterialTheme.colorScheme.tertiary
             }
         }
         composeTestRule.waitForIdle()
 
         assertTrue(resolvedDark)
         assertEquals(ThemeMode.DARK, resolvedMode)
-        assertEquals(Color(0xFFA78BFA), darkPrimary)
-        assertEquals(Color(0xFF34D399), darkSecondary)
+        assertEquals(Color(0xFF8FA2FF), darkPrimary)
+        assertEquals(Color(0xFF35D38F), darkSecondary)
+        assertEquals(Color(0xFFFFC857), darkTertiary)
     }
 
     @Test

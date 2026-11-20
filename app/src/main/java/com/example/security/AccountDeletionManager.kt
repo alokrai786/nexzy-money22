@@ -197,10 +197,29 @@ internal class FirebaseAccountDeletionBackend(
     }
 }
 
+data class LocalDataDeletionReport(
+    val clearedRoomTables: Int,
+    val clearedPreferencesCount: Int,
+    val deletedCacheFilesCount: Int
+)
+
+sealed interface CompleteDataDeletionResult {
+    data class Success(
+        val localReport: LocalDataDeletionReport,
+        val cloudAccountDeleted: Boolean,
+        val cloudDeletedDocumentCount: Int
+    ) : CompleteDataDeletionResult
+
+    data class CloudActionRequired(
+        val reason: AccountDeletionResult
+    ) : CompleteDataDeletionResult
+}
+
 /**
- * Deletes the currently signed-in user's owned Firestore cloud records and Firebase Authentication account.
+ * Deletes the currently signed-in user's owned Firestore cloud records and Firebase Authentication account,
+ * and supports full local on-device data erasure ("Delete My Data").
  *
- * Strictly scoped to:
+ * Cloud deletion is strictly scoped to:
  * - /users/{uid}/savingsGoals
  * - /users/{uid}/currencyConversions
  * - /users/{uid}/reminders
@@ -216,7 +235,114 @@ object AccountDeletionManager {
         "currencyConversions",
         "reminders"
     )
+    private val LOCAL_PREFERENCE_FILES = listOf(
+        "nexzy_money_emi_reminders",
+        "nexzy_money_favorites_prefs",
+        "nexzy_money_savings_goals",
+        "nexzy_ai_token_prefs",
+        "nexzy_security_prefs",
+        "nexzy_theme_preferences",
+        "oem_battery_guide_prefs"
+    )
     private const val FRESH_LOGIN_WINDOW_MS = 4 * 60_000L
+
+    suspend fun deleteAllLocalData(context: Context): LocalDataDeletionReport = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext
+        var clearedTables = 0
+
+        // 1. Wipe all user-authored Room tables (keep statutory reference rules & exchange-rate cache intact)
+        runCatching {
+            val db = com.example.data.local.AppDatabase.getInstance(appContext)
+            val existingReminders = runCatching { db.reminderDao().getAllReminders() }.getOrDefault(emptyList())
+            existingReminders.forEach { reminder ->
+                runCatching { com.example.utils.ReminderScheduler.cancelInexactAlarm(appContext, reminder.id) }
+            }
+            db.historyDao().clearAllHistory()
+            clearedTables++
+            db.savedCalculationPlanDao().deleteAllPlans()
+            clearedTables++
+            db.reminderDao().deleteAll()
+            clearedTables++
+            db.goalContributionDao().clearAllContributions()
+            clearedTables++
+            db.savingsGoalDao().clearAllGoals()
+            clearedTables++
+            db.currencyConversionDao().clearAllConversions()
+            clearedTables++
+            db.aiFeedbackDao().clearAllFeedback()
+            clearedTables++
+        }.onFailure { err ->
+            runCatching { Log.e(TAG, "Error clearing local Room tables", err) }
+        }
+
+        // 2. Clear all local user SharedPreferences
+        var clearedPrefs = 0
+        for (prefName in LOCAL_PREFERENCE_FILES) {
+            runCatching {
+                appContext.getSharedPreferences(prefName, Context.MODE_PRIVATE)
+                    .edit()
+                    .clear()
+                    .commit()
+                clearedPrefs++
+            }
+        }
+
+        // 3. Delete cached share PDFs/images generated in cacheDir
+        var deletedCacheFiles = 0
+        runCatching {
+            val shareDirs = listOf(
+                java.io.File(appContext.cacheDir, "shared_pdfs"),
+                java.io.File(appContext.cacheDir, "shared_cards"),
+                java.io.File(appContext.cacheDir, "shared_images")
+            )
+            shareDirs.filter { it.exists() }.forEach { dir ->
+                dir.listFiles()?.forEach { file ->
+                    if (file.delete()) deletedCacheFiles++
+                }
+            }
+            appContext.cacheDir.listFiles()?.forEach { file ->
+                if (file.isFile && (file.name.endsWith(".pdf") || file.name.endsWith(".png"))) {
+                    if (file.delete()) deletedCacheFiles++
+                }
+            }
+        }
+
+        LocalDataDeletionReport(
+            clearedRoomTables = clearedTables,
+            clearedPreferencesCount = clearedPrefs,
+            deletedCacheFilesCount = deletedCacheFiles
+        )
+    }
+
+    suspend fun deleteAllLocalAndCloudData(
+        context: Context,
+        activity: Activity?,
+        nowEpochMs: Long = System.currentTimeMillis()
+    ): CompleteDataDeletionResult {
+        val signedIn = runCatching { FirebaseAuth.getInstance().currentUser != null }.getOrDefault(false)
+        if (signedIn) {
+            when (val cloudResult = deleteAccountAndCloudData(context, activity, nowEpochMs)) {
+                is AccountDeletionResult.Success -> {
+                    val localReport = deleteAllLocalData(context)
+                    return CompleteDataDeletionResult.Success(
+                        localReport = localReport,
+                        cloudAccountDeleted = true,
+                        cloudDeletedDocumentCount = cloudResult.deletedDocumentCount
+                    )
+                }
+                else -> {
+                    return CompleteDataDeletionResult.CloudActionRequired(cloudResult)
+                }
+            }
+        } else {
+            val localReport = deleteAllLocalData(context)
+            return CompleteDataDeletionResult.Success(
+                localReport = localReport,
+                cloudAccountDeleted = false,
+                cloudDeletedDocumentCount = 0
+            )
+        }
+    }
 
     suspend fun deleteAccountAndCloudData(
         context: Context,

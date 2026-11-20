@@ -29,8 +29,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.domain.calculator.UnifiedEmiEngine
 import com.example.model.EmiLoanCategory
 import com.example.model.EmiReminderItem
+import com.example.model.LoanTermsCalculatorPrefill
 import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
@@ -39,6 +41,7 @@ import com.example.utils.FinancialCalculators
 import java.util.UUID
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 private data class LoanPreset(
     val title: String,
@@ -54,6 +57,8 @@ private data class LoanPreset(
 fun LoanEmiCalculatorScreen(
     onOpenEmiCalendar: () -> Unit = {},
     onConsultAi: (String) -> Unit = {},
+    prefill: LoanTermsCalculatorPrefill? = null,
+    onClearPrefill: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -74,16 +79,51 @@ fun LoanEmiCalculatorScreen(
     var selectedCategory by remember { mutableStateOf(loanPresets[0].category) }
     var activeModeIndex by remember { mutableIntStateOf(0) } // 0: Standard EMI, 1: Prepay Saver
 
-    // Input States
-    var principalText by remember { mutableStateOf("4500000") }
-    var interestRateText by remember { mutableStateOf("8.5") }
-    var tenureYearsText by remember { mutableStateOf("20") }
-    var isTenureInMonths by remember { mutableStateOf(false) }
+    // Input States (when prefill is supplied, missing fields are intentionally left blank — never guessed)
+    var principalText by remember {
+        mutableStateOf(
+            if (prefill != null) prefill.principal?.roundToLong()?.toString().orEmpty() else "4500000"
+        )
+    }
+    var interestRateText by remember {
+        mutableStateOf(
+            if (prefill != null) prefill.annualRatePercent?.let {
+                if (it % 1.0 == 0.0) it.toInt().toString() else String.format(java.util.Locale.US, "%.2f", it)
+            }.orEmpty() else "8.5"
+        )
+    }
+    var tenureYearsText by remember {
+        mutableStateOf(
+            if (prefill != null) prefill.tenureMonths?.toString().orEmpty() else "20"
+        )
+    }
+    var isTenureInMonths by remember { mutableStateOf(prefill != null) }
+    var processingFeeText by remember {
+        mutableStateOf(prefill?.processingFeeAmount?.roundToLong()?.toString().orEmpty())
+    }
+    var otherUpfrontChargesText by remember {
+        mutableStateOf(prefill?.otherUpfrontCharges?.roundToLong()?.toString().orEmpty())
+    }
+    var isFromDocumentPrefill by remember { mutableStateOf(prefill != null) }
     var isOldTaxRegimeSelected by remember { mutableStateOf(false) }
+
+    LaunchedEffect(prefill) {
+        if (prefill != null) {
+            isFromDocumentPrefill = true
+            isTenureInMonths = true
+            principalText = prefill.principal?.roundToLong()?.toString().orEmpty()
+            interestRateText = prefill.annualRatePercent?.let {
+                if (it % 1.0 == 0.0) it.toInt().toString() else String.format(java.util.Locale.US, "%.2f", it)
+            }.orEmpty()
+            tenureYearsText = prefill.tenureMonths?.toString().orEmpty()
+            processingFeeText = prefill.processingFeeAmount?.roundToLong()?.toString().orEmpty()
+            otherUpfrontChargesText = prefill.otherUpfrontCharges?.roundToLong()?.toString().orEmpty()
+        }
+    }
 
     // Recurring Reminder Inline States
     var reminderLoanTitle by remember { mutableStateOf("Home Loan EMI") }
-    var reminderLenderName by remember { mutableStateOf("HDFC Bank") }
+    var reminderLenderName by remember { mutableStateOf(prefill?.lenderName ?: "HDFC Bank") }
     var reminderDueDay by remember { mutableIntStateOf(5) }
     var reminderIsAutoDebit by remember { mutableStateOf(true) }
     var reminderAdvanceDays by remember { mutableIntStateOf(2) }
@@ -93,29 +133,71 @@ fun LoanEmiCalculatorScreen(
         mutableIntStateOf(EmiReminderManager.getAllReminders(context).size)
     }
 
+    // Track missing required fields when prefilled from a document (never guess!)
+    val missingPrefillFields = remember(isFromDocumentPrefill, principalText, interestRateText, tenureYearsText) {
+        if (!isFromDocumentPrefill) {
+            emptyList()
+        } else {
+            buildList {
+                if ((principalText.toDoubleOrNull() ?: 0.0) <= 0.0) add("Loan Amount")
+                if ((interestRateText.toDoubleOrNull() ?: -1.0) < 0.0 || interestRateText.isBlank()) add("Interest Rate")
+                if ((tenureYearsText.toIntOrNull() ?: 0) <= 0) add("Tenure")
+            }
+        }
+    }
+    val hasCompleteInputs = missingPrefillFields.isEmpty()
+
     // Parsed input values with fallback limits
-    val principal = (principalText.toDoubleOrNull() ?: 4_500_000.0).coerceIn(10_000.0, 100_000_000.0)
-    val interestRate = (interestRateText.toDoubleOrNull() ?: 8.5).coerceIn(1.0, 35.0)
-    val tenureYears = if (isTenureInMonths) {
-        val months = (tenureYearsText.toIntOrNull() ?: 240).coerceIn(6, 480)
-        max(1, (months / 12.0).roundToInt())
+    val principal = if (isFromDocumentPrefill) {
+        (principalText.toDoubleOrNull() ?: 0.0).coerceIn(0.0, 100_000_000.0)
     } else {
-        (tenureYearsText.toIntOrNull() ?: 20).coerceIn(1, 40)
+        (principalText.toDoubleOrNull() ?: 4_500_000.0).coerceIn(10_000.0, 100_000_000.0)
+    }
+    val interestRate = if (isFromDocumentPrefill) {
+        (interestRateText.toDoubleOrNull() ?: 0.0).coerceIn(0.0, 48.0)
+    } else {
+        (interestRateText.toDoubleOrNull() ?: 8.5).coerceIn(1.0, 35.0)
     }
     val tenureTotalMonths = if (isTenureInMonths) {
-        (tenureYearsText.toIntOrNull() ?: 240).coerceIn(6, 480)
+        (tenureYearsText.toIntOrNull() ?: if (isFromDocumentPrefill) 0 else 240).coerceIn(1, 480)
     } else {
-        tenureYears * 12
+        val yrs = (tenureYearsText.toIntOrNull() ?: if (isFromDocumentPrefill) 0 else 20).coerceIn(1, 40)
+        yrs * 12
     }
+    val tenureYears = max(1, (tenureTotalMonths / 12.0).roundToInt())
 
-    // Accurate calculation
-    val emiResult = remember(principal, interestRate, tenureYears) {
-        FinancialCalculators.calculateHomeLoanEmi(
-            principal = principal,
-            annualRate = interestRate,
-            tenureYears = tenureYears
-        )
+    val processingFeeAmount = (processingFeeText.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+    val otherUpfrontCharges = (otherUpfrontChargesText.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+    val totalUpfrontFees = processingFeeAmount + otherUpfrontCharges
+
+    // Accurate calculation reusing existing UnifiedEmiEngine (exact months) and FinancialCalculators (years)
+    val emiResult = remember(principal, interestRate, tenureTotalMonths, tenureYears, isTenureInMonths, hasCompleteInputs) {
+        if (!hasCompleteInputs || principal <= 0.0) {
+            com.example.model.EmiResult(0.0, 0.0, 0.0, 0.5f, 0.5f)
+        } else if (isTenureInMonths) {
+            val unified = UnifiedEmiEngine.calculateEmiMonths(
+                principal = principal,
+                annualRatePercent = interestRate,
+                months = tenureTotalMonths
+            )
+            val pRatio = if (unified.totalPayment > 0.0) (principal / unified.totalPayment).toFloat() else 0.5f
+            val iRatio = if (unified.totalPayment > 0.0) (unified.totalInterest / unified.totalPayment).toFloat() else 0.5f
+            com.example.model.EmiResult(
+                monthlyEmi = unified.monthlyEmi,
+                totalInterest = unified.totalInterest,
+                totalPayment = unified.totalPayment,
+                principalRatio = pRatio,
+                interestRatio = iRatio
+            )
+        } else {
+            FinancialCalculators.calculateHomeLoanEmi(
+                principal = principal,
+                annualRate = interestRate,
+                tenureYears = tenureYears
+            )
+        }
     }
+    val totalRealCostWithFees = emiResult.totalPayment + totalUpfrontFees
 
     // Amortization Schedule
     val amortizationSchedule = remember(principal, interestRate, tenureYears) {
@@ -145,10 +227,75 @@ fun LoanEmiCalculatorScreen(
     }
 
     // Standard Result Data contract
-    val standardData = remember(principal, interestRate, tenureYears, emiResult, amortizationSchedule) {
+    val standardData = remember(
+        principal,
+        interestRate,
+        tenureYears,
+        tenureTotalMonths,
+        emiResult,
+        totalUpfrontFees,
+        totalRealCostWithFees,
+        amortizationSchedule
+    ) {
         val interestRatioPercent = if (emiResult.totalPayment > 0) {
             (emiResult.totalInterest / emiResult.totalPayment * 100.0)
         } else 0.0
+
+        val baseBreakdown = buildList {
+            add(
+                ResultBreakdownItem(
+                    label = "Monthly EMI",
+                    value = "${CurrencyFormatter.formatInr(emiResult.monthlyEmi)} / mo",
+                    color = EmeraldPrimary,
+                    isPrimaryHighlight = true
+                )
+            )
+            add(
+                ResultBreakdownItem(
+                    label = "Principal Loan Amount",
+                    value = CurrencyFormatter.formatInr(principal),
+                    color = Color(0xFF38BDF8),
+                    isPrimaryHighlight = true
+                )
+            )
+            add(
+                ResultBreakdownItem(
+                    label = "Total Interest Payable",
+                    value = CurrencyFormatter.formatInr(emiResult.totalInterest),
+                    color = Color(0xFFF43F5E),
+                    isPrimaryHighlight = true
+                )
+            )
+            if (totalUpfrontFees > 0.0) {
+                add(
+                    ResultBreakdownItem(
+                        label = "Total Upfront Fees (Processing + Other)",
+                        value = CurrencyFormatter.formatInr(totalUpfrontFees),
+                        color = AmberAccent,
+                        isPrimaryHighlight = true
+                    )
+                )
+            }
+            add(
+                ResultBreakdownItem(
+                    label = if (totalUpfrontFees > 0.0) {
+                        "Total Amount Payable (Principal + Interest + Fees)"
+                    } else {
+                        "Total Amount Payable (Principal + Interest)"
+                    },
+                    value = CurrencyFormatter.formatInr(totalRealCostWithFees),
+                    color = Color(0xFFFBBF24),
+                    isPrimaryHighlight = true
+                )
+            )
+            add(
+                ResultBreakdownItem(
+                    label = "Interest-to-Principal Multiplier",
+                    value = "${String.format(java.util.Locale.US, "%.2f", if (principal > 0) emiResult.totalInterest / principal else 0.0)}x of Principal",
+                    color = Color(0xFFA78BFA)
+                )
+            )
+        }
 
         StandardResultData(
             calculatorTitle = "Loan EMI & Amortization Calculator",
@@ -158,41 +305,15 @@ fun LoanEmiCalculatorScreen(
             highlightBadgeText = "${String.format(java.util.Locale.US, "%.1f", interestRatioPercent)}% Interest Ratio",
             primaryResultLabel = "Equated Monthly Installment (EMI)",
             primaryResultValue = "${CurrencyFormatter.formatInr(emiResult.monthlyEmi)} / mo",
-            primaryResultSubValue = "Total Interest: ${CurrencyFormatter.formatCompactInr(emiResult.totalInterest)} | Total Repayment: ${CurrencyFormatter.formatCompactInr(emiResult.totalPayment)}",
+            primaryResultSubValue = if (totalUpfrontFees > 0.0) {
+                "Interest: ${CurrencyFormatter.formatCompactInr(emiResult.totalInterest)} • Fees: ${CurrencyFormatter.formatCompactInr(totalUpfrontFees)} • Total: ${CurrencyFormatter.formatCompactInr(totalRealCostWithFees)}"
+            } else {
+                "Total Interest: ${CurrencyFormatter.formatCompactInr(emiResult.totalInterest)} | Total Repayment: ${CurrencyFormatter.formatCompactInr(emiResult.totalPayment)}"
+            },
             chartSlices = chartSlices,
             chartCenterTitle = CurrencyFormatter.formatCompactInr(emiResult.monthlyEmi),
             chartCenterSubtitle = "EMI / mo",
-            breakdownItems = listOf(
-                ResultBreakdownItem(
-                    label = "Monthly EMI",
-                    value = "${CurrencyFormatter.formatInr(emiResult.monthlyEmi)} / mo",
-                    color = EmeraldPrimary,
-                    isPrimaryHighlight = true
-                ),
-                ResultBreakdownItem(
-                    label = "Principal Loan Amount",
-                    value = CurrencyFormatter.formatInr(principal),
-                    color = Color(0xFF38BDF8),
-                    isPrimaryHighlight = true
-                ),
-                ResultBreakdownItem(
-                    label = "Total Interest Payable",
-                    value = CurrencyFormatter.formatInr(emiResult.totalInterest),
-                    color = Color(0xFFF43F5E),
-                    isPrimaryHighlight = true
-                ),
-                ResultBreakdownItem(
-                    label = "Total Amount Payable (Principal + Interest)",
-                    value = CurrencyFormatter.formatInr(emiResult.totalPayment),
-                    color = Color(0xFFFBBF24),
-                    isPrimaryHighlight = true
-                ),
-                ResultBreakdownItem(
-                    label = "Interest-to-Principal Multiplier",
-                    value = "${String.format(java.util.Locale.US, "%.2f", if (principal > 0) emiResult.totalInterest / principal else 0.0)}x of Principal",
-                    color = Color(0xFFA78BFA)
-                )
-            ),
+            breakdownItems = baseBreakdown,
             metricChips = listOf(
                 ResultMetricChip("Loan Amount", CurrencyFormatter.formatCompactInr(principal), Icons.Default.Home),
                 ResultMetricChip("Interest Rate", "${String.format(java.util.Locale.US, "%.2f", interestRate)}% p.a.", Icons.Default.TrendingUp),
@@ -298,6 +419,68 @@ fun LoanEmiCalculatorScreen(
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = EmeraldPrimary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 1B. Prefill Banner when opened from "Explain My Loan / Card Terms"
+        if (isFromDocumentPrefill) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (isDark) Color(0x2210B981) else Color(0xFFECFDF5),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("loan_emi_prefill_banner")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.FindInPage,
+                            contentDescription = null,
+                            tint = EmeraldPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = "Numbers pre-filled from your loan document",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = if (missingPrefillFields.isNotEmpty()) {
+                                    "Missing from document: ${missingPrefillFields.joinToString(", ")}. Please enter those fields below to see your real cost."
+                                } else {
+                                    "Verify the extracted loan amount, rate, tenure, and upfront fees below to see your real cost."
+                                },
+                                fontSize = 12.sp,
+                                color = TextSecondary,
+                                lineHeight = 17.sp
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                isFromDocumentPrefill = false
+                                onClearPrefill()
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Dismiss document prefill banner",
+                                tint = TextSecondary,
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
@@ -699,16 +882,102 @@ fun LoanEmiCalculatorScreen(
                             )
                         }
                     }
+
+                    // Input 4: Optional Upfront Fees (Processing Fee & Other Charges — shown when prefilled or entered)
+                    if (isFromDocumentPrefill || totalUpfrontFees > 0.0) {
+                        HorizontalDivider(color = Color(0x1AFFFFFF))
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Upfront Fees & Charges (Optional)",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = TextSecondary
+                                )
+                                Text(
+                                    text = CurrencyFormatter.formatInr(totalUpfrontFees),
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AmberAccent
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = processingFeeText,
+                                    onValueChange = { processingFeeText = it.filter { ch -> ch.isDigit() } },
+                                    label = { Text("Processing Fee", fontSize = 12.sp) },
+                                    prefix = { Text("₹ ", fontWeight = FontWeight.Bold, color = AmberAccent) },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("input_loan_processing_fee"),
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                OutlinedTextField(
+                                    value = otherUpfrontChargesText,
+                                    onValueChange = { otherUpfrontChargesText = it.filter { ch -> ch.isDigit() } },
+                                    label = { Text("Other Upfront", fontSize = 12.sp) },
+                                    prefix = { Text("₹ ", fontWeight = FontWeight.Bold, color = AmberAccent) },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("input_loan_other_upfront_charges"),
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
 
-        // 4. Standardized Fintech Results Card (with Amortization & Chart)
+        // 4. Standardized Fintech Results Card (or prompt if prefilled fields are missing)
         item {
-            StandardCalculatorResultCard(
-                data = standardData,
-                modifier = Modifier.testTag("standard_result_loan_emi")
-            )
+            if (!hasCompleteInputs) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (isDark) Color(0x26F59E0B) else Color(0xFFFFFBEB),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, AmberAccent.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("loan_emi_missing_inputs_prompt")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.EditNote,
+                            contentDescription = null,
+                            tint = AmberAccent,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Text(
+                            text = "Please fill in ${missingPrefillFields.joinToString(", ")} above to calculate your EMI, total interest, fees, and total amount payable.",
+                            fontSize = 13.5.sp,
+                            color = TextPrimary,
+                            lineHeight = 20.sp
+                        )
+                    }
+                }
+            } else {
+                StandardCalculatorResultCard(
+                    data = standardData,
+                    modifier = Modifier.testTag("standard_result_loan_emi")
+                )
+            }
         }
 
         // 4B. Home Loan Tax Benefits (Section 24b & 80C) - Only for Home chip

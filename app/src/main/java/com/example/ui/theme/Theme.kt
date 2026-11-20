@@ -9,67 +9,67 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import com.example.utils.ThemeMode
 
-// NexzyMoney Dark Color Scheme (Primary: Purple, Secondary: Green)
+// NexzyMoney Dark Color Scheme (Midnight Indigo + Emerald + Gold)
 private val NexzyMoneyDarkColorScheme = darkColorScheme(
-    primary = Color(0xFFA78BFA), // Luminous Brand Purple
-    onPrimary = Color(0xFF1E103C),
-    primaryContainer = Color(0xFF3B1D7A),
-    onPrimaryContainer = Color(0xFFEDE9FE),
+    primary = MidnightIndigoDark,           // #8FA2FF
+    onPrimary = Color(0xFF0E1747),
+    primaryContainer = Color(0xFF283585),
+    onPrimaryContainer = Color(0xFFE3E8FF),
 
-    secondary = Color(0xFF34D399), // Vibrant Brand Green
-    onSecondary = Color(0xFF022C22),
-    secondaryContainer = Color(0xFF064E3B),
-    onSecondaryContainer = Color(0xFFD1FAE5),
+    secondary = EmeraldSecondaryDark,       // #35D38F
+    onSecondary = Color(0xFF042919),
+    secondaryContainer = Color(0xFF0B462E),
+    onSecondaryContainer = Color(0xFFC8F7E1),
 
-    tertiary = Color(0xFF00F2FE), // Cyan Accent
-    onTertiary = Color(0xFF041922),
-    tertiaryContainer = Color(0xFF083344),
-    onTertiaryContainer = Color(0xFF67E8F9),
+    tertiary = GoldTertiaryDark,            // #FFC857
+    onTertiary = GoldOnTertiary,            // #1B1B1F
+    tertiaryContainer = Color(0xFF523C08),
+    onTertiaryContainer = Color(0xFFFFEAB8),
 
-    background = Color(0xFF0A0F1D), // Deep Cyber Midnight
-    onBackground = Color(0xFFF8FAFC),
+    background = DarkBackground,            // #0B1020
+    onBackground = DarkOnSurface,           // #E8ECF8
 
-    surface = Color(0xFF10172A), // Slate Surface
-    onSurface = Color(0xFFF8FAFC),
-    surfaceVariant = Color(0xFF162238),
-    onSurfaceVariant = Color(0xFF94A3B8),
+    surface = DarkSurfaceColor,             // #141A2E
+    onSurface = DarkOnSurface,              // #E8ECF8
+    surfaceVariant = DarkSurfaceVariantColor, // #1E2640
+    onSurfaceVariant = DarkOnSurfaceVariant,  // #B4BED8
 
-    outline = Color(0x44A78BFA),
-    outlineVariant = Color(0x1FFFFFFF),
+    outline = Color(0xFF47537A),
+    outlineVariant = Color(0xFF283252),
 
-    error = Color(0xFFFF3366),
+    error = SemanticError,                  // #E5484D
     onError = Color.White
 )
 
-// NexzyMoney Light Color Scheme (Primary: Purple, Secondary: Green)
+// NexzyMoney Light Color Scheme (Midnight Indigo + Emerald + Gold)
 private val NexzyMoneyLightColorScheme = lightColorScheme(
-    primary = Color(0xFF7C3AED), // Rich Brand Purple
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFEDE9FE),
-    onPrimaryContainer = Color(0xFF4C1D95),
+    primary = MidnightIndigoLight,          // #1E2A78
+    onPrimary = Color.White,                // #FFFFFF
+    primaryContainer = Color(0xFFE0E5FF),
+    onPrimaryContainer = Color(0xFF141D57),
 
-    secondary = Color(0xFF059669), // Rich Brand Green
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD1FAE5),
-    onSecondaryContainer = Color(0xFF064E3B),
+    secondary = EmeraldSecondaryLight,      // #0FA968
+    onSecondary = Color.White,              // #FFFFFF
+    secondaryContainer = Color(0xFFD6F5E6),
+    onSecondaryContainer = Color(0xFF064E30),
 
-    tertiary = Color(0xFF0891B2), // Teal Accent
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFE0F2FE),
-    onTertiaryContainer = Color(0xFF0C4A6E),
+    tertiary = GoldTertiaryLight,           // #F2B233
+    onTertiary = GoldOnTertiary,            // #1B1B1F
+    tertiaryContainer = Color(0xFFFFF2CC),
+    onTertiaryContainer = Color(0xFF5C3D00),
 
-    background = Color(0xFFF8FAFC), // Crisp Canvas
-    onBackground = Color(0xFF0F172A),
+    background = LightBackground,           // #F5F7FC
+    onBackground = LightOnSurface,          // #121829
 
-    surface = Color(0xFFFFFFFF), // Pure White Elevated Cards
-    onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFF1F5F9),
-    onSurfaceVariant = Color(0xFF475569),
+    surface = LightSurface,                 // #FFFFFF
+    onSurface = LightOnSurface,             // #121829
+    surfaceVariant = LightSurfaceVariant,   // #E9EDF8
+    onSurfaceVariant = LightOnSurfaceVariant, // #424B66
 
-    outline = Color(0x447C3AED),
-    outlineVariant = Color(0xFFE2E8F0),
+    outline = Color(0xFF6F7A99),
+    outlineVariant = Color(0xFFD5DCEF),
 
-    error = Color(0xFFE11D48),
+    error = SemanticError,                  // #E5484D
     onError = Color.White
 )
 

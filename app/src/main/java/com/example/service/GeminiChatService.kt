@@ -56,12 +56,15 @@ object GeminiChatService {
         return supportedModels.firstOrNull { it.modelId == candidate }?.modelId ?: DEFAULT_MODEL_ID
     }
 
+    const val MIN_REQUEST_INTERVAL_MS = 3_000L
+
     private const val SYSTEM_INSTRUCTION =
-        "You are NexzyMoney AI, a certified Indian personal finance, wealth planning, and tax strategy advisor. " +
-            "You provide accurate, practical, actionable, and friendly financial guidance. " +
+        "You are NexzyMoney AI, an educational Indian personal finance assistant. " +
+            "You are NOT a SEBI-registered investment adviser, chartered accountant, tax advisor, or lender. " +
+            "All outputs are educational estimates for planning purposes only and not financial, tax, or investment advice. " +
             "Format Indian currency amounts clearly in Rupees (₹) using Lakhs and Crores (e.g. ₹50,000, ₹5 Lakhs, ₹1.5 Crore). " +
-            "Help users with SIP calculations, equity vs debt mutual funds, Union Budget New vs Old Tax Regime, home loan EMIs, " +
-            "prepayment math, emergency funds, and retirement planning. Keep explanations structured with bullet points and bold highlights."
+            "Help users understand SIP compounding math, equity vs debt mutual fund concepts, Union Budget New vs Old Tax Regime rules, " +
+            "home loan EMI prepayment math, emergency funds, and retirement planning. Keep explanations structured with bullet points."
 
     private val defaultGateway = AiInferenceGateway { modelId, systemInstruction, history, userMessage ->
         val config = generationConfig {
@@ -93,8 +96,16 @@ object GeminiChatService {
     @Volatile
     internal var aiGateway: AiInferenceGateway = defaultGateway
 
+    @Volatile
+    private var lastSuccessTimestampMs: Long = 0L
+
+    internal fun resetRateLimit() {
+        lastSuccessTimestampMs = 0L
+    }
+
     internal fun resetGateway() {
         aiGateway = defaultGateway
+        lastSuccessTimestampMs = 0L
     }
 
     internal fun buildEffectiveSystemInstruction(verifiedRulesContext: String?): String {
@@ -135,11 +146,20 @@ object GeminiChatService {
         history: List<ChatMessage>,
         userMessage: String,
         modelName: String = DEFAULT_MODEL_ID,
-        verifiedRulesContext: String? = null
+        verifiedRulesContext: String? = null,
+        nowEpochMs: Long = System.currentTimeMillis()
     ): Result<String> = withContext(Dispatchers.IO) {
         val trimmedPrompt = userMessage.trim()
         if (trimmedPrompt.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("Please enter a financial question first."))
+        }
+
+        val elapsedSinceLastSuccess = nowEpochMs - lastSuccessTimestampMs
+        if (lastSuccessTimestampMs > 0L && elapsedSinceLastSuccess in 0 until MIN_REQUEST_INTERVAL_MS) {
+            val waitSeconds = ((MIN_REQUEST_INTERVAL_MS - elapsedSinceLastSuccess) + 999L) / 1000L
+            return@withContext Result.failure(
+                IllegalStateException("Rate limit active: please wait ${waitSeconds}s before sending another AI request.")
+            )
         }
 
         val resolvedModel = resolveModelId(modelName)
@@ -155,6 +175,7 @@ object GeminiChatService {
             )
 
             if (!reply.isNullOrBlank()) {
+                lastSuccessTimestampMs = nowEpochMs
                 Result.success(reply.trim())
             } else {
                 safeLogW("Firebase AI returned an empty response for model=$resolvedModel")

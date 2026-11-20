@@ -34,22 +34,86 @@ import com.example.ui.components.StandardResultData
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
 import com.example.utils.StockAverageCalculator
+import com.example.utils.StockBrokerageMode
+import com.example.utils.StockChargeConfig
+import com.example.utils.StockTradeSegment
+import com.example.utils.StockTradeSide
 import java.util.UUID
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StockAverageCalculatorView(
     modifier: Modifier = Modifier
 ) {
+    // 0. Configurable Indian Statutory & Broker Charge Settings
+    var tradeSegment by remember { mutableStateOf(StockTradeSegment.DELIVERY) }
+    var brokerageMode by remember { mutableStateOf(StockBrokerageMode.FLAT_PER_ORDER) }
+    var brokerageFlatText by remember { mutableStateOf("20") }
+    var brokeragePercentText by remember { mutableStateOf("0.03") }
+    var exchangeChargePercentText by remember { mutableStateOf("0.00297") }
+    var dpChargePerScripText by remember { mutableStateOf("15.93") }
+    var sellScripCountText by remember { mutableStateOf("1") }
+
+    val chargeConfig = remember(
+        tradeSegment,
+        brokerageMode,
+        brokerageFlatText,
+        brokeragePercentText,
+        exchangeChargePercentText,
+        dpChargePerScripText
+    ) {
+        StockChargeConfig(
+            segment = tradeSegment,
+            brokerageMode = brokerageMode,
+            brokerageFlatPerOrder = brokerageFlatText.toDoubleOrNull() ?: 0.0,
+            brokeragePercent = brokeragePercentText.toDoubleOrNull() ?: 0.0,
+            exchangeChargePercent = exchangeChargePercentText.toDoubleOrNull()
+                ?: StockAverageCalculator.DEFAULT_NSE_EXCHANGE_CHARGE_PERCENT,
+            dpChargePerSellScrip = dpChargePerScripText.toDoubleOrNull() ?: 0.0
+        )
+    }
+
     // 1. Stock Purchase Lots (Multiple Transactions)
     var purchaseLots by remember {
         mutableStateOf(
             listOf(
-                StockPurchaseLot(id = UUID.randomUUID().toString(), lotNumber = 1, date = "10 Jan 2026", pricePerShare = 520.0, quantity = 100, transactionCharges = 35.0),
-                StockPurchaseLot(id = UUID.randomUUID().toString(), lotNumber = 2, date = "15 Feb 2026", pricePerShare = 480.0, quantity = 150, transactionCharges = 42.0),
-                StockPurchaseLot(id = UUID.randomUUID().toString(), lotNumber = 3, date = "20 Mar 2026", pricePerShare = 440.0, quantity = 250, transactionCharges = 58.0)
+                StockPurchaseLot(
+                    id = UUID.randomUUID().toString(),
+                    lotNumber = 1,
+                    date = "10 Jan 2026",
+                    pricePerShare = 520.0,
+                    quantity = 100,
+                    transactionCharges = StockAverageCalculator.calculateTransactionCharges(
+                        pricePerShare = 520.0,
+                        quantity = 100,
+                        side = StockTradeSide.BUY
+                    ).totalCharges
+                ),
+                StockPurchaseLot(
+                    id = UUID.randomUUID().toString(),
+                    lotNumber = 2,
+                    date = "15 Feb 2026",
+                    pricePerShare = 480.0,
+                    quantity = 150,
+                    transactionCharges = StockAverageCalculator.calculateTransactionCharges(
+                        pricePerShare = 480.0,
+                        quantity = 150,
+                        side = StockTradeSide.BUY
+                    ).totalCharges
+                ),
+                StockPurchaseLot(
+                    id = UUID.randomUUID().toString(),
+                    lotNumber = 3,
+                    date = "20 Mar 2026",
+                    pricePerShare = 440.0,
+                    quantity = 250,
+                    transactionCharges = StockAverageCalculator.calculateTransactionCharges(
+                        pricePerShare = 440.0,
+                        quantity = 250,
+                        side = StockTradeSide.BUY
+                    ).totalCharges
+                )
             )
         )
     }
@@ -62,7 +126,7 @@ fun StockAverageCalculatorView(
     var enableSaleSimulation by remember { mutableStateOf(false) }
     var saleQuantityText by remember { mutableStateOf("200") }
     var salePriceText by remember { mutableStateOf("540") }
-    var sellingChargesText by remember { mutableStateOf("25") }
+    var manualSellingChargesText by remember { mutableStateOf("") }
 
     // Dialog to add/edit a lot
     var editingLot by remember { mutableStateOf<StockPurchaseLot?>(null) }
@@ -72,9 +136,27 @@ fun StockAverageCalculatorView(
     var tempLotDateText by remember { mutableStateOf("") }
     var tempLotChargesText by remember { mutableStateOf("") }
 
+    // Itemized exit charge estimate using current charge config
+    val totalSharesHeld = remember(purchaseLots) { purchaseLots.sumOf { it.quantity } }
+    val exitCalcQty = if (enableSaleSimulation) (saleQuantityText.toIntOrNull() ?: 0) else totalSharesHeld
+    val exitCalcPrice = if (enableSaleSimulation) (salePriceText.toDoubleOrNull() ?: currentMarketPrice) else currentMarketPrice
+    val sellScrips = (sellScripCountText.toIntOrNull() ?: 1).coerceAtLeast(1)
+
+    val autoExitChargeBreakdown = remember(exitCalcPrice, exitCalcQty, chargeConfig, sellScrips) {
+        StockAverageCalculator.calculateTransactionCharges(
+            pricePerShare = exitCalcPrice,
+            quantity = exitCalcQty,
+            side = StockTradeSide.SELL,
+            config = chargeConfig,
+            sellScripCount = sellScrips
+        )
+    }
+
+    val effectiveSellingCharges = manualSellingChargesText.toDoubleOrNull() ?: autoExitChargeBreakdown.totalCharges
+
     // Calculation Engine
     val calculationInput = remember(
-        purchaseLots, currentMarketPrice, enableSaleSimulation, saleQuantityText, salePriceText, sellingChargesText
+        purchaseLots, currentMarketPrice, enableSaleSimulation, saleQuantityText, salePriceText, effectiveSellingCharges
     ) {
         StockAverageCalculationInput(
             lots = purchaseLots,
@@ -82,7 +164,7 @@ fun StockAverageCalculatorView(
             isCmpManual = true,
             simulatedSaleQuantity = if (enableSaleSimulation) saleQuantityText.toIntOrNull() else null,
             simulatedSalePrice = if (enableSaleSimulation) salePriceText.toDoubleOrNull() else null,
-            simulatedSellingCharges = sellingChargesText.toDoubleOrNull() ?: 20.0
+            simulatedSellingCharges = effectiveSellingCharges
         )
     }
 
@@ -195,6 +277,188 @@ fun StockAverageCalculatorView(
             }
         }
 
+        // A2. Configurable Statutory & Broker Charges Card
+        GlassCard(modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Brokerage & Statutory Charge Rules",
+                    color = TextPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "STT: 0.1% Delivery Buy/Sell · 0.025% Intraday Sell · Stamp: 0.015% Delivery Buy · SEBI ₹10/Cr · 18% GST only on Brokerage + Exchange + SEBI",
+                    color = TextMuted,
+                    fontSize = 10.5.sp,
+                    lineHeight = 14.sp
+                )
+
+                // Segment Selector: Delivery vs Intraday
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StockTradeSegment.entries.forEach { seg ->
+                        val selected = tradeSegment == seg
+                        Surface(
+                            onClick = { tradeSegment = seg },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) EmeraldPrimary.copy(alpha = 0.25f) else Color(0x14FFFFFF),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (selected) EmeraldPrimary else Color(0x22FFFFFF)
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("stock_segment_${seg.name.lowercase()}")
+                        ) {
+                            Text(
+                                text = seg.label,
+                                color = if (selected) LimeAccent else TextSecondary,
+                                fontSize = 11.5.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Brokerage Mode Selector
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    StockBrokerageMode.entries.forEach { mode ->
+                        val selected = brokerageMode == mode
+                        Surface(
+                            onClick = { brokerageMode = mode },
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (selected) FiroziElectric.copy(alpha = 0.22f) else Color(0x14FFFFFF),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (selected) FiroziElectric else Color(0x22FFFFFF)
+                            )
+                        ) {
+                            Text(
+                                text = mode.label,
+                                color = if (selected) FiroziElectric else TextSecondary,
+                                fontSize = 11.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Editable Brokerage + Configurable Exchange Charge %
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (brokerageMode != StockBrokerageMode.PERCENT_OF_TURNOVER) {
+                        OutlinedTextField(
+                            value = brokerageFlatText,
+                            onValueChange = { brokerageFlatText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                            label = { Text("Brokerage (₹)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("stock_brokerage_flat_input"),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                    }
+                    if (brokerageMode != StockBrokerageMode.FLAT_PER_ORDER) {
+                        OutlinedTextField(
+                            value = brokeragePercentText,
+                            onValueChange = { brokeragePercentText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                            label = { Text("Brokerage (%)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("stock_brokerage_percent_input"),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                    }
+                    OutlinedTextField(
+                        value = exchangeChargePercentText,
+                        onValueChange = { exchangeChargePercentText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        label = { Text("Exchange (%)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("stock_exchange_charge_input"),
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                }
+
+                // DP Charge per Sell Scrip (Delivery Sell Only)
+                if (tradeSegment == StockTradeSegment.DELIVERY) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = dpChargePerScripText,
+                            onValueChange = { dpChargePerScripText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                            label = { Text("DP Charge / Sell Scrip (₹)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier
+                                .weight(1.4f)
+                                .testTag("stock_dp_charge_input"),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        OutlinedTextField(
+                            value = sellScripCountText,
+                            onValueChange = { sellScripCountText = it.filter { ch -> ch.isDigit() } },
+                            label = { Text("Sell Scrips") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier
+                                .weight(0.8f)
+                                .testTag("stock_sell_scrip_count_input"),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                    }
+                }
+
+                // Recalculate all lots button using current charge config
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Est. Exit Charges: ₹${"%.2f".format(autoExitChargeBreakdown.totalCharges)}",
+                        color = LimeAccent,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    TextButton(
+                        onClick = {
+                            purchaseLots = purchaseLots.map { lot ->
+                                val recomputed = StockAverageCalculator.calculateTransactionCharges(
+                                    pricePerShare = lot.pricePerShare,
+                                    quantity = lot.quantity,
+                                    side = StockTradeSide.BUY,
+                                    config = chargeConfig
+                                ).totalCharges
+                                lot.copy(transactionCharges = recomputed)
+                            }
+                        },
+                        modifier = Modifier.testTag("recalculate_lot_charges_btn")
+                    ) {
+                        Text("Apply to All Lots", color = FiroziElectric, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
         // B. Purchase Lots Management Card
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -211,7 +475,7 @@ fun StockAverageCalculatorView(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Add multiple tranches to calculate dollar-cost average",
+                            text = "Add multiple tranches to calculate rupee-cost average",
                             color = TextMuted,
                             fontSize = 11.sp
                         )
@@ -288,7 +552,7 @@ fun StockAverageCalculatorView(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "Subtotal: ${CurrencyFormatter.formatInr(lot.pricePerShare * lot.quantity)}  +  Charges: ₹${lot.transactionCharges.toInt()}",
+                                        text = "Subtotal: ${CurrencyFormatter.formatInr(lot.pricePerShare * lot.quantity)}  +  Charges: ₹${"%.2f".format(lot.transactionCharges)}",
                                         color = TextSecondary,
                                         fontSize = 10.5.sp
                                     )
@@ -301,7 +565,7 @@ fun StockAverageCalculatorView(
                                             tempLotPriceText = lot.pricePerShare.toString()
                                             tempLotQtyText = lot.quantity.toString()
                                             tempLotDateText = lot.date
-                                            tempLotChargesText = lot.transactionCharges.toString()
+                                            tempLotChargesText = "%.2f".format(lot.transactionCharges)
                                             showLotDialog = true
                                         },
                                         modifier = Modifier.size(32.dp)
@@ -379,9 +643,9 @@ fun StockAverageCalculatorView(
                         }
 
                         OutlinedTextField(
-                            value = sellingChargesText,
-                            onValueChange = { sellingChargesText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                            label = { Text("Estimated Exit Charges (DP + STT + GST)") },
+                            value = manualSellingChargesText,
+                            onValueChange = { manualSellingChargesText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                            label = { Text("Exit Charges Override (leave empty for auto ₹${"%.2f".format(autoExitChargeBreakdown.totalCharges)})") },
                             leadingIcon = { Text("₹", color = TextMuted) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -393,7 +657,7 @@ fun StockAverageCalculatorView(
         }
 
         // C. Standardized Result Card with Chart & Breakdown
-        val resultData = remember(result, purchaseLots, currentMarketPrice) {
+        val resultData = remember(result, purchaseLots, currentMarketPrice, autoExitChargeBreakdown, chargeConfig) {
             val chartSlices = listOf(
                 ChartSlice("Total Invested", result.totalInvestedCapital, FiroziElectric),
                 if (result.unrealizedProfitLoss >= 0) {
@@ -409,10 +673,15 @@ fun StockAverageCalculatorView(
             val breakdownItems = listOf(
                 ResultBreakdownItem("Total Shares Accumulated", "${result.totalShares} Shares", FiroziElectric),
                 ResultBreakdownItem("Weighted Average Purchase Price", "₹${"%.2f".format(result.weightedAveragePurchasePrice)}", Color(0xFFE2E8F0)),
-                ResultBreakdownItem("Total Statutory & Brokerage Charges", CurrencyFormatter.formatInr(result.totalCharges), TextMuted),
+                ResultBreakdownItem("Total Buy Statutory & Brokerage Charges", CurrencyFormatter.formatInr(result.totalCharges), TextMuted),
                 ResultBreakdownItem("Average Cost with Charges Basis", "₹${"%.2f".format(result.averageCostWithCharges)}", Color(0xFFFBBF24), isPrimaryHighlight = true),
                 ResultBreakdownItem("Total Capital Invested", CurrencyFormatter.formatInr(result.totalInvestedCapital), FiroziElectric),
                 ResultBreakdownItem("Current Holding Valuation (@ ₹${"%.2f".format(result.currentMarketPrice)})", CurrencyFormatter.formatInr(result.currentHoldingValue), Color(0xFFE2E8F0)),
+                ResultBreakdownItem(
+                    "Est. Exit Charges (${chargeConfig.segment.label})",
+                    "₹${"%.2f".format(effectiveSellingCharges)} (STT ₹${"%.2f".format(autoExitChargeBreakdown.stt)}, DP ₹${"%.2f".format(autoExitChargeBreakdown.dpCharge)}, GST ₹${"%.2f".format(autoExitChargeBreakdown.gst)})",
+                    TextMuted
+                ),
                 ResultBreakdownItem("Break-even Exit Selling Price", "₹${"%.2f".format(result.breakEvenSellingPrice)}", Color(0xFF38BDF8)),
                 ResultBreakdownItem(
                     "Unrealized P&L",
@@ -430,9 +699,10 @@ fun StockAverageCalculatorView(
             )
 
             val notes = mutableListOf(
-                "Accounting convention: Average cost basis includes acquisition charges.",
-                "Break-even price includes purchase and exit statutory fees.",
-                "Tax liability under Section 112A (LTCG) / 111A (STCG) depends on your holding period."
+                "STT: 0.1% on delivery buy & sell; 0.025% on intraday sell (0% intraday buy).",
+                "Stamp Duty: 0.015% on delivery buy (0.003% intraday buy; 0% sell). SEBI fee: ₹10/crore.",
+                "Exchange charge configurable (${chargeConfig.exchangeChargePercent}%), DP charge ₹${"%.2f".format(chargeConfig.dpChargePerSellScrip)}/sell scrip (delivery sell only).",
+                "18% GST applies strictly on brokerage + exchange charge + SEBI fee (never on STT or stamp duty)."
             )
             if (result.simulatedSaleQty > 0) {
                 notes.add("Realized Exit Simulation: Sold ${result.simulatedSaleQty} shares @ ₹${result.simulatedSalePrice} yields Realized P&L of ${CurrencyFormatter.formatInr(result.realizedProfitLoss)}.")
@@ -581,7 +851,7 @@ fun StockAverageCalculatorView(
                         value = tempLotChargesText,
                         onValueChange = { tempLotChargesText = it.filter { ch -> ch.isDigit() || ch == '.' } },
                         label = { Text("Transaction Charges (₹)") },
-                        placeholder = { Text("Auto-estimated if empty") },
+                        placeholder = { Text("Auto-estimated from charge rules if empty") },
                         leadingIcon = { Text("₹", color = TextMuted) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -595,7 +865,12 @@ fun StockAverageCalculatorView(
                         val price = tempLotPriceText.toDoubleOrNull() ?: 0.0
                         val qty = tempLotQtyText.toIntOrNull() ?: 0
                         val charges = tempLotChargesText.toDoubleOrNull()
-                            ?: StockAverageCalculator.estimateIndianTransactionCharges(price, qty)
+                            ?: StockAverageCalculator.calculateTransactionCharges(
+                                pricePerShare = price,
+                                quantity = qty,
+                                side = StockTradeSide.BUY,
+                                config = chargeConfig
+                            ).totalCharges
 
                         if (price > 0 && qty > 0) {
                             if (editingLot == null) {

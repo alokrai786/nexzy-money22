@@ -40,4 +40,7 @@ interface AIFeedbackDao {
 
     @Query("DELETE FROM ai_feedback WHERE id = :id")
     suspend fun deleteFeedbackById(id: String)
+
+    @Query("DELETE FROM ai_feedback")
+    suspend fun clearAllFeedback()
 }

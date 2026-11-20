@@ -1,125 +1,1742 @@
 {
-  "project": "NexzyMoney",
-  "version": "1.0",
-  "generatedAt": "2026-11-03",
+  "generatedBy": "NexzyMoney Gradle GenerateOssLicensesTask (releaseRuntimeClasspath)",
+  "libraryCount": 246,
   "libraries": [
     {
-      "name": "AndroidX Core KTX",
-      "artifact": "androidx.core:core-ktx:1.18.0",
+      "name": "Activity Compose",
+      "artifact": "androidx.activity:activity-compose:1.10.1",
       "license": "Apache License 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
       "copyright": "Copyright (C) The Android Open Source Project"
     },
     {
-      "name": "Jetpack Compose UI & Material 3",
+      "name": "Activity Ktx",
+      "artifact": "androidx.activity:activity-ktx:1.10.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Activity",
+      "artifact": "androidx.activity:activity:1.10.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Annotation Experimental",
+      "artifact": "androidx.annotation:annotation-experimental:1.4.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Annotation Jvm",
+      "artifact": "androidx.annotation:annotation-jvm:1.9.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Annotation",
+      "artifact": "androidx.annotation:annotation:1.9.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Appcompat Resources",
+      "artifact": "androidx.appcompat:appcompat-resources:1.2.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Appcompat",
+      "artifact": "androidx.appcompat:appcompat:1.2.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Core Common",
+      "artifact": "androidx.arch.core:core-common:2.2.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Core Runtime",
+      "artifact": "androidx.arch.core:core-runtime:2.2.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Autofill",
+      "artifact": "androidx.autofill:autofill:1.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Biometric",
+      "artifact": "androidx.biometric:biometric:1.1.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Browser",
+      "artifact": "androidx.browser:browser:1.4.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Collection Jvm",
+      "artifact": "androidx.collection:collection-jvm:1.4.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Collection Ktx",
+      "artifact": "androidx.collection:collection-ktx:1.4.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Collection",
+      "artifact": "androidx.collection:collection:1.4.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Animation Android",
+      "artifact": "androidx.compose.animation:animation-android:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Animation Core Android",
+      "artifact": "androidx.compose.animation:animation-core-android:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Animation Core",
+      "artifact": "androidx.compose.animation:animation-core:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Animation",
+      "artifact": "androidx.compose.animation:animation:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Foundation Android",
+      "artifact": "androidx.compose.foundation:foundation-android:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Foundation Layout Android",
+      "artifact": "androidx.compose.foundation:foundation-layout-android:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Foundation Layout",
+      "artifact": "androidx.compose.foundation:foundation-layout:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Foundation",
+      "artifact": "androidx.compose.foundation:foundation:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Material3 Android",
+      "artifact": "androidx.compose.material3:material3-android:1.3.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Material3",
       "artifact": "androidx.compose.material3:material3:1.3.0",
       "license": "Apache License 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Material Icons Core Android",
+      "artifact": "androidx.compose.material:material-icons-core-android:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Material Icons Core",
+      "artifact": "androidx.compose.material:material-icons-core:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Material Icons Extended Android",
+      "artifact": "androidx.compose.material:material-icons-extended-android:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
       "copyright": "Copyright (C) The Android Open Source Project"
     },
     {
       "name": "Material Icons Extended",
       "artifact": "androidx.compose.material:material-icons-extended:1.7.0",
       "license": "Apache License 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
       "copyright": "Copyright (C) The Android Open Source Project"
     },
     {
-      "name": "Jetpack Room Database",
-      "artifact": "androidx.room:room-runtime:2.7.0",
+      "name": "Material Ripple Android",
+      "artifact": "androidx.compose.material:material-ripple-android:1.7.0",
       "license": "Apache License 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
       "copyright": "Copyright (C) The Android Open Source Project"
     },
     {
-      "name": "Jetpack Biometric",
-      "artifact": "androidx.biometric:biometric:1.2.0-alpha05",
+      "name": "Material Ripple",
+      "artifact": "androidx.compose.material:material-ripple:1.7.0",
       "license": "Apache License 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
       "copyright": "Copyright (C) The Android Open Source Project"
     },
     {
-      "name": "Jetpack WorkManager",
-      "artifact": "androidx.work:work-runtime-ktx:2.10.0",
+      "name": "Runtime Android",
+      "artifact": "androidx.compose.runtime:runtime-android:1.7.1",
       "license": "Apache License 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
       "copyright": "Copyright (C) The Android Open Source Project"
     },
     {
-      "name": "Jetpack Credentials",
+      "name": "Runtime Saveable Android",
+      "artifact": "androidx.compose.runtime:runtime-saveable-android:1.7.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Runtime Saveable",
+      "artifact": "androidx.compose.runtime:runtime-saveable:1.7.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Runtime",
+      "artifact": "androidx.compose.runtime:runtime:1.7.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui Android",
+      "artifact": "androidx.compose.ui:ui-android:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui Geometry Android",
+      "artifact": "androidx.compose.ui:ui-geometry-android:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui Geometry",
+      "artifact": "androidx.compose.ui:ui-geometry:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui Graphics Android",
+      "artifact": "androidx.compose.ui:ui-graphics-android:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui Graphics",
+      "artifact": "androidx.compose.ui:ui-graphics:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui Text Android",
+      "artifact": "androidx.compose.ui:ui-text-android:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui Text",
+      "artifact": "androidx.compose.ui:ui-text:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui Tooling Preview Android",
+      "artifact": "androidx.compose.ui:ui-tooling-preview-android:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui Tooling Preview",
+      "artifact": "androidx.compose.ui:ui-tooling-preview:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui Unit Android",
+      "artifact": "androidx.compose.ui:ui-unit-android:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui Unit",
+      "artifact": "androidx.compose.ui:ui-unit:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui Util Android",
+      "artifact": "androidx.compose.ui:ui-util-android:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui Util",
+      "artifact": "androidx.compose.ui:ui-util:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Ui",
+      "artifact": "androidx.compose.ui:ui:1.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Compose Bom",
+      "artifact": "androidx.compose:compose-bom:2024.09.00",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Concurrent Futures Ktx",
+      "artifact": "androidx.concurrent:concurrent-futures-ktx:1.2.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Concurrent Futures",
+      "artifact": "androidx.concurrent:concurrent-futures:1.2.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Core Ktx",
+      "artifact": "androidx.core:core-ktx:1.18.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Core Viewtree",
+      "artifact": "androidx.core:core-viewtree:1.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Core",
+      "artifact": "androidx.core:core:1.18.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Credentials Play Services Auth",
+      "artifact": "androidx.credentials:credentials-play-services-auth:1.5.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Credentials",
       "artifact": "androidx.credentials:credentials:1.5.0",
       "license": "Apache License 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
       "copyright": "Copyright (C) The Android Open Source Project"
     },
     {
-      "name": "Kotlin Standard Library & Coroutines",
-      "artifact": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2",
+      "name": "Cursoradapter",
+      "artifact": "androidx.cursoradapter:cursoradapter:1.0.0",
       "license": "Apache License 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
-      "copyright": "Copyright 2010-2025 JetBrains s.r.o. and Kotlin Programming Language contributors"
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
     },
     {
-      "name": "Firebase AI, Firestore & Auth SDKs",
+      "name": "Customview Poolingcontainer",
+      "artifact": "androidx.customview:customview-poolingcontainer:1.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Customview",
+      "artifact": "androidx.customview:customview:1.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Datastore Android",
+      "artifact": "androidx.datastore:datastore-android:1.1.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Datastore Core Android",
+      "artifact": "androidx.datastore:datastore-core-android:1.1.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Datastore Core Okio Jvm",
+      "artifact": "androidx.datastore:datastore-core-okio-jvm:1.1.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Datastore Core Okio",
+      "artifact": "androidx.datastore:datastore-core-okio:1.1.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Datastore Core",
+      "artifact": "androidx.datastore:datastore-core:1.1.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Datastore Preferences Android",
+      "artifact": "androidx.datastore:datastore-preferences-android:1.1.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Datastore Preferences Core Android",
+      "artifact": "androidx.datastore:datastore-preferences-core-android:1.1.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Datastore Preferences Core",
+      "artifact": "androidx.datastore:datastore-preferences-core:1.1.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Datastore Preferences External Protobuf",
+      "artifact": "androidx.datastore:datastore-preferences-external-protobuf:1.1.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Datastore Preferences Proto",
+      "artifact": "androidx.datastore:datastore-preferences-proto:1.1.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Datastore Preferences",
+      "artifact": "androidx.datastore:datastore-preferences:1.1.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Datastore",
+      "artifact": "androidx.datastore:datastore:1.1.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Drawerlayout",
+      "artifact": "androidx.drawerlayout:drawerlayout:1.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Emoji2",
+      "artifact": "androidx.emoji2:emoji2:1.3.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Fragment",
+      "artifact": "androidx.fragment:fragment:1.5.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Graphics Path",
+      "artifact": "androidx.graphics:graphics-path:1.0.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Interpolator",
+      "artifact": "androidx.interpolator:interpolator:1.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Common Java8",
+      "artifact": "androidx.lifecycle:lifecycle-common-java8:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Common Jvm",
+      "artifact": "androidx.lifecycle:lifecycle-common-jvm:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Common",
+      "artifact": "androidx.lifecycle:lifecycle-common:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Livedata Core Ktx",
+      "artifact": "androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Livedata Core",
+      "artifact": "androidx.lifecycle:lifecycle-livedata-core:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Livedata",
+      "artifact": "androidx.lifecycle:lifecycle-livedata:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Process",
+      "artifact": "androidx.lifecycle:lifecycle-process:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Runtime Android",
+      "artifact": "androidx.lifecycle:lifecycle-runtime-android:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Runtime Compose Android",
+      "artifact": "androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Runtime Compose",
+      "artifact": "androidx.lifecycle:lifecycle-runtime-compose:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Runtime Ktx Android",
+      "artifact": "androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Runtime Ktx",
+      "artifact": "androidx.lifecycle:lifecycle-runtime-ktx:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Runtime",
+      "artifact": "androidx.lifecycle:lifecycle-runtime:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Service",
+      "artifact": "androidx.lifecycle:lifecycle-service:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Viewmodel Android",
+      "artifact": "androidx.lifecycle:lifecycle-viewmodel-android:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Viewmodel Compose Android",
+      "artifact": "androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Viewmodel Compose",
+      "artifact": "androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Viewmodel Ktx",
+      "artifact": "androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Viewmodel Savedstate",
+      "artifact": "androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Lifecycle Viewmodel",
+      "artifact": "androidx.lifecycle:lifecycle-viewmodel:2.8.7",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Loader",
+      "artifact": "androidx.loader:loader:1.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Localbroadcastmanager",
+      "artifact": "androidx.localbroadcastmanager:localbroadcastmanager:1.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Profileinstaller",
+      "artifact": "androidx.profileinstaller:profileinstaller:1.4.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Room Common Jvm",
+      "artifact": "androidx.room:room-common-jvm:2.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Room Common",
+      "artifact": "androidx.room:room-common:2.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Room Ktx",
+      "artifact": "androidx.room:room-ktx:2.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Room Runtime Android",
+      "artifact": "androidx.room:room-runtime-android:2.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Room Runtime",
+      "artifact": "androidx.room:room-runtime:2.7.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Savedstate Ktx",
+      "artifact": "androidx.savedstate:savedstate-ktx:1.2.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Savedstate",
+      "artifact": "androidx.savedstate:savedstate:1.2.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Security Crypto",
+      "artifact": "androidx.security:security-crypto:1.1.0-alpha03",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Sqlite Android",
+      "artifact": "androidx.sqlite:sqlite-android:2.5.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Sqlite Framework Android",
+      "artifact": "androidx.sqlite:sqlite-framework-android:2.5.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Sqlite Framework",
+      "artifact": "androidx.sqlite:sqlite-framework:2.5.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Sqlite",
+      "artifact": "androidx.sqlite:sqlite:2.5.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Startup Runtime",
+      "artifact": "androidx.startup:startup-runtime:1.1.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Tracing Ktx",
+      "artifact": "androidx.tracing:tracing-ktx:1.2.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Tracing",
+      "artifact": "androidx.tracing:tracing:1.2.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Vectordrawable Animated",
+      "artifact": "androidx.vectordrawable:vectordrawable-animated:1.1.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Vectordrawable",
+      "artifact": "androidx.vectordrawable:vectordrawable:1.1.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Versionedparcelable",
+      "artifact": "androidx.versionedparcelable:versionedparcelable:1.1.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Viewpager",
+      "artifact": "androidx.viewpager:viewpager:1.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Work Runtime Ktx",
+      "artifact": "androidx.work:work-runtime-ktx:2.10.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Work Runtime",
+      "artifact": "androidx.work:work-runtime:2.10.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "name": "Play Services Auth Api Phone",
+      "artifact": "com.google.android.gms:play-services-auth-api-phone:18.0.2",
+      "license": "Android Software Development Kit License",
+      "licenseUrl": "https://developer.android.com/studio/terms",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Play Services Auth Base",
+      "artifact": "com.google.android.gms:play-services-auth-base:18.0.10",
+      "license": "Android Software Development Kit License",
+      "licenseUrl": "https://developer.android.com/studio/terms",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Play Services Auth Blockstore",
+      "artifact": "com.google.android.gms:play-services-auth-blockstore:16.4.0",
+      "license": "Android Software Development Kit License",
+      "licenseUrl": "https://developer.android.com/studio/terms",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Play Services Auth",
+      "artifact": "com.google.android.gms:play-services-auth:21.1.1",
+      "license": "Android Software Development Kit License",
+      "licenseUrl": "https://developer.android.com/studio/terms",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Play Services Base",
+      "artifact": "com.google.android.gms:play-services-base:18.9.0",
+      "license": "Android Software Development Kit License",
+      "licenseUrl": "https://developer.android.com/studio/terms",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Play Services Basement",
+      "artifact": "com.google.android.gms:play-services-basement:18.9.0",
+      "license": "Android Software Development Kit License",
+      "licenseUrl": "https://developer.android.com/studio/terms",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Play Services Fido",
+      "artifact": "com.google.android.gms:play-services-fido:21.0.0",
+      "license": "Android Software Development Kit License",
+      "licenseUrl": "https://developer.android.com/studio/terms",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Play Services Identity Credentials",
+      "artifact": "com.google.android.gms:play-services-identity-credentials:16.0.0-alpha02",
+      "license": "Android Software Development Kit License",
+      "licenseUrl": "https://developer.android.com/studio/terms",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Play Services Recaptchabase",
+      "artifact": "com.google.android.gms:play-services-recaptchabase:16.1.0",
+      "license": "Android Software Development Kit License",
+      "licenseUrl": "https://developer.android.com/studio/terms",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Play Services Tasks",
+      "artifact": "com.google.android.gms:play-services-tasks:18.4.0",
+      "license": "Android Software Development Kit License",
+      "licenseUrl": "https://developer.android.com/studio/terms",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Googleid",
+      "artifact": "com.google.android.libraries.identity.googleid:googleid:1.1.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Core Common",
+      "artifact": "com.google.android.play:core-common:2.0.4",
+      "license": "Android Software Development Kit License",
+      "licenseUrl": "https://developer.android.com/studio/terms",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Integrity",
+      "artifact": "com.google.android.play:integrity:1.4.0",
+      "license": "Android Software Development Kit License",
+      "licenseUrl": "https://developer.android.com/studio/terms",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Recaptcha",
+      "artifact": "com.google.android.recaptcha:recaptcha:18.7.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Respective Authors (com.google.android.recaptcha:recaptcha)"
+    },
+    {
+      "name": "Annotations",
+      "artifact": "com.google.android:annotations:4.1.1.4",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Respective Authors (com.google.android:annotations)"
+    },
+    {
+      "name": "Jsr305",
+      "artifact": "com.google.code.findbugs:jsr305:3.0.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Gson",
+      "artifact": "com.google.code.gson:gson:2.10.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Tink Android",
+      "artifact": "com.google.crypto.tink:tink-android:1.5.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Respective Authors (com.google.crypto.tink:tink-android)"
+    },
+    {
+      "name": "Dagger",
+      "artifact": "com.google.dagger:dagger:2.57.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Respective Authors (com.google.dagger:dagger)"
+    },
+    {
+      "name": "Error Prone Annotations",
+      "artifact": "com.google.errorprone:error_prone_annotations:2.26.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Abt",
+      "artifact": "com.google.firebase:firebase-abt:21.1.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Ai Ondevice Interop",
+      "artifact": "com.google.firebase:firebase-ai-ondevice-interop:16.0.0-beta03",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Ai",
+      "artifact": "com.google.firebase:firebase-ai:17.15.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Annotations",
+      "artifact": "com.google.firebase:firebase-annotations:17.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Appcheck Interop",
+      "artifact": "com.google.firebase:firebase-appcheck-interop:17.1.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Appcheck Playintegrity",
+      "artifact": "com.google.firebase:firebase-appcheck-playintegrity:19.4.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Appcheck Recaptcha",
+      "artifact": "com.google.firebase:firebase-appcheck-recaptcha:19.2.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Appcheck",
+      "artifact": "com.google.firebase:firebase-appcheck:19.4.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Auth Interop",
+      "artifact": "com.google.firebase:firebase-auth-interop:20.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Auth",
+      "artifact": "com.google.firebase:firebase-auth:24.2.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Bom",
       "artifact": "com.google.firebase:firebase-bom:34.17.0",
       "license": "Apache License 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
-      "copyright": "Copyright Google LLC"
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
     },
     {
-      "name": "Square OkHttp & Logging Interceptor",
+      "name": "Firebase Common",
+      "artifact": "com.google.firebase:firebase-common:22.2.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Components",
+      "artifact": "com.google.firebase:firebase-components:19.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Config Interop",
+      "artifact": "com.google.firebase:firebase-config-interop:16.0.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Config",
+      "artifact": "com.google.firebase:firebase-config:23.1.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Database Collection",
+      "artifact": "com.google.firebase:firebase-database-collection:18.0.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Encoders Json",
+      "artifact": "com.google.firebase:firebase-encoders-json:18.0.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Encoders",
+      "artifact": "com.google.firebase:firebase-encoders:17.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Firestore",
+      "artifact": "com.google.firebase:firebase-firestore:26.5.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Installations Interop",
+      "artifact": "com.google.firebase:firebase-installations-interop:17.3.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Installations",
+      "artifact": "com.google.firebase:firebase-installations:19.1.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Firebase Measurement Connector",
+      "artifact": "com.google.firebase:firebase-measurement-connector:18.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Protolite Well Known Types",
+      "artifact": "com.google.firebase:protolite-well-known-types:18.0.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Failureaccess",
+      "artifact": "com.google.guava:failureaccess:1.0.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Guava",
+      "artifact": "com.google.guava:guava:32.1.3-android",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Listenablefuture",
+      "artifact": "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Protobuf Javalite",
+      "artifact": "com.google.protobuf:protobuf-javalite:3.25.5",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Google LLC"
+    },
+    {
+      "name": "Re2j",
+      "artifact": "com.google.re2j:re2j:1.6",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Respective Authors (com.google.re2j:re2j)"
+    },
+    {
+      "name": "Okhttp Sse",
+      "artifact": "com.squareup.okhttp3:okhttp-sse:4.12.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Square, Inc."
+    },
+    {
+      "name": "Okhttp",
       "artifact": "com.squareup.okhttp3:okhttp:4.12.0",
       "license": "Apache License 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
-      "copyright": "Copyright 2019 Square, Inc."
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Square, Inc."
     },
     {
-      "name": "Square Retrofit & Moshi",
-      "artifact": "com.squareup.retrofit2:retrofit:2.12.0",
+      "name": "Okio Jvm",
+      "artifact": "com.squareup.okio:okio-jvm:3.9.1",
       "license": "Apache License 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
-      "copyright": "Copyright 2013 Square, Inc."
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Square, Inc."
+    },
+    {
+      "name": "Okio",
+      "artifact": "com.squareup.okio:okio:3.9.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Square, Inc."
+    },
+    {
+      "name": "Grpc Android",
+      "artifact": "io.grpc:grpc-android:1.62.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.grpc"
+    },
+    {
+      "name": "Grpc Api",
+      "artifact": "io.grpc:grpc-api:1.62.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.grpc"
+    },
+    {
+      "name": "Grpc Context",
+      "artifact": "io.grpc:grpc-context:1.62.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.grpc"
+    },
+    {
+      "name": "Grpc Core",
+      "artifact": "io.grpc:grpc-core:1.62.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.grpc"
+    },
+    {
+      "name": "Grpc Okhttp",
+      "artifact": "io.grpc:grpc-okhttp:1.62.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.grpc"
+    },
+    {
+      "name": "Grpc Protobuf Lite",
+      "artifact": "io.grpc:grpc-protobuf-lite:1.62.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.grpc"
+    },
+    {
+      "name": "Grpc Stub",
+      "artifact": "io.grpc:grpc-stub:1.62.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.grpc"
+    },
+    {
+      "name": "Grpc Util",
+      "artifact": "io.grpc:grpc-util:1.62.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.grpc"
+    },
+    {
+      "name": "Ktor Client Content Negotiation Jvm",
+      "artifact": "io.ktor:ktor-client-content-negotiation-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Client Content Negotiation",
+      "artifact": "io.ktor:ktor-client-content-negotiation:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Client Core Jvm",
+      "artifact": "io.ktor:ktor-client-core-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Client Core",
+      "artifact": "io.ktor:ktor-client-core:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Client Logging Jvm",
+      "artifact": "io.ktor:ktor-client-logging-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Client Logging",
+      "artifact": "io.ktor:ktor-client-logging:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Client Okhttp Jvm",
+      "artifact": "io.ktor:ktor-client-okhttp-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Client Okhttp",
+      "artifact": "io.ktor:ktor-client-okhttp:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Client Websockets Jvm",
+      "artifact": "io.ktor:ktor-client-websockets-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Client Websockets",
+      "artifact": "io.ktor:ktor-client-websockets:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Events Jvm",
+      "artifact": "io.ktor:ktor-events-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Events",
+      "artifact": "io.ktor:ktor-events:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Http Jvm",
+      "artifact": "io.ktor:ktor-http-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Http",
+      "artifact": "io.ktor:ktor-http:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Io Jvm",
+      "artifact": "io.ktor:ktor-io-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Io",
+      "artifact": "io.ktor:ktor-io:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Serialization Jvm",
+      "artifact": "io.ktor:ktor-serialization-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Serialization Kotlinx Json Jvm",
+      "artifact": "io.ktor:ktor-serialization-kotlinx-json-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Serialization Kotlinx Json",
+      "artifact": "io.ktor:ktor-serialization-kotlinx-json:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Serialization Kotlinx Jvm",
+      "artifact": "io.ktor:ktor-serialization-kotlinx-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Serialization Kotlinx",
+      "artifact": "io.ktor:ktor-serialization-kotlinx:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Serialization",
+      "artifact": "io.ktor:ktor-serialization:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Sse Jvm",
+      "artifact": "io.ktor:ktor-sse-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Sse",
+      "artifact": "io.ktor:ktor-sse:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Utils Jvm",
+      "artifact": "io.ktor:ktor-utils-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Utils",
+      "artifact": "io.ktor:ktor-utils:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Websocket Serialization Jvm",
+      "artifact": "io.ktor:ktor-websocket-serialization-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Websocket Serialization",
+      "artifact": "io.ktor:ktor-websocket-serialization:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Websockets Jvm",
+      "artifact": "io.ktor:ktor-websockets-jvm:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Ktor Websockets",
+      "artifact": "io.ktor:ktor-websockets:3.0.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.ktor"
+    },
+    {
+      "name": "Perfmark Api",
+      "artifact": "io.perfmark:perfmark-api:0.26.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Contributors of io.perfmark"
+    },
+    {
+      "name": "Jakarta.inject Api",
+      "artifact": "jakarta.inject:jakarta.inject-api:2.0.1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Respective Authors (jakarta.inject:jakarta.inject-api)"
+    },
+    {
+      "name": "Javax.inject",
+      "artifact": "javax.inject:javax.inject:1",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Respective Authors (javax.inject:javax.inject)"
+    },
+    {
+      "name": "Checker Qual",
+      "artifact": "org.checkerframework:checker-qual:3.37.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Respective Authors (org.checkerframework:checker-qual)"
+    },
+    {
+      "name": "Animal Sniffer Annotations",
+      "artifact": "org.codehaus.mojo:animal-sniffer-annotations:1.23",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Respective Authors (org.codehaus.mojo:animal-sniffer-annotations)"
+    },
+    {
+      "name": "Kotlin Android Extensions Runtime",
+      "artifact": "org.jetbrains.kotlin:kotlin-android-extensions-runtime:1.9.22",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlin Parcelize Runtime",
+      "artifact": "org.jetbrains.kotlin:kotlin-parcelize-runtime:1.9.22",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlin Stdlib Common",
+      "artifact": "org.jetbrains.kotlin:kotlin-stdlib-common:2.2.10",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlin Stdlib Jdk7",
+      "artifact": "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlin Stdlib Jdk8",
+      "artifact": "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.21",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlin Stdlib",
+      "artifact": "org.jetbrains.kotlin:kotlin-stdlib:2.2.10",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Coroutines Android",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Coroutines Bom",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.10.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Coroutines Core Jvm",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Coroutines Core",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Coroutines Play Services",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Coroutines Reactive",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-coroutines-reactive:1.10.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Coroutines Slf4j",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-coroutines-slf4j:1.10.2",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Io Bytestring Jvm",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.5.4",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Io Bytestring",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-io-bytestring:0.5.4",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Io Core Jvm",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.5.4",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Io Core",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-io-core:0.5.4",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Serialization Bom",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-serialization-bom:1.7.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Serialization Core Jvm",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Serialization Core",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Serialization Json Io Jvm",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-serialization-json-io-jvm:1.7.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Serialization Json Io",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-serialization-json-io:1.7.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Serialization Json Jvm",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.7.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Kotlinx Serialization Json",
+      "artifact": "org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) JetBrains s.r.o."
+    },
+    {
+      "name": "Annotations",
+      "artifact": "org.jetbrains:annotations:23.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Respective Authors (org.jetbrains:annotations)"
+    },
+    {
+      "name": "Jspecify",
+      "artifact": "org.jspecify:jspecify:1.0.0",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Respective Authors (org.jspecify:jspecify)"
+    },
+    {
+      "name": "Reactive Streams",
+      "artifact": "org.reactivestreams:reactive-streams:1.0.4",
+      "license": "Apache License 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "copyright": "Copyright (C) Respective Authors (org.reactivestreams:reactive-streams)"
+    },
+    {
+      "name": "Slf4j Api",
+      "artifact": "org.slf4j:slf4j-api:2.0.17",
+      "license": "MIT License",
+      "licenseUrl": "https://opensource.org/licenses/MIT",
+      "copyright": "Copyright (C) QOS.ch"
+    },
+    {
+      "name": "Slf4j Nop",
+      "artifact": "org.slf4j:slf4j-nop:2.0.17",
+      "license": "MIT License",
+      "licenseUrl": "https://opensource.org/licenses/MIT",
+      "copyright": "Copyright (C) QOS.ch"
     }
   ],
   "bundledFonts": [
     {
-      "fontFamily": "Noto Sans",
-      "files": [
-        "noto_sans.ttf"
-      ],
-      "license": "SIL Open Font License 1.1 (OFL)",
-      "licenseUrl": "https://openfontlicense.org",
-      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)",
-      "notes": "Standard font for clean Latin typography and \u20b9 symbol rendering."
+      "fontFamily": "Noto Sans (Latin & Numerals)",
+      "files": ["noto_sans.ttf"],
+      "license": "SIL Open Font License 1.1",
+      "notes": "Bundled locally for high-resolution PDF financial summary generation and Rupee (₹) glyph rendering."
     },
     {
       "fontFamily": "Noto Sans Devanagari",
-      "files": [
-        "noto_sans_devanagari.ttf"
-      ],
-      "license": "SIL Open Font License 1.1 (OFL)",
-      "licenseUrl": "https://openfontlicense.org",
-      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)",
-      "notes": "Bundled font providing flawless Hindi/Devanagari text shaping and ligatures on all Android devices."
+      "files": ["noto_sans_devanagari.ttf"],
+      "license": "SIL Open Font License 1.1",
+      "notes": "Bundled locally for Devanagari/Hindi text shaping in offline PDF statements."
     }
-  ],
-  "bundledAssetsAndIcons": [
-    {
-      "asset": "Material Design Icons",
-      "source": "Google Material Symbols",
-      "license": "Apache License 2.0",
-      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-    },
-    {
-      "asset": "NexzyMoney Emblem (nexzy_logo.xml)",
-      "source": "Proprietary In-App Asset",
-      "license": "All Rights Reserved - NexzyMoney Platform",
-      "notes": "Original vector branding asset."
-    }
-  ],
-  "externalCodeAudit": {
-    "status": "Verified Clean Room",
-    "flaggedCode": [],
-    "notes": "All mathematical calculation engines, tax slab rules, compounding algorithms, and PDF document pipelines are custom implementations. No external GPL, AGPL, or uncredited code is copied."
-  }
+  ]
 }

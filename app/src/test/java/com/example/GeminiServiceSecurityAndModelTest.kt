@@ -20,11 +20,36 @@ class GeminiServiceSecurityAndModelTest {
     }
 
     @Test
+    fun `BuildConfig must contain only the five standard AGP fields`() {
+        val expectedFields = setOf(
+            "DEBUG",
+            "APPLICATION_ID",
+            "BUILD_TYPE",
+            "VERSION_CODE",
+            "VERSION_NAME"
+        )
+        val actualFields = BuildConfig::class.java.declaredFields
+            .filterNot { it.isSynthetic }
+            .map { it.name }
+            .toSet()
+
+        assertEquals(
+            "BuildConfig must not expose any custom or secret fields beyond standard AGP fields",
+            expectedFields,
+            actualFields
+        )
+    }
+
+    @Test
     fun `BuildConfig must not contain GEMINI_API_KEY field in compiled APK config`() {
         val fieldNames = BuildConfig::class.java.declaredFields.map { it.name }
         assertFalse(
             "GEMINI_API_KEY must not be compiled into BuildConfig",
             fieldNames.contains("GEMINI_API_KEY")
+        )
+        assertFalse(
+            "FIREBASE_APPCHECK_DEBUG_TOKEN must not be compiled into BuildConfig",
+            fieldNames.contains("FIREBASE_APPCHECK_DEBUG_TOKEN")
         )
     }
 

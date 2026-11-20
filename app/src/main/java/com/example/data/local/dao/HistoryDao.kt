@@ -66,6 +66,7 @@ interface HistoryDao {
           AND isSaved = 0 
           AND id NOT IN (
               SELECT id FROM history_entry 
+              WHERE isFavorite = 0 AND isSaved = 0
               ORDER BY createdAt DESC 
               LIMIT :maxRetainCount
           )

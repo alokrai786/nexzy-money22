@@ -27,4 +27,7 @@ interface GoalContributionDao {
 
     @Query("SELECT SUM(amount) FROM goal_contributions WHERE goal_id = :goalId")
     suspend fun getTotalContributedForGoal(goalId: String): Double?
+
+    @Query("DELETE FROM goal_contributions")
+    suspend fun clearAllContributions()
 }

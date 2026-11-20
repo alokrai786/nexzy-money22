@@ -53,6 +53,7 @@ import com.example.ui.theme.*
 import com.example.utils.OemBatteryOptimizationHelper
 import com.example.utils.ThemeMode
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.launch
 
 @Composable
 fun FavoritesTabScreen(
@@ -255,6 +256,8 @@ fun ProfileTabScreen(
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showRulesDialog by remember { mutableStateOf(false) }
     var showLicensesDialog by remember { mutableStateOf(false) }
+    var showDeleteMyDataDialog by remember { mutableStateOf(false) }
+    var isDeletingMyData by remember { mutableStateOf(false) }
 
     val openSystemNotificationSettings: () -> Unit = {
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
@@ -693,20 +696,37 @@ fun ProfileTabScreen(
                     border = BorderStroke(1.dp, DividerColor),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    ProfileSettingsRow(
-                        icon = Icons.Default.Security,
-                        iconTint = brandPurple,
-                        title = "App Security & Biometric Lock",
-                        subtitle = if (biometricEnabled) {
-                            "Fingerprint/PIN lock active • Tap to configure"
-                        } else {
-                            "Configure biometric lock, auto-lock & backup PIN"
-                        },
-                        badgeText = if (biometricEnabled) "Locked" else "Off",
-                        badgeColor = if (biometricEnabled) EmeraldPrimary else TextMuted,
-                        testTag = "profile_security_row",
-                        onClick = onOpenSecuritySettings
-                    )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        ProfileSettingsRow(
+                            icon = Icons.Default.Security,
+                            iconTint = brandPurple,
+                            title = "App Security & Biometric Lock",
+                            subtitle = if (biometricEnabled) {
+                                "Fingerprint/PIN lock active • Tap to configure"
+                            } else {
+                                "Configure biometric lock, auto-lock & backup PIN"
+                            },
+                            badgeText = if (biometricEnabled) "Locked" else "Off",
+                            badgeColor = if (biometricEnabled) EmeraldPrimary else TextMuted,
+                            testTag = "profile_security_row",
+                            onClick = onOpenSecuritySettings
+                        )
+
+                        HorizontalDivider(color = DividerColor)
+
+                        ProfileSettingsRow(
+                            icon = Icons.Default.DeleteForever,
+                            iconTint = RoseExpense,
+                            title = "Delete My Data",
+                            subtitle = if (currentUser != null) {
+                                "Erase all local device data, Firestore records & cloud account"
+                            } else {
+                                "Erase all local history, saved plans, goals, reminders & preferences"
+                            },
+                            testTag = "profile_delete_my_data_row",
+                            onClick = { showDeleteMyDataDialog = true }
+                        )
+                    }
                 }
             }
         }
@@ -753,8 +773,8 @@ fun ProfileTabScreen(
                         ProfileSettingsRow(
                             icon = Icons.Default.Gavel,
                             iconTint = AmberAccent,
-                            title = "Financial Disclaimer",
-                            subtitle = "Educational estimation notice & SEBI guidance",
+                            title = "Terms of Use & Disclaimer",
+                            subtitle = "Educational estimates notice, non-lending & SEBI guidance",
                             testTag = "profile_disclaimer_row",
                             onClick = { showDisclaimerDialog = true }
                         )
@@ -818,14 +838,15 @@ fun ProfileTabScreen(
             containerColor = DarkSurfaceElevated,
             title = {
                 Text(
-                    text = "Financial Disclaimer",
+                    text = "Terms of Use & Financial Disclaimer",
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
-                    text = "NexzyMoney provides calculators and educational tools for estimation and planning purposes only. Mutual fund investments are subject to market risks. Please consult a qualified SEBI-registered financial planner or chartered accountant before making real-world financial investments.",
+                    text = "Educational Estimates Only: NexzyMoney is a personal finance calculator, educational guide, and payment reminder utility. All calculations, tax projections, and AI responses are educational estimates only and do not constitute financial, tax, legal, or investment advice.\n\n" +
+                        "Not a Lender or Adviser: NexzyMoney is not a bank, NBFC, lender, broker, or SEBI-registered investment adviser, and does not facilitate real-money transactions or loans. Mutual fund and equity investments are subject to market risks. Please verify final figures with a qualified Chartered Accountant or SEBI-registered financial planner.",
                     color = TextSecondary,
                     fontSize = 13.sp,
                     lineHeight = 19.sp
@@ -833,19 +854,22 @@ fun ProfileTabScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = { showDisclaimerDialog = false }
+                    onClick = {
+                        showDisclaimerDialog = false
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://nexzy.online/terms"))
+                        runCatching { context.startActivity(intent) }.onFailure {
+                            Toast.makeText(context, "Unable to open https://nexzy.online/terms", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 ) {
-                    Text("Close", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                    Text("Open Full Terms", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = {
-                        showDisclaimerDialog = false
-                        onNavigateToTab(AppNavTab.ABOUT)
-                    }
+                    onClick = { showDisclaimerDialog = false }
                 ) {
-                    Text("View About", color = TextSecondary)
+                    Text("Close", color = TextSecondary)
                 }
             }
         )
@@ -864,7 +888,8 @@ fun ProfileTabScreen(
             },
             text = {
                 Text(
-                    text = "NexzyMoney stores your calculations, saved plans, savings goals, and preferences locally on your device by default. If you choose to sign in with Google, Firebase Authentication manages your account session and supported reminder backup data is scoped strictly to your user ID. You can permanently delete your account and cloud data anytime from Profile > Cloud Sync.",
+                    text = "NexzyMoney stores your calculations, saved plans, savings goals, reminders, and preferences locally on your device by default. NexzyMoney does not include third-party advertising SDKs, Firebase Analytics, or Crashlytics tracking.\n\n" +
+                        "If you optionally sign in with Google, Firebase Authentication manages your account session and synced records under /users/{uid} are accessible only to you. You can permanently erase all local data and any cloud account/Firestore records anytime via Profile > Delete My Data.",
                     color = TextSecondary,
                     fontSize = 13.sp,
                     lineHeight = 19.sp
@@ -886,6 +911,96 @@ fun ProfileTabScreen(
             dismissButton = {
                 TextButton(onClick = { showPrivacyDialog = false }) {
                     Text("Close", color = TextSecondary)
+                }
+            }
+        )
+    }
+
+    if (showDeleteMyDataDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isDeletingMyData) showDeleteMyDataDialog = false
+            },
+            containerColor = DarkSurfaceElevated,
+            title = {
+                Text(
+                    text = "Delete All My Data?",
+                    color = RoseExpense,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = if (currentUser != null) {
+                        "This will permanently delete:\n" +
+                            "• Your Firebase account and all Firestore documents (savings goals, reminders, currency logs)\n" +
+                            "• All local calculation history, saved plans, reminders, goals, favorites, and preferences\n" +
+                            "• Cached PDF and image share exports\n\n" +
+                            "This action cannot be undone."
+                    } else {
+                        "This will permanently erase all local data stored on this device:\n" +
+                            "• Calculation history & saved plans\n" +
+                            "• Payment reminders & scheduled alerts\n" +
+                            "• Savings goals, contributions & currency history\n" +
+                            "• Favorites, security settings & cached share exports\n\n" +
+                            "This action cannot be undone."
+                    },
+                    color = TextSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isDeletingMyData,
+                    onClick = {
+                        isDeletingMyData = true
+                        coroutineScope.launch {
+                            val activity = context as? android.app.Activity
+                            val result = com.example.security.AccountDeletionManager.deleteAllLocalAndCloudData(
+                                context = context,
+                                activity = activity
+                            )
+                            isDeletingMyData = false
+                            when (result) {
+                                is com.example.security.CompleteDataDeletionResult.Success -> {
+                                    currentUser = GoogleAuthManager.currentUser
+                                    biometricEnabled = BiometricAuthManager.isBiometricLockEnabled(context)
+                                    showDeleteMyDataDialog = false
+                                    val summary = if (result.cloudAccountDeleted) {
+                                        "Deleted cloud account (${result.cloudDeletedDocumentCount} docs) and all local data."
+                                    } else {
+                                        "All local data erased (${result.localReport.clearedRoomTables} tables, ${result.localReport.clearedPreferencesCount} preference stores)."
+                                    }
+                                    Toast.makeText(context, summary, Toast.LENGTH_LONG).show()
+                                }
+                                is com.example.security.CompleteDataDeletionResult.CloudActionRequired -> {
+                                    val msg = when (val reason = result.reason) {
+                                        is com.example.security.AccountDeletionResult.ReauthenticationRequired -> reason.message
+                                        is com.example.security.AccountDeletionResult.Cancelled -> reason.message
+                                        is com.example.security.AccountDeletionResult.Failure -> reason.message
+                                        is com.example.security.AccountDeletionResult.Success -> "Account deleted."
+                                    }
+                                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
+                    },
+                    modifier = Modifier.testTag("confirm_delete_my_data_button")
+                ) {
+                    Text(
+                        text = if (isDeletingMyData) "Deleting..." else "Delete Permanently",
+                        color = RoseExpense,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isDeletingMyData,
+                    onClick = { showDeleteMyDataDialog = false }
+                ) {
+                    Text("Cancel", color = TextSecondary)
                 }
             }
         )

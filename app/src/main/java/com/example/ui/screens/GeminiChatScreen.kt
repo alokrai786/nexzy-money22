@@ -68,18 +68,20 @@ fun GeminiChatScreen(
     var inputText by remember { mutableStateOf(initialPrompt ?: "") }
     var isLoading by remember { mutableStateOf(false) }
     var showRulesDialog by remember { mutableStateOf(false) }
+    var remainingTokens by remember { mutableStateOf(com.example.utils.AITokenManager.getRemainingTokens(context)) }
+    var quotaStatusText by remember { mutableStateOf(com.example.utils.AITokenManager.getQuotaStatusText(context)) }
 
     val messages = remember {
         mutableStateListOf(
             ChatMessage(
                 sender = ChatSender.AI,
-                text = "Namaste! I am your **NexzyMoney AI Financial Advisor**.\n\n" +
-                        "I can help you navigate Indian personal finance:\n" +
-                        "• **SIP & Wealth Planning**: Compounding calculations & fund allocation\n" +
-                        "• **Taxes (FY 2024-25 / 2025-26)**: New vs Old Regime comparison\n" +
+                text = "Namaste! I am your **NexzyMoney Educational AI Assistant**.\n\n" +
+                        "I can help explain Indian personal finance concepts:\n" +
+                        "• **SIP & Wealth Planning**: Compounding calculations & goal math\n" +
+                        "• **Tax Year 2026-27**: New vs Old Tax Regime rule comparisons\n" +
                         "• **Loans**: EMI reduction and smart prepayment math\n" +
                         "• **Retirement & Goals**: Reaching ₹1 Crore or building emergency funds\n\n" +
-                        "How can I assist your financial journey today?"
+                        "_Educational estimates only — not financial, tax, or investment advice._"
             )
         )
     }
@@ -89,8 +91,22 @@ fun GeminiChatScreen(
         if (!initialPrompt.isNullOrBlank()) {
             val userMsg = ChatMessage(sender = ChatSender.USER, text = initialPrompt)
             messages.add(userMsg)
-            isLoading = true
             inputText = ""
+            if (!com.example.utils.AITokenManager.consumeToken(context)) {
+                remainingTokens = com.example.utils.AITokenManager.getRemainingTokens(context)
+                quotaStatusText = com.example.utils.AITokenManager.getQuotaStatusText(context)
+                messages.add(
+                    ChatMessage(
+                        sender = ChatSender.AI,
+                        text = "⏳ **Daily AI Limit Reached**\n\nYou have used your daily AI quota. All 44 financial calculators remain 100% free and available offline, and your AI quota resets at midnight."
+                    )
+                )
+                listState.animateScrollToItem(messages.size - 1)
+                return@LaunchedEffect
+            }
+            remainingTokens = com.example.utils.AITokenManager.getRemainingTokens(context)
+            quotaStatusText = com.example.utils.AITokenManager.getQuotaStatusText(context)
+            isLoading = true
             coroutineScope.launch {
                 listState.animateScrollToItem(messages.size - 1)
                 val verifiedRulesContext = ruleRepository.buildAiVerificationContext()
@@ -176,7 +192,7 @@ fun GeminiChatScreen(
                             )
                         }
                         Text(
-                            text = "Certified Indian Financial Intelligence",
+                            text = "Educational Estimates • $quotaStatusText",
                             color = SageGreen,
                             fontSize = 11.sp
                         )
@@ -376,6 +392,23 @@ fun GeminiChatScreen(
                             val userMsg = ChatMessage(sender = ChatSender.USER, text = promptToSend)
                             messages.add(userMsg)
                             inputText = ""
+
+                            if (!com.example.utils.AITokenManager.consumeToken(context)) {
+                                remainingTokens = com.example.utils.AITokenManager.getRemainingTokens(context)
+                                quotaStatusText = com.example.utils.AITokenManager.getQuotaStatusText(context)
+                                messages.add(
+                                    ChatMessage(
+                                        sender = ChatSender.AI,
+                                        text = "⏳ **Daily AI Limit Reached**\n\nYou have used all available AI queries for today. All calculators continue working offline without limits, and your AI quota resets at midnight."
+                                    )
+                                )
+                                coroutineScope.launch {
+                                    listState.animateScrollToItem(messages.size - 1)
+                                }
+                                return@IconButton
+                            }
+                            remainingTokens = com.example.utils.AITokenManager.getRemainingTokens(context)
+                            quotaStatusText = com.example.utils.AITokenManager.getQuotaStatusText(context)
                             isLoading = true
 
                             coroutineScope.launch {
@@ -404,7 +437,7 @@ fun GeminiChatScreen(
                             }
                         }
                     },
-                    enabled = inputText.isNotBlank() && !isLoading,
+                    enabled = inputText.isNotBlank() && !isLoading && remainingTokens >= 0,
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)

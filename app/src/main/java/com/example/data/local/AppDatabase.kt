@@ -50,7 +50,7 @@ import com.example.data.local.entity.ReminderEntity
         com.example.data.local.entity.HistoryEntryEntity::class
     ],
     version = 7,
-    exportSchema = false
+    exportSchema = true
 )
 @TypeConverters(ReminderConverters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -140,8 +140,8 @@ abstract class AppDatabase : RoomDatabase() {
                             isFavorite INTEGER NOT NULL,
                             isSaved INTEGER NOT NULL,
                             shareCount INTEGER NOT NULL,
-                            rulesVersion TEXT NOT NULL DEFAULT 'TY2026-27',
-                            inputsHash TEXT NOT NULL DEFAULT ''
+                            rulesVersion TEXT NOT NULL,
+                            inputsHash TEXT NOT NULL
                         )
                     """.trimIndent())
                     db.execSQL("CREATE INDEX IF NOT EXISTS index_history_entry_calculatorId ON history_entry (calculatorId)")

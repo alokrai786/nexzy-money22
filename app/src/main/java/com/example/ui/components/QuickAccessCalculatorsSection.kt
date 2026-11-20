@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Star
@@ -21,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -44,6 +46,8 @@ private data class QuickAccessShortcutItem(
     val icon: ImageVector,
     val tint: Color,
     val testTag: String,
+    val badgeText: String? = null,
+    val isHighlighted: Boolean = false,
     val onClick: () -> Unit
 )
 
@@ -55,11 +59,13 @@ fun QuickAccessCalculatorsSection(
     onOpenReminders: () -> Unit,
     onViewAllClick: () -> Unit,
     favoritesCount: Int = 0,
+    onOpenExplainTerms: () -> Unit = onOpenSaved,
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
-    val brandPurple = if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
-    val amberTint = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+    val colorScheme = MaterialTheme.colorScheme
+    val goldAccent = TextGold
+    val emeraldText = TextGreen
 
     val shortcuts = listOf(
         QuickAccessShortcutItem(
@@ -67,7 +73,7 @@ fun QuickAccessCalculatorsSection(
             title = "Favorites",
             subtitle = if (favoritesCount > 0) "$favoritesCount pinned" else "Pinned",
             icon = Icons.Default.Star,
-            tint = amberTint,
+            tint = goldAccent,
             testTag = "quick_access_favorites",
             onClick = onOpenFavorites
         ),
@@ -76,25 +82,27 @@ fun QuickAccessCalculatorsSection(
             title = "Recent",
             subtitle = "History",
             icon = Icons.Default.History,
-            tint = EmeraldPrimary,
+            tint = emeraldText,
             testTag = "quick_access_recent",
             onClick = onOpenRecent
         ),
         QuickAccessShortcutItem(
-            id = "saved",
-            title = "Saved",
-            subtitle = "Plans",
-            icon = Icons.Default.Bookmark,
-            tint = brandPurple,
-            testTag = "quick_access_saved",
-            onClick = onOpenSaved
+            id = "explain_terms",
+            title = "Explain Terms",
+            subtitle = "Loan & card",
+            icon = Icons.Default.FindInPage,
+            tint = colorScheme.primary,
+            testTag = "quick_access_explain_terms",
+            badgeText = "NEW",
+            isHighlighted = true,
+            onClick = onOpenExplainTerms
         ),
         QuickAccessShortcutItem(
             id = "reminders",
             title = "Reminders",
             subtitle = "Due alerts",
             icon = Icons.Default.Notifications,
-            tint = if (isDark) LimeAccent else EmeraldDark,
+            tint = colorScheme.primary,
             testTag = "quick_access_reminders",
             onClick = onOpenReminders
         )
@@ -104,7 +112,7 @@ fun QuickAccessCalculatorsSection(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -115,13 +123,13 @@ fun QuickAccessCalculatorsSection(
                 Icon(
                     imageVector = Icons.Default.Bolt,
                     contentDescription = null,
-                    tint = brandPurple,
+                    tint = colorScheme.primary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "QUICK ACCESS",
-                    color = TextPrimary,
+                    color = colorScheme.onBackground,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.8.sp
@@ -131,19 +139,21 @@ fun QuickAccessCalculatorsSection(
             TextButton(
                 onClick = onViewAllClick,
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                modifier = Modifier.testTag("view_all_calculators_link")
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("view_all_calculators_link")
             ) {
                 Text(
                     text = "View All (${CalculatorType.enabledCalculators.size})",
-                    color = if (isDark) EmeraldLight else EmeraldDark,
+                    color = emeraldText,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.width(3.dp))
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    tint = if (isDark) EmeraldLight else EmeraldDark,
+                    contentDescription = "View all calculators",
+                    tint = emeraldText,
                     modifier = Modifier.size(13.dp)
                 )
             }
@@ -155,54 +165,112 @@ fun QuickAccessCalculatorsSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             shortcuts.forEach { item ->
+                val cardBorder = if (item.isHighlighted) {
+                    BorderStroke(
+                        width = 1.5.dp,
+                        brush = Brush.linearGradient(
+                            listOf(colorScheme.primary, colorScheme.secondary)
+                        )
+                    )
+                } else {
+                    BorderStroke(1.dp, colorScheme.outlineVariant)
+                }
+
                 Surface(
                     onClick = item.onClick,
                     shape = RoundedCornerShape(16.dp),
-                    color = DarkSurfaceElevated,
-                    border = BorderStroke(1.dp, item.tint.copy(alpha = if (isDark) 0.35f else 0.28f)),
+                    color = if (item.isHighlighted) {
+                        if (isDark) colorScheme.surfaceVariant else colorScheme.surface
+                    } else {
+                        DarkSurfaceElevated
+                    },
+                    border = cardBorder,
+                    shadowElevation = if (item.isHighlighted) 5.dp else 1.dp,
+                    tonalElevation = if (item.isHighlighted) 4.dp else 1.dp,
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 84.dp)
+                        .defaultMinSize(minHeight = 92.dp)
+                        .semantics {
+                            contentDescription = if (item.badgeText != null) {
+                                "${item.title}, ${item.subtitle}, ${item.badgeText}"
+                            } else {
+                                "${item.title}, ${item.subtitle}"
+                            }
+                        }
                         .testTag(item.testTag)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Box(
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Column(
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(item.tint.copy(alpha = if (isDark) 0.18f else 0.12f)),
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = item.title,
-                                tint = item.tint,
-                                modifier = Modifier.size(18.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .then(
+                                        if (item.isHighlighted) {
+                                            Modifier.background(
+                                                Brush.linearGradient(
+                                                    listOf(colorScheme.primary, colorScheme.secondary)
+                                                )
+                                            )
+                                        } else {
+                                            Modifier.background(
+                                                item.tint.copy(alpha = if (isDark) 0.18f else 0.12f)
+                                            )
+                                        }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = null,
+                                    tint = if (item.isHighlighted) Color.White else item.tint,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                            Text(
+                                text = item.title,
+                                color = colorScheme.onSurface,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = item.subtitle,
+                                color = colorScheme.onSurfaceVariant,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
                             )
                         }
-                        Text(
-                            text = item.title,
-                            color = TextPrimary,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = item.subtitle,
-                            color = TextSecondary,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center
-                        )
+
+                        if (item.badgeText != null) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = colorScheme.tertiary,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 5.dp, end = 5.dp)
+                                    .testTag("${item.testTag}_badge")
+                            ) {
+                                Text(
+                                    text = item.badgeText,
+                                    color = colorScheme.onTertiary,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 0.3.sp,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -221,18 +289,15 @@ fun CalculatorCardItem(
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
+    val colorScheme = MaterialTheme.colorScheme
     if (isCompactGrid) {
         val categoryAccent = when (calculator.category) {
-            CalculatorCategory.GOLD -> if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
-            CalculatorCategory.LOANS_TAX -> if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
-            CalculatorCategory.CAREER_GOALS -> if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
-            else -> EmeraldPrimary
+            CalculatorCategory.GOLD -> TextGold
+            CalculatorCategory.LOANS_TAX -> colorScheme.primary
+            CalculatorCategory.CAREER_GOALS -> colorScheme.primary
+            else -> TextGreen
         }
-        val starTint = if (isFavorite) {
-            if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
-        } else {
-            TextMuted
-        }
+        val starTint = if (isFavorite) TextGold else colorScheme.onSurfaceVariant
         val iconContainerSize = if (isCompactWidth) 26.dp else 30.dp
         val iconSize = if (isCompactWidth) 15.dp else 16.dp
         val starButtonSize = if (isCompactWidth) 26.dp else 28.dp
@@ -352,14 +417,14 @@ fun CalculatorCardItem(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0x2210B981))
+                    .background(colorScheme.secondary.copy(alpha = 0.14f))
                     .border(1.dp, GlassBorderEmerald, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = calculator.icon,
                     contentDescription = calculator.title,
-                    tint = EmeraldPrimary,
+                    tint = TextGreen,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -377,7 +442,7 @@ fun CalculatorCardItem(
                 ) {
                     Text(
                         text = calculator.title,
-                        color = TextPrimary,
+                        color = colorScheme.onSurface,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -386,12 +451,12 @@ fun CalculatorCardItem(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(if (isDark) Color(0x33A3E635) else Color(0x22059669))
+                                .background(colorScheme.tertiaryContainer)
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = calculator.badge,
-                                color = if (isDark) LimeAccent else EmeraldDark,
+                                color = colorScheme.onTertiaryContainer,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -401,7 +466,7 @@ fun CalculatorCardItem(
 
                 Text(
                     text = calculator.shortDesc,
-                    color = TextSecondary,
+                    color = colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     lineHeight = 16.sp
                 )
@@ -412,13 +477,13 @@ fun CalculatorCardItem(
                 IconButton(
                     onClick = onToggleFavorite,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .testTag("favorite_toggle_${calculator.id}")
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                         contentDescription = if (isFavorite) "Bookmarked" else "Bookmark this tool",
-                        tint = if (isFavorite) Color(0xFFFBBF24) else TextMuted,
+                        tint = if (isFavorite) TextGold else colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -428,13 +493,13 @@ fun CalculatorCardItem(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .background(Color(0x11FFFFFF)),
+                        .background(colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.ArrowForward,
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = "Open ${calculator.title}",
-                        tint = SageGreen,
+                        tint = colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
                 }
