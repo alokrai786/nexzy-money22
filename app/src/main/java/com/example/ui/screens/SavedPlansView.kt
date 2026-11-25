@@ -37,6 +37,8 @@ import com.example.data.local.AppDatabase
 import com.example.data.local.entity.SavedCalculationPlanEntity
 import com.example.data.repository.SavedCalculationPlanRepository
 import com.example.model.CalculatorType
+import com.example.ui.components.NexzyStatusBanner
+import com.example.ui.components.NexzyStatusTone
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
 import kotlinx.coroutines.launch
@@ -47,7 +49,8 @@ import java.util.*
 @Composable
 fun SavedPlansView(
     onOpenCalculator: ((CalculatorType) -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    embedInParentScroll: Boolean = false
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -73,12 +76,21 @@ fun SavedPlansView(
         }
     }
 
-    Column(
-        modifier = modifier
+    val containerModifier = if (embedInParentScroll) {
+        modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .testTag("saved_plans_view")
+    } else {
+        modifier
             .fillMaxSize()
             .background(DarkBg)
             .padding(16.dp)
             .testTag("saved_plans_view")
+    }
+
+    Column(
+        modifier = containerModifier
     ) {
         // Header
         Row(
@@ -95,7 +107,7 @@ fun SavedPlansView(
                 )
                 Text(
                     text = "Deliberately saved financial plans (${allPlans.size})",
-                    color = if (LocalIsDarkTheme.current) EmeraldLight else EmeraldDark,
+                    color = MaterialTheme.colorScheme.primary,
                     fontSize = 12.sp
                 )
             }
@@ -103,8 +115,14 @@ fun SavedPlansView(
             if (selectedForCompare.size == 2) {
                 Button(
                     onClick = { showCompareModal = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = Color(0xFF032219)),
-                    modifier = Modifier.testTag("compare_plans_button")
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ElectricBlueButton,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("compare_plans_button")
                 ) {
                     Icon(Icons.Default.CompareArrows, contentDescription = "Compare", modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -150,32 +168,60 @@ fun SavedPlansView(
 
         if (filteredPlans.isEmpty()) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center
+                modifier = if (embedInParentScroll) {
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp)
+                } else {
+                    Modifier
+                        .fillMaxSize()
+                        .padding(top = 12.dp)
+                },
+                contentAlignment = Alignment.TopCenter
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Default.BookmarkBorder,
-                        contentDescription = "No Plans",
-                        tint = TextMuted,
-                        modifier = Modifier.size(56.dp)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = "No saved scenarios yet",
-                        color = TextPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Tap 'Save Plan' inside supported calculators like FIRE Engine, Loan Switcher, Lumpsum, Bonus, SSY, or Stock tools to store scenarios here.",
-                        color = TextSecondary,
-                        fontSize = 13.sp,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
+                NexzyStatusBanner(
+                    tone = NexzyStatusTone.EMPTY,
+                    title = "No saved scenarios yet",
+                    message = "Tap 'Save Plan' inside supported calculators like FIRE Engine, Loan Switcher, Lumpsum, Bonus, SSY, or Stock tools to store scenarios here.",
+                    icon = Icons.Default.BookmarkBorder
+                )
+            }
+        } else if (embedInParentScroll) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                filteredPlans.forEach { plan ->
+                    key(plan.id) {
+                        val isSelected = selectedForCompare.any { it.id == plan.id }
+
+                        SavedPlanCard(
+                            plan = plan,
+                            isSelectedForCompare = isSelected,
+                            onOpenCalculator = onOpenCalculator,
+                            onToggleCompare = {
+                                selectedForCompare = if (isSelected) {
+                                    selectedForCompare.filter { it.id != plan.id }
+                                } else {
+                                    if (selectedForCompare.size < 2) {
+                                        selectedForCompare + plan
+                                    } else {
+                                        listOf(selectedForCompare[1], plan)
+                                    }
+                                }
+                            },
+                            onDelete = { planToDelete = plan },
+                            onShare = {
+                                val shareText = formatPlanShareText(plan)
+                                val sendIntent = Intent().apply {
+                                    action = Intent.ACTION_SEND
+                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                    type = "text/plain"
+                                }
+                                context.startActivity(Intent.createChooser(sendIntent, "Share Scenario"))
+                            }
+                        )
+                    }
                 }
             }
         } else {
@@ -263,22 +309,28 @@ private fun FilterChipTab(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Surface(
+        onClick = onClick,
         shape = RoundedCornerShape(20.dp),
-        color = if (selected) EmeraldPrimary.copy(alpha = 0.2f) else DarkSurfaceElevated,
+        color = if (selected) colorScheme.primaryContainer else DarkSurfaceElevated,
         border = BorderStroke(
-            1.dp,
-            if (selected) EmeraldPrimary else GlassBorderSubtle
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) colorScheme.primary else GlassBorderSubtle
         ),
-        modifier = Modifier.clickable { onClick() }
+        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
     ) {
-        Text(
-            text = text,
-            color = if (selected) EmeraldLight else TextSecondary,
-            fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = text,
+                color = if (selected) colorScheme.onPrimaryContainer else TextSecondary,
+                fontSize = 12.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+            )
+        }
     }
 }
 
@@ -310,7 +362,7 @@ private fun SavedPlanCard(
         colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
         border = BorderStroke(
             width = if (isSelectedForCompare) 2.dp else 1.dp,
-            color = if (isSelectedForCompare) EmeraldPrimary else GlassBorderSubtle
+            color = if (isSelectedForCompare) MaterialTheme.colorScheme.primary else GlassBorderSubtle
         )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -403,13 +455,13 @@ private fun SavedPlanCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
                         onClick = onShare,
-                        modifier = Modifier.size(36.dp).testTag("share_saved_plan_${plan.id}")
+                        modifier = Modifier.size(48.dp).testTag("share_saved_plan_${plan.id}")
                     ) {
-                        Icon(Icons.Default.Share, contentDescription = "Share", tint = TextSecondary, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Share, contentDescription = "Share", tint = TextSecondary, modifier = Modifier.size(18.dp))
                     }
                     IconButton(
                         onClick = onDelete,
-                        modifier = Modifier.size(36.dp).testTag("delete_saved_plan_${plan.id}")
+                        modifier = Modifier.size(48.dp).testTag("delete_saved_plan_${plan.id}")
                     ) {
                         Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete", tint = TextMuted, modifier = Modifier.size(18.dp))
                     }
@@ -504,14 +556,14 @@ private fun SavedPlanCard(
                         checked = isSelectedForCompare,
                         onCheckedChange = { onToggleCompare() },
                         colors = CheckboxDefaults.colors(
-                            checkedColor = EmeraldPrimary,
+                            checkedColor = ElectricBlueButton,
                             uncheckedColor = TextMuted,
-                            checkmarkColor = Color(0xFF032219)
+                            checkmarkColor = Color.White
                         )
                     )
                     Text(
                         text = if (isSelectedForCompare) "Selected" else "Compare",
-                        color = if (isSelectedForCompare) EmeraldLight else TextMuted,
+                        color = if (isSelectedForCompare) MaterialTheme.colorScheme.primary else TextMuted,
                         fontSize = 12.sp,
                         fontWeight = if (isSelectedForCompare) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 1,
@@ -530,7 +582,7 @@ private fun SavedPlanCard(
                             onOpenCalculator(resolvedCalculator)
                         },
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.65f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier
                             .defaultMinSize(minHeight = 48.dp)
@@ -539,13 +591,13 @@ private fun SavedPlanCard(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                             contentDescription = "Open ${resolvedCalculator.title}",
-                            tint = EmeraldPrimary,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Open / Recalculate",
-                            color = if (LocalIsDarkTheme.current) EmeraldLight else EmeraldDark,
+                            color = MaterialTheme.colorScheme.primary,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -649,7 +701,11 @@ private fun formatRawPlanSummary(rawResultJson: String?): String {
 private fun MetricMiniBlock(label: String, value: String) {
     Column {
         Text(text = label, color = TextMuted, fontSize = 11.sp)
-        Text(text = value, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            text = value,
+            style = FinancialFigureStyle.copy(fontSize = 13.5.sp, fontWeight = FontWeight.Bold),
+            color = TextPrimary
+        )
     }
 }
 
@@ -675,9 +731,21 @@ private fun CompareScenariosDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Plan A:\n${plan1.title}", color = EmeraldLight, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(
+                        "Plan A:\n${plan1.title}",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
                     Spacer(modifier = Modifier.width(16.dp))
-                    Text("Plan B:\n${plan2.title}", color = Color(0xFF60A5FA), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(
+                        "Plan B:\n${plan2.title}",
+                        color = TextGreen,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 HorizontalDivider(color = GlassBorderSubtle)
@@ -706,7 +774,7 @@ private fun CompareScenariosDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = Color(0xFF032219))
+                colors = ButtonDefaults.buttonColors(containerColor = ElectricBlueButton, contentColor = Color.White)
             ) {
                 Text("Close", fontWeight = FontWeight.Bold)
             }
@@ -723,8 +791,8 @@ private fun CompareRow(label: String, val1: String, val2: String) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(text = val1, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(text = val2, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(text = val1, style = FinancialFigureStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = TextPrimary)
+            Text(text = val2, style = FinancialFigureStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = TextPrimary)
         }
     }
 }

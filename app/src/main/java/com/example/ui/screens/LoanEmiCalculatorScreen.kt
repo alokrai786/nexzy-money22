@@ -219,10 +219,12 @@ fun LoanEmiCalculatorScreen(
     }
 
     // Donut Slices
-    val chartSlices = remember(principal, emiResult.totalInterest) {
+    val principalSliceColor = MaterialTheme.colorScheme.primary
+    val interestSliceColor = TextGold
+    val chartSlices = remember(principal, emiResult.totalInterest, principalSliceColor, interestSliceColor) {
         listOf(
-            ChartSlice("Principal Borrowed", principal, Color(0xFF38BDF8)),
-            ChartSlice("Total Interest Payable", emiResult.totalInterest, Color(0xFFF43F5E))
+            ChartSlice("Principal Borrowed", principal, principalSliceColor),
+            ChartSlice("Total Interest Payable", emiResult.totalInterest, interestSliceColor)
         )
     }
 
@@ -356,6 +358,7 @@ fun LoanEmiCalculatorScreen(
     ) {
         // 1. Header & Title Banner
         item {
+            val colorScheme = MaterialTheme.colorScheme
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -364,20 +367,20 @@ fun LoanEmiCalculatorScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0x3300F2FE))
-                                .border(1.dp, Color(0xFF00F2FE).copy(alpha = 0.5f), RoundedCornerShape(10.dp)),
+                                .background(colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.AccountBalance,
                                 contentDescription = null,
-                                tint = Color(0xFF00F2FE),
+                                tint = colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -386,12 +389,12 @@ fun LoanEmiCalculatorScreen(
                                 text = "Loan EMI Calculator",
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
+                                color = colorScheme.onBackground
                             )
                             Text(
                                 text = "Equated monthly payments, interest load & dashboard reminders",
                                 fontSize = 11.sp,
-                                color = TextSecondary
+                                color = colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -399,26 +402,26 @@ fun LoanEmiCalculatorScreen(
                     // Dashboard Sync indicator chip
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0x2210B981),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x6610B981)),
+                        color = colorScheme.secondaryContainer,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, colorScheme.outlineVariant),
                         modifier = Modifier.clickable { onOpenEmiCalendar() }
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.CalendarMonth,
                                 contentDescription = null,
-                                tint = EmeraldPrimary,
+                                tint = colorScheme.primary,
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
                                 text = "$savedRemindersCount Tracked",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = EmeraldPrimary
+                                color = colorScheme.onSecondaryContainer
                             )
                         }
                     }
@@ -490,11 +493,13 @@ fun LoanEmiCalculatorScreen(
 
         // Mode Selector: Standard EMI vs Prepay Saver
         item {
+            val colorScheme = MaterialTheme.colorScheme
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0x1A00F2FE))
+                    .background(colorScheme.surface)
+                    .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(12.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -504,14 +509,14 @@ fun LoanEmiCalculatorScreen(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSelected) (if (isDark) Color(0xFF00F2FE) else FiroziPrimary) else Color.Transparent)
+                            .background(if (isSelected) colorScheme.primary else Color.Transparent)
                             .clickable { activeModeIndex = index }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = title,
-                            color = if (isSelected) Color.Black else TextSecondary,
+                            color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             fontSize = 12.5.sp
                         )
@@ -522,12 +527,13 @@ fun LoanEmiCalculatorScreen(
 
         // 2. Quick Loan Type Presets Row
         item {
+            val colorScheme = MaterialTheme.colorScheme
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "SELECT LOAN TYPE PRESET",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextSecondary,
+                    color = colorScheme.onSurfaceVariant,
                     letterSpacing = 0.8.sp
                 )
 
@@ -563,20 +569,20 @@ fun LoanEmiCalculatorScreen(
                                     imageVector = preset.category.icon,
                                     contentDescription = null,
                                     modifier = Modifier.size(14.dp),
-                                    tint = if (isSelected) EmeraldPrimary else TextSecondary
+                                    tint = if (isSelected) colorScheme.primary else colorScheme.onSurfaceVariant
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Color(0x3300F2FE),
-                                selectedLabelColor = if (isDark) Color(0xFF00F2FE) else FiroziPrimary,
-                                containerColor = if (isDark) Color(0x221E293B) else Color(0xFFF1F5F9),
-                                labelColor = TextSecondary
+                                selectedContainerColor = colorScheme.primaryContainer,
+                                selectedLabelColor = colorScheme.onPrimaryContainer,
+                                containerColor = colorScheme.surface,
+                                labelColor = colorScheme.onSurfaceVariant
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = isSelected,
-                                borderColor = if (isSelected) Color(0xFF00F2FE) else Color(0x22FFFFFF),
-                                selectedBorderColor = Color(0xFF00F2FE)
+                                borderColor = colorScheme.outlineVariant,
+                                selectedBorderColor = colorScheme.primary
                             ),
                             modifier = Modifier.testTag("preset_loan_${preset.category.name.lowercase()}")
                         )
@@ -585,16 +591,17 @@ fun LoanEmiCalculatorScreen(
             }
         }
 
-        // 3. Calculator Inputs Glass Card
+        // 3. Calculator Inputs Card
         item {
+            val colorScheme = MaterialTheme.colorScheme
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("loan_emi_inputs_card"),
                 cornerRadius = 16.dp,
-                backgroundColor = if (isDark) Color(0xEE0B1522) else Color(0xFFFFFFFF),
+                backgroundColor = colorScheme.surface,
                 borderBrush = Brush.linearGradient(
-                    listOf(Color(0xFF00F2FE).copy(alpha = 0.5f), Color(0xFF38BDF8).copy(alpha = 0.2f))
+                    listOf(colorScheme.primary.copy(alpha = 0.45f), colorScheme.outlineVariant)
                 )
             ) {
                 Column(
@@ -605,7 +612,7 @@ fun LoanEmiCalculatorScreen(
                         text = "Loan Parameters",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
+                        color = colorScheme.onSurface
                     )
 
                     // Input 1: Principal Amount
@@ -619,20 +626,19 @@ fun LoanEmiCalculatorScreen(
                                 text = "Loan Principal Amount",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = TextSecondary
+                                color = colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = CurrencyFormatter.formatInr(principal),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF00F2FE)
+                                style = FinancialFigureStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                                color = colorScheme.primary
                             )
                         }
 
                         OutlinedTextField(
                             value = principalText,
                             onValueChange = { principalText = it.filter { char -> char.isDigit() } },
-                            prefix = { Text("₹ ", fontWeight = FontWeight.Bold, color = EmeraldPrimary) },
+                            prefix = { Text("₹ ", fontWeight = FontWeight.Bold, color = colorScheme.primary) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier
@@ -647,9 +653,9 @@ fun LoanEmiCalculatorScreen(
                             valueRange = 50_000f..20_000_000f,
                             steps = 39,
                             colors = SliderDefaults.colors(
-                                thumbColor = Color(0xFF00F2FE),
-                                activeTrackColor = Color(0xFF00F2FE),
-                                inactiveTrackColor = Color(0x3300F2FE)
+                                thumbColor = colorScheme.primary,
+                                activeTrackColor = colorScheme.primary,
+                                inactiveTrackColor = colorScheme.outlineVariant
                             ),
                             modifier = Modifier.testTag("slider_loan_principal")
                         )
@@ -845,9 +851,9 @@ fun LoanEmiCalculatorScreen(
                                 valueRange = 1f..35f,
                                 steps = 33,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = EmeraldPrimary,
-                                    activeTrackColor = EmeraldPrimary,
-                                    inactiveTrackColor = Color(0x3310B981)
+                                    thumbColor = colorScheme.primary,
+                                    activeTrackColor = colorScheme.primary,
+                                    inactiveTrackColor = colorScheme.primary.copy(alpha = 0.22f)
                                 ),
                                 modifier = Modifier.testTag("slider_loan_tenure")
                             )
@@ -875,9 +881,9 @@ fun LoanEmiCalculatorScreen(
                                 valueRange = 6f..360f,
                                 steps = 58,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = EmeraldPrimary,
-                                    activeTrackColor = EmeraldPrimary,
-                                    inactiveTrackColor = Color(0x3310B981)
+                                    thumbColor = colorScheme.primary,
+                                    activeTrackColor = colorScheme.primary,
+                                    inactiveTrackColor = colorScheme.primary.copy(alpha = 0.22f)
                                 )
                             )
                         }
@@ -885,7 +891,7 @@ fun LoanEmiCalculatorScreen(
 
                     // Input 4: Optional Upfront Fees (Processing Fee & Other Charges — shown when prefilled or entered)
                     if (isFromDocumentPrefill || totalUpfrontFees > 0.0) {
-                        HorizontalDivider(color = Color(0x1AFFFFFF))
+                        HorizontalDivider(color = colorScheme.outlineVariant)
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
@@ -991,12 +997,14 @@ fun LoanEmiCalculatorScreen(
                 val totalTaxDeduction = taxDeductionInterest + taxDeductionPrincipal
                 val estimatedTaxSavings30 = totalTaxDeduction * 0.312
 
+                val taxCardScheme = MaterialTheme.colorScheme
                 GlassCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("home_loan_tax_benefits_card"),
                     cornerRadius = 16.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3310B981))
+                    backgroundColor = taxCardScheme.surface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, taxCardScheme.outlineVariant)
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -1014,14 +1022,14 @@ fun LoanEmiCalculatorScreen(
                                 Icon(
                                     imageVector = Icons.Default.Shield,
                                     contentDescription = null,
-                                    tint = EmeraldPrimary,
+                                    tint = taxCardScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
                                     text = "Home Loan Tax Benefits",
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = TextPrimary
+                                    color = taxCardScheme.onSurface
                                 )
                             }
                         }
@@ -1031,7 +1039,7 @@ fun LoanEmiCalculatorScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0x15FFFFFF))
+                                .background(taxCardScheme.surfaceVariant)
                                 .padding(3.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -1039,32 +1047,32 @@ fun LoanEmiCalculatorScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (!isOldTaxRegimeSelected) EmeraldPrimary else Color.Transparent)
+                                    .background(if (!isOldTaxRegimeSelected) taxCardScheme.primary else Color.Transparent)
                                     .clickable { isOldTaxRegimeSelected = false }
-                                    .padding(vertical = 6.dp),
+                                    .padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = "New Regime (Default)",
                                     fontSize = 11.sp,
                                     fontWeight = if (!isOldTaxRegimeSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (!isOldTaxRegimeSelected) DarkBg else TextSecondary
+                                    color = if (!isOldTaxRegimeSelected) taxCardScheme.onPrimary else TextSecondary
                                 )
                             }
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isOldTaxRegimeSelected) EmeraldPrimary else Color.Transparent)
+                                    .background(if (isOldTaxRegimeSelected) taxCardScheme.primary else Color.Transparent)
                                     .clickable { isOldTaxRegimeSelected = true }
-                                    .padding(vertical = 6.dp),
+                                    .padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = "Old Regime (Deductions)",
                                     fontSize = 11.sp,
                                     fontWeight = if (isOldTaxRegimeSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isOldTaxRegimeSelected) DarkBg else TextSecondary
+                                    color = if (isOldTaxRegimeSelected) taxCardScheme.onPrimary else TextSecondary
                                 )
                             }
                         }
@@ -1086,46 +1094,47 @@ fun LoanEmiCalculatorScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(Color(0x1F10B981))
-                                        .padding(8.dp)
+                                        .background(if (isDark) EmeraldSecondaryLight.copy(alpha = 0.16f) else Color(0xFFE7F7EF))
+                                        .padding(10.dp)
                                 ) {
                                     Column {
-                                        Text("Sec 24(b) Self-Occupied", color = SageGreen, fontSize = 10.sp)
-                                        Text("Max ₹2,00,000", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                        Text("Eligible: ${CurrencyFormatter.formatCompactInr(taxDeductionInterest)}", color = EmeraldLight, fontSize = 10.sp)
+                                        Text("Sec 24(b) Self-Occupied", color = TextGreen, fontSize = 10.sp)
+                                        Text("Max ₹2,00,000", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold, style = FinancialFigureStyle)
+                                        Text("Eligible: ${CurrencyFormatter.formatCompactInr(taxDeductionInterest)}", color = TextGreen, fontSize = 10.sp)
                                     }
                                 }
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(Color(0x1F38BDF8))
-                                        .padding(8.dp)
+                                        .background(taxCardScheme.primaryContainer.copy(alpha = if (isDark) 0.35f else 0.7f))
+                                        .padding(10.dp)
                                 ) {
                                     Column {
-                                        Text("Sec 80C Principal", color = Color(0xFF38BDF8), fontSize = 10.sp)
-                                        Text("Max ₹1,50,000", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                        Text("Eligible: ${CurrencyFormatter.formatCompactInr(taxDeductionPrincipal)}", color = Color(0xFFBAE6FD), fontSize = 10.sp)
+                                        Text("Sec 80C Principal", color = taxCardScheme.primary, fontSize = 10.sp)
+                                        Text("Max ₹1,50,000", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold, style = FinancialFigureStyle)
+                                        Text("Eligible: ${CurrencyFormatter.formatCompactInr(taxDeductionPrincipal)}", color = taxCardScheme.primary, fontSize = 10.sp)
                                     }
                                 }
                             }
 
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = Color(0x2210B981),
+                                color = if (isDark) EmeraldSecondaryLight.copy(alpha = 0.18f) else Color(0xFFE7F7EF),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Estimated Tax Saved (@ 30% slab + 4% cess)", color = TextPrimary, fontSize = 11.sp)
+                                    Text("Estimated Tax Saved (@ 30% slab + 4% cess)", color = TextPrimary, fontSize = 11.sp, modifier = Modifier.weight(1f))
                                     Text(
                                         text = CurrencyFormatter.formatInr(estimatedTaxSavings30) + "/yr",
-                                        color = EmeraldPrimary,
+                                        color = TextGreen,
                                         fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        style = FinancialFigureStyle
                                     )
                                 }
                             }
@@ -1133,14 +1142,14 @@ fun LoanEmiCalculatorScreen(
                             // New Regime Active Message
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = Color(0x15FBBF24),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x33FBBF24)),
+                                color = if (isDark) AmberAccent.copy(alpha = 0.14f) else Color(0xFFFFFBEB),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, AmberAccent.copy(alpha = 0.45f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Text(
                                         text = "Section 24(b) and 80C Deductions Not Allowed Under New Regime",
-                                        color = Color(0xFFFBBF24),
+                                        color = TextGold,
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -1161,14 +1170,15 @@ fun LoanEmiCalculatorScreen(
 
         // 5. CORE FEATURE: SAVE AS RECURRING DASHBOARD EMI REMINDER CARD
         item {
+            val colorScheme = MaterialTheme.colorScheme
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("card_save_emi_reminder_section"),
                 cornerRadius = 18.dp,
-                backgroundColor = if (isDark) Color(0xF00A1826) else Color(0xFFF0FDF4),
+                backgroundColor = colorScheme.surface,
                 borderBrush = Brush.linearGradient(
-                    listOf(EmeraldPrimary, Color(0xFF38BDF8), Color(0xFFFF2E93))
+                    listOf(colorScheme.primary.copy(alpha = 0.55f), colorScheme.outlineVariant)
                 )
             ) {
                 Column(
@@ -1183,19 +1193,20 @@ fun LoanEmiCalculatorScreen(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
                         ) {
                             Box(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0x3310B981)),
+                                    .background(colorScheme.primaryContainer),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.AlarmOn,
                                     contentDescription = null,
-                                    tint = EmeraldPrimary,
+                                    tint = colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -1204,25 +1215,25 @@ fun LoanEmiCalculatorScreen(
                                     text = "Save as Recurring Dashboard Reminder",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF064E3B)
+                                    color = colorScheme.onSurface
                                 )
                                 Text(
                                     text = "Keep EMI on track with automated alarms & balance warnings",
                                     fontSize = 11.sp,
-                                    color = TextSecondary
+                                    color = colorScheme.onSurfaceVariant
                                 )
                             }
                         }
 
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = Color(0x3310B981)
+                            color = colorScheme.primaryContainer
                         ) {
                             Text(
                                 text = "DASHBOARD SYNC",
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = EmeraldPrimary,
+                                color = colorScheme.onPrimaryContainer,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
@@ -1231,8 +1242,8 @@ fun LoanEmiCalculatorScreen(
                     // Value Highlight Banner
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = if (isDark) Color(0x2210B981) else Color(0xFFDCFCE7),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x4410B981)),
+                        color = colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -1246,25 +1257,24 @@ fun LoanEmiCalculatorScreen(
                                 Text(
                                     text = "Monthly EMI to Schedule",
                                     fontSize = 11.sp,
-                                    color = TextSecondary
+                                    color = colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = "${CurrencyFormatter.formatInr(emiResult.monthlyEmi)} / month",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = EmeraldPrimary
+                                    style = FinancialFigureStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.ExtraBold),
+                                    color = TextLimeHighlight
                                 )
                             }
 
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = if (isDark) Color(0x3300F2FE) else Color(0xFFE0F2FE)
+                                color = colorScheme.primaryContainer
                             ) {
                                 Text(
                                     text = "Due Day: ${reminderDueDay}th",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isDark) Color(0xFF00F2FE) else FiroziPrimary,
+                                    color = colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
@@ -1310,13 +1320,13 @@ fun LoanEmiCalculatorScreen(
                                 text = "Monthly Payment Due Date",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = TextSecondary
+                                color = colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = "${reminderDueDay}th of every month",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF38BDF8)
+                                color = colorScheme.primary
                             )
                         }
 
@@ -1326,9 +1336,9 @@ fun LoanEmiCalculatorScreen(
                             valueRange = 1f..31f,
                             steps = 29,
                             colors = SliderDefaults.colors(
-                                thumbColor = Color(0xFF38BDF8),
-                                activeTrackColor = Color(0xFF38BDF8),
-                                inactiveTrackColor = Color(0x3338BDF8)
+                                thumbColor = colorScheme.primary,
+                                activeTrackColor = colorScheme.primary,
+                                inactiveTrackColor = colorScheme.outlineVariant
                             ),
                             modifier = Modifier.testTag("slider_reminder_due_day")
                         )
@@ -1345,22 +1355,18 @@ fun LoanEmiCalculatorScreen(
                                 text = "Auto-Debit / NACH e-Mandate",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A)
+                                color = colorScheme.onSurface
                             )
                             Text(
                                 text = "Alerts to keep sufficient balance 2 days prior",
                                 fontSize = 10.sp,
-                                color = TextSecondary
+                                color = colorScheme.onSurfaceVariant
                             )
                         }
 
                         Switch(
                             checked = reminderIsAutoDebit,
                             onCheckedChange = { reminderIsAutoDebit = it },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = EmeraldPrimary
-                            ),
                             modifier = Modifier.testTag("switch_reminder_auto_debit")
                         )
                     }
@@ -1374,7 +1380,7 @@ fun LoanEmiCalculatorScreen(
                         Text(
                             text = "Notify Me In Advance:",
                             fontSize = 12.sp,
-                            color = TextSecondary
+                            color = colorScheme.onSurfaceVariant
                         )
 
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1384,11 +1390,11 @@ fun LoanEmiCalculatorScreen(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(
-                                            if (isSelected) Color(0x3300F2FE) else Color(0x1AFFFFFF)
+                                            if (isSelected) colorScheme.primaryContainer else colorScheme.surfaceVariant
                                         )
                                         .border(
                                             1.dp,
-                                            if (isSelected) Color(0xFF00F2FE) else Color(0x22FFFFFF),
+                                            if (isSelected) colorScheme.primary else colorScheme.outlineVariant,
                                             RoundedCornerShape(8.dp)
                                         )
                                         .clickable { reminderAdvanceDays = days }
@@ -1398,7 +1404,7 @@ fun LoanEmiCalculatorScreen(
                                         text = "$days ${if (days == 1) "Day" else "Days"}",
                                         fontSize = 11.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isSelected) Color(0xFF00F2FE) else TextSecondary
+                                        color = if (isSelected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -1436,21 +1442,22 @@ fun LoanEmiCalculatorScreen(
                             .fillMaxWidth()
                             .height(48.dp)
                             .testTag("btn_save_recurring_emi_reminder"),
-                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colorScheme.primary,
+                            contentColor = colorScheme.onPrimary
+                        ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.NotificationAdd,
                             contentDescription = null,
-                            tint = Color.Black,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Save Reminder to Dashboard",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = Color.Black
+                            fontSize = 13.sp
                         )
                     }
 
@@ -1463,8 +1470,8 @@ fun LoanEmiCalculatorScreen(
                         reminderSavedConfirmation?.let { msg ->
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = Color(0x2210B981),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.5f)),
+                                color = colorScheme.secondaryContainer,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.45f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -1478,13 +1485,13 @@ fun LoanEmiCalculatorScreen(
                                         Icon(
                                             imageVector = Icons.Default.CheckCircle,
                                             contentDescription = null,
-                                            tint = EmeraldPrimary,
+                                            tint = colorScheme.primary,
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Text(
                                             text = msg,
                                             fontSize = 11.sp,
-                                            color = EmeraldPrimary,
+                                            color = colorScheme.onSecondaryContainer,
                                             fontWeight = FontWeight.Medium
                                         )
                                     }
@@ -1493,12 +1500,10 @@ fun LoanEmiCalculatorScreen(
                                         onClick = { onOpenEmiCalendar() },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(34.dp),
-                                        shape = RoundedCornerShape(8.dp),
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = EmeraldPrimary),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary)
+                                            .height(40.dp),
+                                        shape = RoundedCornerShape(8.dp)
                                     ) {
-                                        Text("Open Dashboard EMI Calendar 📅", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text("Open Dashboard EMI Calendar 📅", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -1510,14 +1515,15 @@ fun LoanEmiCalculatorScreen(
 
         // 6. Prepayment Optimization Insight Card
         item {
+            val colorScheme = MaterialTheme.colorScheme
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("loan_prepayment_insight_card"),
                 cornerRadius = 16.dp,
-                backgroundColor = if (isDark) Color(0xEE111A2E) else Color(0xFFEFF6FF),
+                backgroundColor = colorScheme.surface,
                 borderBrush = Brush.linearGradient(
-                    listOf(Color(0xFF38BDF8).copy(alpha = 0.6f), Color(0xFFA78BFA).copy(alpha = 0.4f))
+                    listOf(colorScheme.primary.copy(alpha = 0.45f), colorScheme.outlineVariant)
                 )
             ) {
                 Column(
@@ -1531,39 +1537,37 @@ fun LoanEmiCalculatorScreen(
                         Icon(
                             imageVector = Icons.Default.Bolt,
                             contentDescription = null,
-                            tint = Color(0xFF38BDF8),
+                            tint = colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
                             text = "Smart Loan Prepayment Optimization",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF1E3A8A)
+                            color = colorScheme.onSurface
                         )
                     }
 
                     Text(
                         text = "Prepaying just 1 extra EMI every year (an additional ${CurrencyFormatter.formatInr(emiResult.monthlyEmi / 12.0)}/mo) cuts this loan by ${prepaymentSavings.monthsSaved / 12} Years and saves ${CurrencyFormatter.formatInr(prepaymentSavings.totalInterestSaved)} in interest!",
                         fontSize = 12.sp,
-                        color = TextSecondary,
+                        color = colorScheme.onSurfaceVariant,
                         lineHeight = 17.sp
                     )
 
-                    Button(
+                    FilledTonalButton(
                         onClick = {
                             val prompt = "I have a loan of ${CurrencyFormatter.formatInr(principal)} at ${interestRate}% for $tenureYears years. My monthly EMI is ${CurrencyFormatter.formatInr(emiResult.monthlyEmi)}. How much interest and tenure can I save if I make partial prepayments every year?"
                             onConsultAi(prompt)
                         },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0x3338BDF8),
-                            contentColor = Color(0xFF38BDF8)
-                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Ask Gemini AI: Analyze My Prepayment Strategy", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Ask Gemini AI: Analyze My Prepayment Strategy", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

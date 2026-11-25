@@ -232,41 +232,38 @@ class FinancialValidationAndEdgeCasesTest {
     }
 
     @Test
-    fun `Test 10 - Income Tax New vs Old Regime and Budget 2024 Rebate`() {
-        // 1. Income <= 7.75 Lakh (with ₹75,000 standard deduction, taxable <= 7 Lakh)
-        // Section 87A rebate makes tax zero under New Regime
-        val lowTax = FinancialCalculators.calculateIncomeTax(775000.0)
+    fun `Test 10 - Income Tax New vs Old Regime FY 2026-27 Verification`() {
+        // 1. Salary <= ₹12.75 Lakh (with ₹75,000 standard deduction, taxable <= ₹12 Lakh)
+        // Section 87A rebate makes normal tax zero under FY 2026-27 New Regime
+        val lowTax = FinancialCalculators.calculateIncomeTax(1_275_000.0)
         assertEquals(0.0, lowTax.newRegimeTax, 0.01)
 
-        // 2. Income = ₹15,00,000 under New Regime:
+        // 2. Income = ₹15,00,000 under FY 2026-27 New Regime:
         // Taxable = 15L - 75k = 14,25,000
-        // 0-3L: 0
-        // 3L-7L (4L @ 5%): 20,000
-        // 7L-10L (3L @ 10%): 30,000
-        // 10L-12L (2L @ 15%): 30,000
-        // 12L-14.25L (2.25L @ 20%): 45,000
-        // Base tax = 20k + 30k + 30k + 45k = 1,25,000
-        // 4% cess = 5,000 => Final tax = 1,30,000
-        val midTax = FinancialCalculators.calculateIncomeTax(1500000.0)
-        assertEquals(130000.0, midTax.newRegimeTax, 0.01)
-        assertEquals(1425000.0, midTax.taxableIncome, 0.01)
+        // 0-4L: 0
+        // 4L-8L (4L @ 5%): 20,000
+        // 8L-12L (4L @ 10%): 40,000
+        // 12L-14.25L (2.25L @ 15%): 33,750
+        // Base tax = 20k + 40k + 33.75k = 93,750
+        // 4% cess = 3,750 => Final tax = 97,500
+        val midTax = FinancialCalculators.calculateIncomeTax(1_500_000.0)
+        assertEquals(97_500.0, midTax.newRegimeTax, 0.01)
+        assertEquals(1_425_000.0, midTax.taxableIncome, 0.01)
 
-        // 3. Old Regime with high deductions (80C 1.5L + 80D 50k + HRA 2L + NPS 50k + 50k std ded = 5L deductions)
+        // 3. Old Regime with high deductions (80C 1.5L + 80D 50k cap/25k below-60 self -> use 80D=25k or let 25k self apply)
         val deductionTax = FinancialCalculators.calculateIncomeTax(
-            grossSalary = 1500000.0,
-            deduction80C = 150000.0,
-            deduction80D = 50000.0,
-            hraExemption = 200000.0,
-            npsDeduction = 50000.0
+            grossSalary = 1_500_000.0,
+            deduction80C = 150_000.0,
+            deduction80D = 25_000.0,
+            hraExemption = 200_000.0,
+            npsDeduction = 50_000.0
         )
-        // Old taxable = 15L - 5L = 10,00,000
-        // 0-2.5L: 0
-        // 2.5L-5L (2.5L @ 5%): 12,500
-        // 5L-10L (5L @ 20%): 1,00,000
-        // Base = 1,12,500 + 4% cess = 1,17,000
-        assertEquals(117000.0, deductionTax.oldRegimeTax, 0.01)
-        // Old regime should be recommended as it saves money (130,000 - 117,000 = 13,000)
-        assertTrue(deductionTax.recommendation.contains("Old Tax Regime"))
+        // Old deductions = 50k std + 1.5L 80C + 25k 80D + 2L HRA + 50k 80CCD1B = 4,75,000
+        // Old taxable = 15,00,000 - 4,75,000 = 10,25,000
+        // 0-2.5L: 0, 2.5-5L: 12,500, 5-10L: 1,00,000, 10-10.25L: 7,500 => 1,20,000 + 4% = 1,24,800
+        assertEquals(124_800.0, deductionTax.oldRegimeTax, 0.01)
+        // FY 2026-27 New Regime (₹97,500) still saves ₹27,300 over Old Regime here
+        assertTrue(deductionTax.recommendation.contains("New Tax Regime"))
     }
 
     @Test

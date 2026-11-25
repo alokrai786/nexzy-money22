@@ -20,6 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.app.Activity
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import com.example.security.AccountDeletionManager
 import com.example.security.AccountDeletionResult
 import com.example.security.GoogleAuthManager
@@ -52,6 +54,7 @@ fun CloudSyncAccountDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         containerColor = DarkSurfaceElevated,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -145,12 +148,12 @@ fun CloudSyncAccountDialog(
                                 modifier = Modifier
                                     .size(44.dp)
                                     .clip(CircleShape)
-                                    .background(EmeraldPrimary),
+                                    .background(ElectricBlueButton),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = (user.displayName?.take(1) ?: user.email?.take(1) ?: "U").uppercase(),
-                                    color = Color(0xFF032219),
+                                    color = Color.White,
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Black
                                 )
@@ -173,7 +176,7 @@ fun CloudSyncAccountDialog(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = "UID: ${user.uid.take(12)}...",
-                                    color = SageGreen,
+                                    color = TextGreen,
                                     fontSize = 9.sp
                                 )
                             }
@@ -265,17 +268,18 @@ fun CloudSyncAccountDialog(
                         enabled = !isSigningIn,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("google_sign_in_interactive_btn"),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = EmeraldPrimary,
-                            contentColor = Color(0xFF032219)
+                            containerColor = ElectricBlueButton,
+                            contentColor = Color.White
                         ),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         if (isSigningIn) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
-                                color = Color(0xFF032219),
+                                color = Color.White,
                                 strokeWidth = 2.dp
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -321,6 +325,7 @@ fun CloudSyncAccountDialog(
     if (showDeleteConfirm && currentUser != null) {
         AlertDialog(
             onDismissRequest = { if (!isDeletingAccount) showDeleteConfirm = false },
+            properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
             containerColor = DarkSurfaceElevated,
             title = {
                 Text(

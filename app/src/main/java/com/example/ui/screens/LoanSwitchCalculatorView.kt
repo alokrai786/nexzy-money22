@@ -744,7 +744,7 @@ fun LoanSwitchCalculatorView(
                         Text(currentVal, color = TextSecondary, fontSize = 11.5.sp, modifier = Modifier.weight(1f))
                         Text(newVal, color = TextPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     }
-                    HorizontalDivider(color = Color(0x1AFFFFFF), thickness = 0.5.dp)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
                 }
             }
         }
@@ -755,8 +755,8 @@ fun LoanSwitchCalculatorView(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0x1A38BDF8)),
-            border = BorderStroke(1.dp, Color(0x3338BDF8))
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
         ) {
             Row(
                 modifier = Modifier
@@ -765,11 +765,11 @@ fun LoanSwitchCalculatorView(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                Icon(Icons.Default.Lightbulb, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.Lightbulb, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = "Negotiation Pro-Tip: Request Internal Repricing First",
-                        color = Color(0xFF38BDF8),
+                        color = MaterialTheme.colorScheme.primary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -791,12 +791,13 @@ fun LoanSwitchCalculatorView(
             },
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
                 .testTag("loan_switch_save_scenario_btn"),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0x33F59E0B),
-                contentColor = AmberAccent
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ),
-            border = BorderStroke(1.dp, AmberAccent.copy(alpha = 0.5f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
             shape = RoundedCornerShape(12.dp)
         ) {
             Icon(Icons.Default.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -824,8 +825,8 @@ fun LoanSwitchCalculatorView(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("input_save_loan_plan_title"),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = EmeraldPrimary,
-                            unfocusedBorderColor = Color(0x33FFFFFF)
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                         )
                     )
                     OutlinedTextField(
@@ -834,8 +835,8 @@ fun LoanSwitchCalculatorView(
                         label = { Text("Notes (Optional)") },
                         modifier = Modifier.fillMaxWidth().testTag("input_save_loan_plan_notes"),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = EmeraldPrimary,
-                            unfocusedBorderColor = Color(0x33FFFFFF)
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                         )
                     )
                 }
@@ -857,7 +858,7 @@ fun LoanSwitchCalculatorView(
                             Toast.makeText(context, "Loan Switch Plan saved locally to Saved Plans!", Toast.LENGTH_SHORT).show()
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = Color(0xFF032219))
+                    colors = ButtonDefaults.buttonColors(containerColor = ElectricBlueButton, contentColor = Color.White)
                 ) {
                     Text("Save", fontWeight = FontWeight.Bold)
                 }
@@ -867,7 +868,7 @@ fun LoanSwitchCalculatorView(
                     Text("Cancel", color = TextSecondary)
                 }
             },
-            containerColor = DarkSurfaceElevated
+            containerColor = MaterialTheme.colorScheme.surface
         )
     }
 

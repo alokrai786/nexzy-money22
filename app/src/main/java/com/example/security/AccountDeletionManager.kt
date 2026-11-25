@@ -275,37 +275,19 @@ object AccountDeletionManager {
             runCatching { Log.e(TAG, "Error clearing local Room tables", err) }
         }
 
-        // 2. Clear all local user SharedPreferences
+        // 2. Clear all local user SharedPreferences (Keystore-encrypted + any legacy plaintext files)
         var clearedPrefs = 0
         for (prefName in LOCAL_PREFERENCE_FILES) {
             runCatching {
-                appContext.getSharedPreferences(prefName, Context.MODE_PRIVATE)
-                    .edit()
-                    .clear()
-                    .commit()
+                SecurePrefsProvider.clearPreferences(appContext, prefName)
                 clearedPrefs++
             }
         }
 
         // 3. Delete cached share PDFs/images generated in cacheDir
-        var deletedCacheFiles = 0
-        runCatching {
-            val shareDirs = listOf(
-                java.io.File(appContext.cacheDir, "shared_pdfs"),
-                java.io.File(appContext.cacheDir, "shared_cards"),
-                java.io.File(appContext.cacheDir, "shared_images")
-            )
-            shareDirs.filter { it.exists() }.forEach { dir ->
-                dir.listFiles()?.forEach { file ->
-                    if (file.delete()) deletedCacheFiles++
-                }
-            }
-            appContext.cacheDir.listFiles()?.forEach { file ->
-                if (file.isFile && (file.name.endsWith(".pdf") || file.name.endsWith(".png"))) {
-                    if (file.delete()) deletedCacheFiles++
-                }
-            }
-        }
+        val deletedCacheFiles = runCatching {
+            CacheCleanupManager.purgeAllCachedReports(appContext)
+        }.getOrDefault(0)
 
         LocalDataDeletionReport(
             clearedRoomTables = clearedTables,
@@ -386,7 +368,7 @@ object AccountDeletionManager {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            runCatching { Log.e(TAG, "Failed deleting user-owned Firestore records for uid=$uid", e) }
+            runCatching { Log.e(TAG, "Failed deleting user-owned Firestore records", e) }
             return AccountDeletionResult.Failure(
                 "Unable to remove all cloud-synced records (${e.localizedMessage ?: "Firestore deletion error"}). " +
                     "Account deletion was aborted so no orphaned cloud data remains."

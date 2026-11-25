@@ -547,7 +547,8 @@ fun GoldLoanCalculatorView(
         }
 
         // C. Standardized Result Card with Chart & Breakdown
-        val resultData = remember(result, calculationInput) {
+        val mutedTextColor = TextMuted
+        val resultData = remember(result, calculationInput, mutedTextColor) {
             val chartSlices = listOf(
                 ChartSlice("Loan Principal", result.approvedLoanAmount, LimeAccent),
                 ChartSlice("Collateral Cushion", result.collateralSafetyMargin, Color(0xFFFBBF24)),
@@ -572,7 +573,7 @@ fun GoldLoanCalculatorView(
                 ResultBreakdownItem("Approved Loan Principal", CurrencyFormatter.formatInr(result.approvedLoanAmount), LimeAccent, isPrimaryHighlight = true),
                 ResultBreakdownItem("Collateral Safety Cushion", CurrencyFormatter.formatInr(result.collateralSafetyMargin), Color(0xFFFBBF24)),
                 ResultBreakdownItem("Total Interest Payable (${calculationInput.tenureMonths} Months)", CurrencyFormatter.formatInr(result.totalInterestPayable), FiroziElectric),
-                ResultBreakdownItem("Loan Processing Fee", CurrencyFormatter.formatInr(result.processingFeeAmount), TextMuted),
+                ResultBreakdownItem("Loan Processing Fee", CurrencyFormatter.formatInr(result.processingFeeAmount), mutedTextColor),
                 ResultBreakdownItem("GST on Processing Fee (${NexzyRemoteConfig.gstRateServices.toInt()}%)", CurrencyFormatter.formatInr(result.processingFeeGstAmount), Color(0xFF10B981)),
                 ResultBreakdownItem("Total Borrowing Cost (Interest + Fee + GST)", CurrencyFormatter.formatInr(result.totalBorrowingCost), Color(0xFFF87171)),
                 ResultBreakdownItem("Total Repayment Amount", CurrencyFormatter.formatInr(result.totalRepaymentAmount), LimeAccent, isPrimaryHighlight = true)

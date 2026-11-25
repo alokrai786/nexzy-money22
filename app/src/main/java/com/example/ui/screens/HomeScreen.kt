@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -30,8 +31,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -41,7 +44,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,12 +54,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.local.AppDatabase
+import com.example.data.local.entity.ReminderStatus
+import com.example.data.repository.HistoryRepository
+import com.example.data.repository.ReminderRepository
+import com.example.data.repository.SavedCalculationPlanRepository
+import com.example.data.repository.SavingsGoalRepository
 import com.example.model.CalculatorCategory
 import com.example.model.CalculatorType
 import com.example.model.CampaignPack
 import com.example.model.FinancialDashboardState
+import com.example.model.HomeCalculatorCategory
+import com.example.model.HomeCategoryAccent
+import com.example.security.GoogleAuthManager
+import com.example.ui.components.DailyFinancialInsights
+import com.example.ui.components.GroupCard
+import com.example.ui.components.HomeGroupGridTile
 import com.example.ui.components.QuickAccessCalculatorsSection
+import com.example.ui.components.resolveCategoryAccentColors
 import com.example.ui.theme.*
+import com.example.utils.CurrencyFormatter
+import com.google.firebase.auth.FirebaseAuth
+import java.util.Calendar
 
 /**
  * Visual Home-screen grouping of all 45 calculators without altering
@@ -150,6 +171,7 @@ fun HomeScreen(
     onOpenFavorites: () -> Unit = {},
     onOpenRecent: () -> Unit = {},
     onOpenSaved: () -> Unit = {},
+    onOpenGoals: () -> Unit = onOpenSaved,
     onOpenReminders: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
     onOpenSecuritySettings: () -> Unit = {},
@@ -157,8 +179,10 @@ fun HomeScreen(
     onOpenAiAdvisor: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onOpenLoanCardExplainer: () -> Unit = {},
+    onOpenCardMatch: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var isSearchExpanded by remember { mutableStateOf(false) }
     var homeSearchQuery by remember { mutableStateOf("") }
     var recentSearches by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -171,13 +195,79 @@ fun HomeScreen(
     val primaryAccent = colorScheme.primary
     val emeraldAccent = TextGreen
 
+    // Real persisted data observers (strictly actual Room / Firebase Auth state — zero fabricated stats)
+    val database = remember(context) { runCatching { AppDatabase.getInstance(context) }.getOrNull() }
+    val historyRepo = remember(context) { runCatching { HistoryRepository.getInstance(context) }.getOrNull() }
+    val plansRepo = remember(database) {
+        database?.let { SavedCalculationPlanRepository(it.savedCalculationPlanDao(), it.historyDao()) }
+    }
+    val goalsRepo = remember(database) {
+        database?.let { SavingsGoalRepository(it.savingsGoalDao(), it.goalContributionDao()) }
+    }
+    val reminderRepo = remember(context) { runCatching { ReminderRepository(context) }.getOrNull() }
+
+    val historyEntries by (historyRepo?.allHistory?.collectAsState(initial = emptyList())
+        ?: remember { mutableStateOf(emptyList()) })
+    val savedPlans by (plansRepo?.allPlans?.collectAsState(initial = emptyList())
+        ?: remember { mutableStateOf(emptyList()) })
+    val goals by (goalsRepo?.allGoals?.collectAsState(initial = emptyList())
+        ?: remember { mutableStateOf(emptyList()) })
+    val totalSavedAmount by (goalsRepo?.totalSavedAmount?.collectAsState(initial = 0.0)
+        ?: remember { mutableStateOf(0.0) })
+    val totalTargetAmount by (goalsRepo?.totalTargetAmount?.collectAsState(initial = 0.0)
+        ?: remember { mutableStateOf(0.0) })
+    val allReminders by (reminderRepo?.allRemindersFlow?.collectAsState(initial = emptyList())
+        ?: remember { mutableStateOf(emptyList()) })
+
+    var currentUser by remember { mutableStateOf(runCatching { GoogleAuthManager.currentUser }.getOrNull()) }
+    DisposableEffect(Unit) {
+        val auth = runCatching { GoogleAuthManager.auth }.getOrNull()
+        if (auth == null) {
+            onDispose {}
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+                currentUser = firebaseAuth.currentUser
+            }
+            auth.addAuthStateListener(listener)
+            onDispose { auth.removeAuthStateListener(listener) }
+        }
+    }
+
+    val greetingSalutation = remember {
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        when {
+            hour < 12 -> "Good morning"
+            hour < 17 -> "Good afternoon"
+            else -> "Good evening"
+        }
+    }
+    val firstName = remember(currentUser) {
+        currentUser?.displayName
+            ?.trim()
+            ?.split(" ")
+            ?.firstOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: "Money Explorer"
+    }
+
+    val recentUsedCalculators = remember(historyEntries) {
+        historyEntries
+            .mapNotNull { CalculatorType.resolveEnabledById(it.calculatorId) }
+            .distinct()
+            .take(4)
+    }
+    val activeRemindersCount = remember(allReminders) {
+        allReminders.count { it.status != ReminderStatus.PAID }
+    }
+
     val popularCalculators = remember {
         listOf(
             CalculatorType.SIP,
             CalculatorType.HOME_LOAN_EMI,
-            CalculatorType.INCOME_TAX,
             CalculatorType.FIRE_ENGINE,
-            CalculatorType.PPF
+            CalculatorType.PPF,
+            CalculatorType.STEP_UP_SIP,
+            CalculatorType.CTC_INHAND
         ).filter { it.isReleaseEnabled }.take(5)
     }
 
@@ -190,12 +280,19 @@ fun HomeScreen(
                     calc.homeDisplayTitle().contains(q, ignoreCase = true) ||
                     calc.shortDesc.contains(q, ignoreCase = true) ||
                     calc.category.title.contains(q, ignoreCase = true) ||
+                    calc.toolsGroup.title.contains(q, ignoreCase = true) ||
                     calc.id.contains(q, ignoreCase = true)
             }
         }
     }
     val visibleFavoriteCount = remember(favoriteIds) {
         CalculatorType.enabledCalculators.count { favoriteIds.contains(it.id) }
+    }
+    val homeCategoryGroups = remember {
+        CalculatorType.groupedForHome(includeDisabled = false)
+    }
+    val expandedCategories = remember {
+        mutableStateMapOf<HomeCalculatorCategory, Boolean>()
     }
 
     fun collapseSearch() {
@@ -225,6 +322,18 @@ fun HomeScreen(
         collapseSearch()
     }
 
+    val lazyListState = rememberLazyListState()
+    val dailyInsight = remember { DailyFinancialInsights.insightForDayOfYear() }
+    val showPinnedDivider by remember {
+        derivedStateOf {
+            lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 8
+        }
+    }
+    val topHeaderInsets = WindowInsets.statusBars
+        .union(WindowInsets.displayCutout)
+        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    val navBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -236,232 +345,276 @@ fun HomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // ==============================================================
-            // 1. COMPACT NEXZYMONEY HEADER WITH COLLAPSIBLE ANIMATED SEARCH
+            // 1. COMPACT BRANDED HEADER WITH SAFE INSETS & ANIMATED SEARCH
             // ==============================================================
-            Box(
+            Column(
                 modifier = Modifier
-                    .widthIn(max = 720.dp)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .animateContentSize(animationSpec = tween(durationMillis = 250))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(HeroMidnightNavy, HeroDeepNavy)
+                        )
+                    )
+                    .windowInsetsPadding(topHeaderInsets),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                AnimatedContent(
-                    targetState = isSearchExpanded,
-                    transitionSpec = {
-                        fadeIn(animationSpec = tween(250)) togetherWith fadeOut(animationSpec = tween(200))
-                    },
-                    label = "home_header_search_transition"
-                ) { expanded ->
-                    if (!expanded) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("home_compact_header"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .widthIn(max = 720.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                        .animateContentSize(animationSpec = tween(durationMillis = 250))
+                ) {
+                    val isCompactHeader = maxWidth < 380.dp
+                    AnimatedContent(
+                        targetState = isSearchExpanded,
+                        transitionSpec = {
+                            fadeIn(animationSpec = tween(250)) togetherWith fadeOut(animationSpec = tween(200))
+                        },
+                        label = "home_header_search_transition"
+                    ) { expanded ->
+                        if (!expanded) {
                             Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("home_compact_header"),
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.nexzy_logo),
-                                    contentDescription = "NexzyMoney Logo",
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .border(1.5.dp, GlassBorderEmerald, CircleShape),
-                                    contentScale = ContentScale.Crop
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.nexzy_logo),
+                                        contentDescription = "NexzyMoney Logo",
+                                        modifier = Modifier
+                                            .size(if (isCompactHeader) 32.dp else 36.dp)
+                                            .clip(CircleShape)
+                                            .border(
+                                                width = 1.5.dp,
+                                                color = HeroElectricBlue.copy(alpha = 0.55f),
+                                                shape = CircleShape
+                                            ),
+                                        contentScale = ContentScale.Crop
+                                    )
 
-                                Spacer(modifier = Modifier.width(8.dp))
+                                    Spacer(modifier = Modifier.width(if (isCompactHeader) 8.dp else 10.dp))
 
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = "NEXZY",
+                                                color = Color.White,
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = if (isCompactHeader) 14.5.sp else 16.sp,
+                                                letterSpacing = 0.4.sp,
+                                                maxLines = 1
+                                            )
+                                            Text(
+                                                text = "MONEY",
+                                                color = HeroLimeAccent,
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = if (isCompactHeader) 14.5.sp else 16.sp,
+                                                letterSpacing = 0.4.sp,
+                                                maxLines = 1
+                                            )
+                                        }
                                         Text(
-                                            text = "NEXZY",
-                                            color = colorScheme.onBackground,
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 17.sp,
-                                            letterSpacing = 0.4.sp,
-                                            maxLines = 1
-                                        )
-                                        Text(
-                                            text = "MONEY",
-                                            color = emeraldAccent,
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 17.sp,
-                                            letterSpacing = 0.4.sp,
-                                            maxLines = 1
+                                            text = "$greetingSalutation, $firstName",
+                                            color = HeroSoftBlue,
+                                            fontSize = if (isCompactHeader) 10.5.sp else 11.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            lineHeight = 14.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.testTag("home_personalized_greeting")
                                         )
                                     }
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(0.dp)
+                                ) {
+                                    // Compact circular Search Icon Button (48dp touch target)
+                                    IconButton(
+                                        onClick = { isSearchExpanded = true },
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .testTag("home_search_icon_button")
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(NavyElevated)
+                                                .border(1.dp, HeroElectricBlue.copy(alpha = 0.38f), CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Search,
+                                                contentDescription = "Search calculators",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+
+                                    IconButton(
+                                        onClick = onOpenCloudAccount,
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .testTag("home_cloud_sync_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CloudSync,
+                                            contentDescription = "Cloud Sync & Account",
+                                            tint = HeroLimeAccent,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+
+                                    IconButton(
+                                        onClick = onOpenSecuritySettings,
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .testTag("home_security_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Security,
+                                            contentDescription = "Security Settings",
+                                            tint = ElectricBlueLight,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+
+                                    IconButton(
+                                        onClick = onOpenProfile,
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .testTag("home_profile_button")
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(NavyElevated)
+                                                .border(1.dp, HeroElectricBlue.copy(alpha = 0.35f), CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Settings,
+                                                contentDescription = "Profile & Settings",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(17.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            // Expanded full-width search bar overlaying the header row
+                            OutlinedTextField(
+                                value = homeSearchQuery,
+                                onValueChange = { homeSearchQuery = it },
+                                placeholder = {
                                     Text(
-                                        text = "Your money decisions, simplified.",
-                                        color = colorScheme.onSurfaceVariant,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        text = "Search all ${CalculatorType.enabledCalculators.size} calculators (SIP, EMI, FIRE...)",
+                                        color = HeroSoftBlue.copy(alpha = 0.78f),
+                                        fontSize = 13.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                }
-                            }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(0.dp)
-                            ) {
-                                // Compact circular Search Icon Button (48dp touch target, before existing icons)
-                                IconButton(
-                                    onClick = { isSearchExpanded = true },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .testTag("home_search_icon_button")
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .clip(CircleShape)
-                                            .background(colorScheme.surfaceVariant)
-                                            .border(1.dp, colorScheme.outlineVariant, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Search,
-                                            contentDescription = "Search calculators",
-                                            tint = colorScheme.primary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-
-                                IconButton(
-                                    onClick = onOpenCloudAccount,
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .testTag("home_cloud_sync_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.CloudSync,
-                                        contentDescription = "Cloud Sync & Account",
-                                        tint = emeraldAccent,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-
-                                IconButton(
-                                    onClick = onOpenSecuritySettings,
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .testTag("home_security_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Security,
-                                        contentDescription = "Security Settings",
-                                        tint = primaryAccent,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-
-                                IconButton(
-                                    onClick = onOpenProfile,
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .testTag("home_profile_button")
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(CircleShape)
-                                            .background(colorScheme.surfaceVariant)
-                                            .border(1.dp, colorScheme.outlineVariant, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Settings,
-                                            contentDescription = "Profile & Settings",
-                                            tint = colorScheme.onSurface,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        // Expanded full-width search bar overlaying the header row
-                        OutlinedTextField(
-                            value = homeSearchQuery,
-                            onValueChange = { homeSearchQuery = it },
-                            placeholder = {
-                                Text(
-                                    text = "Search all ${CalculatorType.enabledCalculators.size} calculators (SIP, EMI, FIRE...)",
-                                    color = colorScheme.onSurfaceVariant,
-                                    fontSize = 13.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            leadingIcon = {
-                                IconButton(
-                                    onClick = { collapseSearch() },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .testTag("home_search_close_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = "Close search",
-                                        tint = colorScheme.onSurface
-                                    )
-                                }
-                            },
-                            trailingIcon = {
-                                if (homeSearchQuery.isNotEmpty()) {
+                                },
+                                leadingIcon = {
                                     IconButton(
-                                        onClick = { homeSearchQuery = "" },
+                                        onClick = { collapseSearch() },
                                         modifier = Modifier
                                             .size(48.dp)
-                                            .testTag("home_search_clear_button")
+                                            .testTag("home_search_close_button")
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.Clear,
-                                            contentDescription = "Clear search",
-                                            tint = colorScheme.onSurfaceVariant
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = "Close search",
+                                            tint = Color.White
                                         )
                                     }
-                                }
-                            },
-                            singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = colorScheme.primary,
-                                unfocusedBorderColor = colorScheme.outlineVariant,
-                                focusedContainerColor = colorScheme.surface,
-                                unfocusedContainerColor = colorScheme.surface,
-                                focusedTextColor = colorScheme.onSurface,
-                                unfocusedTextColor = colorScheme.onSurface,
-                                cursorColor = colorScheme.primary
-                            ),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(focusRequester)
-                                .testTag("home_search_bar")
-                        )
+                                },
+                                trailingIcon = {
+                                    if (homeSearchQuery.isNotEmpty()) {
+                                        IconButton(
+                                            onClick = { homeSearchQuery = "" },
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .testTag("home_search_clear_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Clear,
+                                                contentDescription = "Clear search",
+                                                tint = HeroSoftBlue
+                                            )
+                                        }
+                                    }
+                                },
+                                singleLine = true,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = HeroElectricBlue,
+                                    unfocusedBorderColor = HeroElectricBlue.copy(alpha = 0.45f),
+                                    focusedContainerColor = NavyElevated,
+                                    unfocusedContainerColor = NavyElevated,
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    cursorColor = HeroLimeAccent
+                                ),
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(focusRequester)
+                                    .testTag("home_search_bar")
+                            )
+                        }
                     }
+                }
+
+                if (showPinnedDivider || isSearchExpanded) {
+                    HorizontalDivider(
+                        color = HeroElectricBlue.copy(alpha = 0.30f),
+                        thickness = 1.dp
+                    )
                 }
             }
 
-            // Main scrollable Home content (reclaimed vertical space brings Quick Access & Featured Tools above the fold)
+            // Main scrollable Home content
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 72.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    state = lazyListState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("home_main_lazy_column"),
+                    contentPadding = PaddingValues(top = 0.dp, bottom = 72.dp + navBottomPadding),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // ==============================================================
+                    // 1.5 SEAMLESS COMPACT MIDNIGHT NAVY HERO HEADER
+                    // ==============================================================
+                    item(key = "home_hero_card") {
+                        HomeCompactHeroBanner(
+                            headline = "Make smarter money moves.",
+                            brandTagline = "Calculate. Compare. Optimize. Grow.",
+                            dailyInsight = dailyInsight,
+                            toolCount = CalculatorType.enabledCalculators.size,
+                            onExploreToolsClick = onViewAllCalculators,
+                            onInsightClick = { onOpenGuides(null) },
+                            isDark = isDark
+                        )
+                    }
+
+                    // ==============================================================
                     // 2. QUICK ACCESS (FAVORITES, RECENT, EXPLAIN TERMS, REMINDERS)
                     // ==============================================================
-                    item {
+                    item(key = "home_quick_access") {
                         Box(
                             modifier = Modifier
                                 .widthIn(max = 720.dp)
@@ -480,207 +633,73 @@ fun HomeScreen(
                     }
 
                     // ==============================================================
-                    // 3. FEATURED TOOLS (INDIGO-VIOLET GRADIENT CARDS + EMERALD CTA)
+                    // 3. FIRST GROUP CARD — FEATURED TOOLS (INCLUDES CARDMATCH SHORTCUT)
                     // ==============================================================
-                    item {
-                        Column(
-                            modifier = Modifier
-                                .widthIn(max = 720.dp)
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "FEATURED TOOLS",
-                                color = colorScheme.onSurfaceVariant,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.8.sp
-                            )
-
-                            FeaturedHomeShortcutCard(
-                                tag = "AI TERMS EXPLAINER",
-                                badgeText = "NEW",
-                                title = "Explain My Loan / Card Terms",
-                                subtitle = "Upload a loan agreement or credit card MITC in English, Hindi, Bengali or Marathi to spot fees & red flags.",
-                                icon = Icons.Default.FindInPage,
-                                testTag = "home_explain_loan_card_terms_card",
-                                onClick = onOpenLoanCardExplainer
-                            )
-
-                            FeaturedHomeShortcutCard(
-                                tag = "FIRE NUMBER CALCULATOR",
-                                title = "Plan Your Financial Freedom",
-                                subtitle = "Find your FIRE number and track your journey to financial independence.",
-                                icon = Icons.Default.Whatshot,
-                                testTag = "featured_fire_shortcut_card",
-                                onClick = { onOpenCalculator(CalculatorType.FIRE_ENGINE) }
-                            )
-
-                            FeaturedHomeShortcutCard(
-                                tag = "DEBT SNOWBALL CALCULATOR",
-                                title = "Become Debt-Free Faster",
-                                subtitle = "Compare repayment strategies and plan your debt-free journey.",
-                                icon = Icons.Default.PriceCheck,
-                                testTag = "featured_debt_snowball_shortcut_card",
-                                onClick = { onOpenCalculator(CalculatorType.DEBT_AVALANCHE_SNOWBALL) }
-                            )
-                        }
-                    }
-
-                    // ==============================================================
-                    // 4. SECTION 1 — INVESTING, STOCKS & GOLD (4-COLUMN GRID)
-                    // ==============================================================
-                    item {
-                        HomeCategoryGridSection(
-                            title = "INVESTING, STOCKS & GOLD",
-                            subtitle = "Wealth, equity, P&L, brokerage, dividends & gold",
-                            calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.investingStocksAndGold),
-                            accentColor = emeraldAccent,
+                    item(key = "home_group_featured_tools") {
+                        FeaturedToolsGroupCard(
                             favoriteIds = favoriteIds,
-                            onCalculatorClick = onOpenCalculator,
-                            onViewAllClick = { onViewAllCategory(CalculatorCategory.INVESTING) },
-                            sectionTestTag = "home_section_investing_gold",
-                            viewAllTestTag = "view_all_investing_gold",
+                            onOpenLoanCardExplainer = onOpenLoanCardExplainer,
+                            onOpenCardMatch = onOpenCardMatch,
+                            onOpenCalculator = onOpenCalculator,
+                            onToggleFavorite = onToggleFavorite,
                             isDark = isDark
                         )
                     }
 
                     // ==============================================================
-                    // 5. SECTION 2 — LOANS & TAXES (4-COLUMN GRID)
+                    // 3.6 RECENTLY USED CALCULATORS & GOALS/PLANS SNAPSHOT (REAL DATA)
                     // ==============================================================
-                    item {
-                        HomeCategoryGridSection(
-                            title = "LOANS & TAXES",
-                            subtitle = "EMI, prepay, balance transfer, tax & debt payoff",
-                            calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.loansAndTaxes),
-                            accentColor = primaryAccent,
+                    item(key = "home_recent_calculators_section") {
+                        HomeRecentAndPopularStrip(
+                            recentCalculators = recentUsedCalculators,
+                            popularCalculators = popularCalculators,
+                            onOpenCalculator = onOpenCalculator,
+                            onOpenHistory = onOpenRecent
+                        )
+                    }
+
+                    item(key = "home_goals_plans_snapshot") {
+                        HomeGoalsAndPlansSnapshotCard(
+                            savedPlansCount = savedPlans.size,
+                            goalsCount = goals.size,
+                            totalSavedAmount = totalSavedAmount,
+                            totalTargetAmount = totalTargetAmount,
+                            activeRemindersCount = activeRemindersCount,
+                            onOpenMyMoney = onOpenGoals,
+                            onOpenSavedPlans = onOpenSaved
+                        )
+                    }
+
+                    // ==============================================================
+                    // 4. REGISTRY-DRIVEN CALCULATOR CATEGORY GROUP CARDS
+                    // ==============================================================
+                    items(
+                        items = homeCategoryGroups,
+                        key = { (category, _) -> "home_group_${category.name}" }
+                    ) { (category, calculators) ->
+                        val isExpanded = expandedCategories[category] == true
+                        GroupCard(
+                            title = category.title,
+                            calculators = calculators,
+                            subtitle = category.subtitle,
+                            accent = category.accent,
+                            isExpanded = isExpanded,
+                            onToggleExpand = {
+                                expandedCategories[category] = !isExpanded
+                            },
                             favoriteIds = favoriteIds,
                             onCalculatorClick = onOpenCalculator,
-                            onViewAllClick = { onViewAllCategory(CalculatorCategory.LOANS_TAX) },
-                            sectionTestTag = "home_section_loans_taxes",
-                            viewAllTestTag = "view_all_loans_taxes",
+                            onToggleFavorite = onToggleFavorite,
+                            cardTestTag = "home_group_card_${category.name}",
+                            expandTestTag = "home_group_expand_${category.name}",
                             isDark = isDark
                         )
                     }
 
                     // ==============================================================
-                    // 6. SECTION 3 — FIRE & FINANCIAL INDEPENDENCE (FEATURED + GRID)
+                    // 5. COMPACT RESOURCES & MINIMAL FOOTER (GUIDES, AI ADVISOR, ABOUT)
                     // ==============================================================
-                    item {
-                        Column(
-                            modifier = Modifier
-                                .widthIn(max = 720.dp)
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .testTag("home_section_fire_independence"),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            SectionHeaderRow(
-                                title = "FIRE & FINANCIAL INDEPENDENCE",
-                                subtitle = "Early retirement corpus, ₹1 Cr roadmap & goal tracking",
-                                accentColor = primaryAccent,
-                                onViewAllClick = { onViewAllCategory(CalculatorCategory.CAREER_GOALS) },
-                                viewAllTestTag = "view_all_fire_independence",
-                                isDark = isDark
-                            )
-
-                            // Prominent FIRE discovery card inside the FIRE & Financial Independence section
-                            Surface(
-                                onClick = { onOpenCalculator(CalculatorType.FIRE_ENGINE) },
-                                shape = RoundedCornerShape(16.dp),
-                                color = colorScheme.primaryContainer,
-                                border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.35f)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("section_fire_featured_card")
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(FeaturedCardGradient),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Whatshot,
-                                            contentDescription = "FIRE Calculator",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    }
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        Text(
-                                            text = "FIRE Calculator • Lean, Standard & Fat FIRE",
-                                            color = colorScheme.onPrimaryContainer,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = "Calculate Early Retirement Target",
-                                            color = colorScheme.onPrimaryContainer,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
-                                        Text(
-                                            text = "Safe withdrawal rate & years to financial independence",
-                                            color = colorScheme.onSurfaceVariant,
-                                            fontSize = 11.5.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = "Open FIRE Calculator",
-                                        tint = emeraldAccent,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-
-                            FourColumnCalculatorGrid(
-                                calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.fireAndIndependence),
-                                accentColor = primaryAccent,
-                                favoriteIds = favoriteIds,
-                                onCalculatorClick = onOpenCalculator,
-                                isDark = isDark
-                            )
-                        }
-                    }
-
-                    // ==============================================================
-                    // 7. SECTION 4 — CAREER & PLANNING (4-COLUMN GRID)
-                    // ==============================================================
-                    item {
-                        HomeCategoryGridSection(
-                            title = "CAREER & PLANNING",
-                            subtitle = "Salary, hikes, offers, gratuity, bonus, rent & saved plans",
-                            calculators = HomeCalculatorGroups.visibleCalculators(HomeCalculatorGroups.careerAndPlanning),
-                            accentColor = emeraldAccent,
-                            favoriteIds = favoriteIds,
-                            onCalculatorClick = onOpenCalculator,
-                            onViewAllClick = { onViewAllCategory(CalculatorCategory.CAREER_GOALS) },
-                            sectionTestTag = "home_section_career_planning",
-                            viewAllTestTag = "view_all_career_planning",
-                            isDark = isDark
-                        )
-                    }
-
-                    // ==============================================================
-                    // 8. COMPACT RESOURCES & MINIMAL FOOTER (GUIDES, AI ADVISOR, ABOUT)
-                    // ==============================================================
-                    item {
+                    item(key = "home_utility_chips") {
                         Row(
                             modifier = Modifier
                                 .widthIn(max = 720.dp)
@@ -715,7 +734,7 @@ fun HomeScreen(
                         }
                     }
 
-                    item {
+                    item(key = "home_footer") {
                         Column(
                             modifier = Modifier
                                 .widthIn(max = 720.dp)
@@ -725,15 +744,17 @@ fun HomeScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "NexzyMoney • ${CalculatorType.enabledCalculators.size} Financial Calculators",
+                                text = "NexzyMoney • Your Personal Money Intelligence Companion",
                                 color = colorScheme.onSurfaceVariant,
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "Client-side Privacy • Light & Dark Ready • India Tax & Wealth Suite",
+                                text = "Calculate. Compare. Optimize. Grow • ${CalculatorType.enabledCalculators.size} Tools",
                                 color = colorScheme.onSurfaceVariant,
-                                fontSize = 10.sp
+                                fontSize = 10.sp,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -1015,11 +1036,13 @@ private fun HomeUtilityChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = DarkSurfaceElevated,
-        border = BorderStroke(1.dp, DividerColor),
+        color = colorScheme.surface,
+        border = BorderStroke(1.dp, colorScheme.outlineVariant),
+        shadowElevation = 1.dp,
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .testTag(testTag)
@@ -1038,7 +1061,7 @@ private fun HomeUtilityChip(
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = label,
-                color = TextPrimary,
+                color = colorScheme.onSurface,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -1048,290 +1071,566 @@ private fun HomeUtilityChip(
     }
 }
 
+private data class FeaturedToolTileSpec(
+    val id: String,
+    val label: String,
+    val icon: ImageVector,
+    val accent: HomeCategoryAccent,
+    val badgeText: String? = null,
+    val isFavorite: Boolean = false,
+    val testTag: String,
+    val onClick: () -> Unit,
+    val onLongClick: (() -> Unit)? = null
+)
+
 @Composable
-private fun FeaturedHomeShortcutCard(
-    tag: String,
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    testTag: String,
-    badgeText: String? = null,
-    onClick: () -> Unit
+private fun FeaturedToolsGroupCard(
+    favoriteIds: Set<String>,
+    onOpenLoanCardExplainer: () -> Unit,
+    onOpenCardMatch: () -> Unit,
+    onOpenCalculator: (CalculatorType) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    isDark: Boolean
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val featuredTiles = listOf(
+        FeaturedToolTileSpec(
+            id = "explain_loan_card_terms",
+            label = "Explain Loan / Card Terms",
+            icon = Icons.Default.FindInPage,
+            accent = HomeCategoryAccent.PRIMARY,
+            badgeText = "NEW",
+            testTag = "home_featured_tile_explain_terms",
+            onClick = onOpenLoanCardExplainer
+        ),
+        FeaturedToolTileSpec(
+            id = "nexzy_card_match",
+            label = "CardMatch",
+            icon = Icons.Default.CreditCard,
+            accent = HomeCategoryAccent.PRIMARY,
+            badgeText = "NEW",
+            testTag = "home_featured_tile_card_match",
+            onClick = onOpenCardMatch
+        ),
+        FeaturedToolTileSpec(
+            id = CalculatorType.FIRE_ENGINE.id,
+            label = "FIRE Number",
+            icon = CalculatorType.FIRE_ENGINE.icon,
+            accent = HomeCategoryAccent.SECONDARY,
+            isFavorite = favoriteIds.contains(CalculatorType.FIRE_ENGINE.id),
+            testTag = "home_featured_tile_fire_engine",
+            onClick = { onOpenCalculator(CalculatorType.FIRE_ENGINE) },
+            onLongClick = { onToggleFavorite(CalculatorType.FIRE_ENGINE.id) }
+        ),
+        FeaturedToolTileSpec(
+            id = CalculatorType.DEBT_AVALANCHE_SNOWBALL.id,
+            label = "Debt Snowball",
+            icon = CalculatorType.DEBT_AVALANCHE_SNOWBALL.icon,
+            accent = HomeCategoryAccent.TERTIARY,
+            isFavorite = favoriteIds.contains(CalculatorType.DEBT_AVALANCHE_SNOWBALL.id),
+            testTag = "home_featured_tile_debt_snowball",
+            onClick = { onOpenCalculator(CalculatorType.DEBT_AVALANCHE_SNOWBALL) },
+            onLongClick = { onToggleFavorite(CalculatorType.DEBT_AVALANCHE_SNOWBALL.id) }
+        )
+    )
+
     Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = Color.Transparent,
-        shadowElevation = 4.dp,
+        shape = RoundedCornerShape(20.dp),
+        color = colorScheme.surface,
+        shadowElevation = 2.dp,
+        tonalElevation = if (isDark) 1.dp else 0.dp,
+        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
         modifier = Modifier
+            .widthIn(max = 720.dp)
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 80.dp)
-            .testTag(testTag)
+            .padding(horizontal = 16.dp)
+            .testTag("home_group_card_featured_tools")
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(FeaturedCardGradient)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 14.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.16f))
-                    .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Featured Tools",
+                    color = colorScheme.onSurface,
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Credit card finder, terms explainer & planning shortcuts",
+                    color = colorScheme.onSurfaceVariant,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = tag,
-                        color = GoldTertiaryDark,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.7.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                featuredTiles.forEach { tile ->
+                    val (iconTint, containerBg) = resolveCategoryAccentColors(tile.accent, isDark)
+                    HomeGroupGridTile(
+                        label = tile.label,
+                        icon = tile.icon,
+                        iconTint = iconTint,
+                        containerBg = containerBg,
+                        badgeText = tile.badgeText,
+                        isFavorite = tile.isFavorite,
+                        testTag = tile.testTag,
+                        onClick = tile.onClick,
+                        onLongClick = tile.onLongClick,
+                        modifier = Modifier.weight(1f)
                     )
-                    if (badgeText != null) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = colorScheme.tertiary
-                        ) {
-                            Text(
-                                text = badgeText,
-                                color = colorScheme.onTertiary,
-                                fontSize = 8.5.sp,
-                                fontWeight = FontWeight.Black,
-                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                            )
-                        }
-                    }
                 }
-                Text(
-                    text = title,
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    color = Color.White.copy(alpha = 0.88f),
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            // Primary emerald-gradient CTA pill
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(PrimaryCtaEmeraldGradient),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "Open $title",
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
-                )
             }
         }
     }
 }
 
 @Composable
-private fun HomeCategoryGridSection(
-    title: String,
-    subtitle: String,
-    calculators: List<CalculatorType>,
-    accentColor: Color,
-    favoriteIds: Set<String>,
-    onCalculatorClick: (CalculatorType) -> Unit,
-    onViewAllClick: () -> Unit,
-    sectionTestTag: String,
-    viewAllTestTag: String,
-    isDark: Boolean
+private fun HomeRecentAndPopularStrip(
+    recentCalculators: List<CalculatorType>,
+    popularCalculators: List<CalculatorType>,
+    onOpenCalculator: (CalculatorType) -> Unit,
+    onOpenHistory: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val hasHistory = recentCalculators.isNotEmpty()
+    val itemsToShow = if (hasHistory) recentCalculators else popularCalculators
+
     Column(
         modifier = Modifier
             .widthIn(max = 720.dp)
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .testTag(sectionTestTag),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .testTag("home_recent_calculators_section"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        SectionHeaderRow(
-            title = title,
-            subtitle = subtitle,
-            accentColor = accentColor,
-            onViewAllClick = onViewAllClick,
-            viewAllTestTag = viewAllTestTag,
-            isDark = isDark
-        )
-
-        FourColumnCalculatorGrid(
-            calculators = calculators,
-            accentColor = accentColor,
-            favoriteIds = favoriteIds,
-            onCalculatorClick = onCalculatorClick,
-            isDark = isDark
-        )
-    }
-}
-
-@Composable
-private fun SectionHeaderRow(
-    title: String,
-    subtitle: String,
-    accentColor: Color,
-    onViewAllClick: () -> Unit,
-    viewAllTestTag: String,
-    isDark: Boolean
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = title,
-                color = TextPrimary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.6.sp
+                text = if (hasHistory) "RECENTLY USED" else "POPULAR CALCULATORS",
+                color = colorScheme.onSurfaceVariant,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.7.sp
             )
-            Text(
-                text = subtitle,
-                color = TextSecondary,
-                fontSize = 11.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        TextButton(
-            onClick = onViewAllClick,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-            modifier = Modifier.testTag(viewAllTestTag)
-        ) {
-            Text(
-                text = "View All",
-                color = accentColor,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.width(3.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "View all $title",
-                tint = accentColor,
-                modifier = Modifier.size(13.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun FourColumnCalculatorGrid(
-    calculators: List<CalculatorType>,
-    accentColor: Color,
-    favoriteIds: Set<String>,
-    onCalculatorClick: (CalculatorType) -> Unit,
-    isDark: Boolean
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        calculators.chunked(4).forEach { rowItems ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            TextButton(
+                onClick = onOpenHistory,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                modifier = Modifier.defaultMinSize(minHeight = 44.dp)
             ) {
-                rowItems.forEach { calc ->
-                    val isFav = favoriteIds.contains(calc.id)
-                    val isGold = calc.category == CalculatorCategory.GOLD
-                    val tileTint = if (isGold) TextGold else accentColor
+                Text(
+                    text = if (hasHistory) "Full History" else "My History",
+                    color = colorScheme.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
 
-                    Surface(
-                        onClick = { onCalculatorClick(calc) },
-                        shape = RoundedCornerShape(16.dp),
-                        color = DarkSurfaceElevated,
-                        border = BorderStroke(
-                            1.dp,
-                            if (isFav) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f) else DividerColor
-                        ),
-                        shadowElevation = 1.dp,
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 84.dp)
-                            .testTag("home_grid_tile_${calc.id}")
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(itemsToShow, key = { "recent_strip_${it.id}" }) { calc ->
+                Surface(
+                    onClick = { onOpenCalculator(calc) },
+                    shape = RoundedCornerShape(14.dp),
+                    color = colorScheme.surface,
+                    border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                    shadowElevation = 1.dp,
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("home_recent_chip_${calc.id}")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 5.dp, vertical = 9.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(tileTint.copy(alpha = if (isDark) 0.16f else 0.11f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = calc.icon,
-                                    contentDescription = calc.homeDisplayTitle(),
-                                    tint = tileTint,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-
-                            Text(
-                                text = calc.homeDisplayTitle(),
-                                color = TextPrimary,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                lineHeight = 13.sp,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Icon(
+                            imageVector = calc.icon,
+                            contentDescription = null,
+                            tint = colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = calc.shortName,
+                            color = colorScheme.onSurface,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
                     }
-                }
-
-                // Pad incomplete last row to maintain strict 4-column proportions
-                repeat(4 - rowItems.size) {
-                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
     }
 }
+
+@Composable
+private fun HomeGoalsAndPlansSnapshotCard(
+    savedPlansCount: Int,
+    goalsCount: Int,
+    totalSavedAmount: Double,
+    totalTargetAmount: Double,
+    activeRemindersCount: Int,
+    onOpenMyMoney: () -> Unit,
+    onOpenSavedPlans: () -> Unit
+) {
+    val isDark = LocalIsDarkTheme.current
+    val colorScheme = MaterialTheme.colorScheme
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = colorScheme.surface,
+        border = BorderStroke(1.dp, colorScheme.outlineVariant),
+        shadowElevation = if (isDark) 2.dp else 1.dp,
+        modifier = Modifier
+            .widthIn(max = 720.dp)
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .testTag("home_goals_plans_snapshot")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AccountBalanceWallet,
+                            contentDescription = null,
+                            tint = colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = "Saved Goals & Plans",
+                            color = colorScheme.onSurface,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = "$goalsCount goals • $savedPlansCount saved plans • $activeRemindersCount reminders",
+                            color = colorScheme.onSurfaceVariant,
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                TextButton(
+                    onClick = onOpenMyMoney,
+                    modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+                ) {
+                    Text(
+                        text = "My Money",
+                        color = colorScheme.primary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            if (goalsCount > 0 && totalTargetAmount > 0.0) {
+                val progress = (totalSavedAmount / totalTargetAmount).toFloat().coerceIn(0f, 1f)
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Total Goal Progress",
+                            color = colorScheme.onSurfaceVariant,
+                            fontSize = 11.5.sp
+                        )
+                        Text(
+                            text = "${CurrencyFormatter.formatInr(totalSavedAmount)} / ${CurrencyFormatter.formatInr(totalTargetAmount)}",
+                            style = FinancialFigureStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                            color = TextLimeHighlight
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        color = if (isDark) LimeAccentBrand else colorScheme.primary,
+                        trackColor = colorScheme.surfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(7.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (savedPlansCount > 0) {
+                            "Review or compare your $savedPlansCount saved financial plans offline."
+                        } else {
+                            "Save a calculation scenario or track a savings goal to view live progress here."
+                        },
+                        color = colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    OutlinedButton(
+                        onClick = onOpenSavedPlans,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+                    ) {
+                        Text("Plans", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeCompactHeroBanner(
+    headline: String,
+    brandTagline: String,
+    dailyInsight: String,
+    toolCount: Int,
+    onExploreToolsClick: () -> Unit,
+    onInsightClick: () -> Unit,
+    isDark: Boolean
+) {
+    val heroShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+
+    Surface(
+        shape = heroShape,
+        color = HeroDeepNavy,
+        shadowElevation = if (isDark) 0.dp else 6.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (isDark) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = HeroElectricBlue.copy(alpha = 0.24f),
+                        shape = heroShape
+                    )
+                } else {
+                    Modifier
+                }
+            )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(HeroDeepNavy, HeroRoyalBlue)
+                    )
+                )
+                .drawBehind {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                HeroElectricBlue.copy(alpha = 0.26f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.90f, size.height * 0.16f),
+                            radius = size.maxDimension * 0.50f
+                        ),
+                        radius = size.maxDimension * 0.50f,
+                        center = Offset(size.width * 0.90f, size.height * 0.16f)
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 720.dp)
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 14.dp)
+                    .testTag("home_hero_card"),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Hero Headline + Tagline + Primary Tools CTA
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = headline,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = 20.sp,
+                                lineHeight = 25.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = (-0.3).sp
+                            ),
+                            color = Color.White,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("home_hero_headline")
+                        )
+                        Text(
+                            text = brandTagline,
+                            color = HeroSoftBlue,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("home_hero_supporting_text")
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(
+                                role = Role.Button,
+                                onClick = onExploreToolsClick
+                            )
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = "Open all $toolCount calculators"
+                            }
+                            .testTag("home_hero_cta"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(ElectricBlueButton)
+                                .border(
+                                    width = 1.dp,
+                                    color = Color.White.copy(alpha = 0.24f),
+                                    shape = RoundedCornerShape(999.dp)
+                                )
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = "Open Tools",
+                                color = Color.White,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = HeroLimeAccent,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Compact Daily Financial Insight capsule
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(HeroMidnightNavy.copy(alpha = 0.72f))
+                        .border(
+                            width = 1.dp,
+                            color = HeroElectricBlue.copy(alpha = 0.36f),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        .clickable(
+                            role = Role.Button,
+                            onClick = onInsightClick
+                        )
+                        .semantics {
+                            contentDescription = "Daily financial insight: $dailyInsight"
+                        }
+                        .padding(horizontal = 11.dp, vertical = 8.dp)
+                        .testTag("home_hero_insight_box"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(HeroLimeAccent.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Lightbulb,
+                            contentDescription = null,
+                            tint = HeroLimeAccent,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        Text(
+                            text = "DAILY FINANCIAL INSIGHT",
+                            color = HeroLimeAccent,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.6.sp,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = dailyInsight,
+                            color = Color.White,
+                            fontSize = 11.5.sp,
+                            lineHeight = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("home_hero_insight_text")
+                        )
+                    }
+
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = HeroSoftBlue,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+

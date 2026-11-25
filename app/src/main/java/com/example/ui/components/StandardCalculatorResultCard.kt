@@ -74,7 +74,8 @@ data class StandardResultData(
     val donutSlices: List<ChartSlice>? = null,
     val donutCenterTitle: String? = null,
     val donutCenterSubtitle: String? = null,
-    val customChart: (@Composable () -> Unit)? = null
+    val customChart: (@Composable () -> Unit)? = null,
+    val showAskAiAction: Boolean = true
 )
 
 /**
@@ -91,6 +92,7 @@ fun StandardCalculatorHeader(
     onDownloadClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -102,79 +104,76 @@ fun StandardCalculatorHeader(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0x330891B2))
-                        .border(1.dp, GlassBorderEmerald, RoundedCornerShape(10.dp)),
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colorScheme.primaryContainer)
+                        .border(1.dp, colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = FiroziElectric,
+                        tint = colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp)
                     )
                 }
                 Text(
                     text = title,
-                    color = TextPrimary,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.3).sp
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colorScheme.onBackground,
+                    maxLines = 2
                 )
             }
 
-            Button(
+            Spacer(modifier = Modifier.width(8.dp))
+
+            FilledTonalButton(
                 onClick = onDownloadClick,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0x2410B981),
-                    contentColor = EmeraldPrimary
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = colorScheme.primaryContainer,
+                    contentColor = colorScheme.onPrimaryContainer
                 ),
-                border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                modifier = Modifier.testTag("standard_download_report_btn")
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 44.dp)
+                    .testTag("standard_download_report_btn")
             ) {
                 Icon(
                     imageVector = Icons.Default.PictureAsPdf,
-                    contentDescription = null,
-                    modifier = Modifier.size(15.dp),
-                    tint = LimeAccent
+                    contentDescription = "Download PDF Report",
+                    modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Download Report",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    text = "PDF Report",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
 
         Text(
             text = description,
-            color = TextSecondary,
-            fontSize = 13.sp,
-            lineHeight = 18.sp
+            style = MaterialTheme.typography.bodyMedium,
+            color = colorScheme.onSurfaceVariant
         )
     }
 }
 
 /**
- * Standardized Results Card matching the reference design:
- * - Premium dark background (#0D1822)
- * - Cyan/Teal border gradient with rounded corners (22.dp)
- * - Header pill with badge icon & title + highlight chip
- * - Large, bold primary financial result (32.sp)
- * - Interactive DonutChart with center title & color-coded breakdown
+ * Standardized Results Card aligned with NexzyMoney Midnight Fintech Design System:
+ * - Deep Navy (#0B1D35) in Dark mode, Pure White (#FFFFFF) in Light mode
+ * - Subtle Electric Blue accent border + tabular financial figures
+ * - Interactive DonutChart with itemized breakdown
  * - Horizontal metric chips row
  * - Optional custom chart slot (e.g. compounding schedule, amortization curve)
- * - Standardized FinancialResultActionsRow (Download PDF, Share on WhatsApp, Share Card, Ask Gemini)
+ * - Standardized FinancialResultActionsRow (Download PDF, Share on WhatsApp, Share Card, Add Reminder, Ask AI)
  */
 @Composable
 fun StandardCalculatorResultCard(
@@ -183,6 +182,7 @@ fun StandardCalculatorResultCard(
     customChart: (@Composable () -> Unit)? = null
 ) {
     val isDark = LocalIsDarkTheme.current
+    val colorScheme = MaterialTheme.colorScheme
     var showQuickDownloadDialog by remember { mutableStateOf(false) }
 
     val effectiveCategory = data.calculatorCategory ?: data.category
@@ -190,21 +190,15 @@ fun StandardCalculatorResultCard(
     val effectiveCenterTitle = data.chartCenterTitle ?: data.donutCenterTitle ?: data.primaryResultValue.take(8)
     val effectiveCenterSubtitle = data.chartCenterSubtitle ?: data.donutCenterSubtitle
     val effectiveCustomChart = customChart ?: data.customChart
+    val cardBorderColor = if (isDark) ElectricBlue.copy(alpha = 0.42f) else colorScheme.primary.copy(alpha = 0.24f)
 
     GlassCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("standard_calculator_result_card"),
-        cornerRadius = 22.dp,
-        borderBrush = Brush.linearGradient(
-            colors = listOf(
-                FiroziElectric,
-                FiroziElectric.copy(alpha = 0.5f),
-                Color(0x2210B981)
-            )
-        ),
-        borderWidth = 1.5.dp,
-        backgroundColor = if (isDark) Color(0xF00D1822) else DarkSurfaceElevated
+        cornerRadius = 20.dp,
+        border = androidx.compose.foundation.BorderStroke(1.2.dp, cardBorderColor),
+        backgroundColor = if (isDark) DeepNavy else Color.White
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -219,37 +213,41 @@ fun StandardCalculatorResultCard(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Brush.horizontalGradient(listOf(FiroziElectric, EmeraldDark)))
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(colorScheme.primaryContainer)
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Icon(
                         imageVector = data.badgeIcon,
                         contentDescription = null,
-                        tint = Color(0xFF022C22),
-                        modifier = Modifier.size(15.dp)
+                        tint = colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = data.badgeTitle,
-                        color = Color(0xFF022C22),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 0.8.sp
+                        color = colorScheme.onPrimaryContainer,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.7.sp
                     )
                 }
 
                 if (data.highlightBadgeText != null) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0x3310B981))
-                            .border(1.dp, GlassBorderEmerald, RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isDark) LimeAccentBrand.copy(alpha = 0.16f) else colorScheme.secondaryContainer)
+                            .border(
+                                1.dp,
+                                if (isDark) LimeAccentBrand.copy(alpha = 0.35f) else colorScheme.secondary.copy(alpha = 0.25f),
+                                RoundedCornerShape(10.dp)
+                            )
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = data.highlightBadgeText,
-                            color = LimeAccent,
+                            color = TextLimeHighlight,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -258,30 +256,27 @@ fun StandardCalculatorResultCard(
             }
 
             // B. Primary Calculated Result
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     text = data.primaryResultLabel,
-                    color = TextSecondary,
-                    fontSize = 12.sp
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = data.primaryResultValue,
-                    color = TextPrimary,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = (-0.5).sp
+                    style = FinancialFigureStyle.copy(fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.5).sp),
+                    color = colorScheme.onSurface
                 )
                 if (data.primaryResultSubValue != null) {
                     Text(
                         text = data.primaryResultSubValue,
-                        color = FiroziElectric,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleSmall,
+                        color = TextLimeHighlight
                     )
                 }
             }
 
-            HorizontalDivider(color = if (isDark) Color(0x2610B981) else DividerColor, thickness = 1.dp)
+            HorizontalDivider(color = colorScheme.outlineVariant, thickness = 1.dp)
 
             // C. Interactive Chart & Itemized Breakdown
             if (effectiveSlices.isNotEmpty()) {
@@ -291,13 +286,13 @@ fun StandardCalculatorResultCard(
                 ) {
                     DonutChart(
                         slices = effectiveSlices,
-                        modifier = Modifier.size(110.dp),
-                        strokeWidth = 16.dp,
+                        modifier = Modifier.size(108.dp),
+                        strokeWidth = 15.dp,
                         centerTitle = effectiveCenterTitle,
                         centerSubtitle = effectiveCenterSubtitle
                     )
 
-                    Spacer(modifier = Modifier.width(18.dp))
+                    Spacer(modifier = Modifier.width(16.dp))
 
                     Column(
                         modifier = Modifier.weight(1f),
@@ -315,22 +310,23 @@ fun StandardCalculatorResultCard(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = item.label,
-                                        color = TextSecondary,
-                                        fontSize = 11.sp
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Text(
                                     text = item.value,
-                                    color = item.valueColor ?: if (item.isPrimaryHighlight) LimeAccent else TextPrimary,
-                                    fontSize = if (item.isPrimaryHighlight) 16.sp else 14.sp,
-                                    fontWeight = if (item.isPrimaryHighlight) FontWeight.ExtraBold else FontWeight.Bold
+                                    style = FinancialFigureStyle.copy(
+                                        fontSize = if (item.isPrimaryHighlight) 16.sp else 14.sp,
+                                        fontWeight = if (item.isPrimaryHighlight) FontWeight.ExtraBold else FontWeight.Bold
+                                    ),
+                                    color = item.valueColor ?: if (item.isPrimaryHighlight) TextLimeHighlight else colorScheme.onSurface
                                 )
                             }
                         }
                     }
                 }
             } else {
-                // If no donut slices, display breakdown items in structured rows
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -341,7 +337,10 @@ fun StandardCalculatorResultCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .size(8.dp)
@@ -349,13 +348,16 @@ fun StandardCalculatorResultCard(
                                         .background(item.color)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(text = item.label, color = TextSecondary, fontSize = 12.sp)
+                                Text(
+                                    text = item.label,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colorScheme.onSurfaceVariant
+                                )
                             }
                             Text(
                                 text = item.value,
-                                color = item.valueColor ?: if (item.isPrimaryHighlight) LimeAccent else TextPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
+                                style = FinancialFigureStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                                color = item.valueColor ?: if (item.isPrimaryHighlight) TextLimeHighlight else colorScheme.onSurface
                             )
                         }
                     }
@@ -373,11 +375,11 @@ fun StandardCalculatorResultCard(
                     data.metricChips.forEach { chip ->
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = if (isDark) Color(0x1AFFFFFF) else ChipUnselectedBg,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald)
+                            color = colorScheme.surfaceVariant,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, colorScheme.outlineVariant)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -385,22 +387,21 @@ fun StandardCalculatorResultCard(
                                     Icon(
                                         imageVector = chip.icon,
                                         contentDescription = null,
-                                        tint = chip.accentColor ?: FiroziElectric,
-                                        modifier = Modifier.size(13.dp)
+                                        tint = chip.accentColor ?: colorScheme.primary,
+                                        modifier = Modifier.size(14.dp)
                                     )
                                 }
                                 Column {
                                     Text(
                                         text = chip.label,
-                                        color = TextMuted,
-                                        fontSize = 9.sp,
+                                        color = colorScheme.onSurfaceVariant,
+                                        fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Medium
                                     )
                                     Text(
                                         text = chip.value,
-                                        color = chip.accentColor ?: TextPrimary,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold
+                                        style = FinancialFigureStyle.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Bold),
+                                        color = chip.accentColor ?: colorScheme.onSurface
                                     )
                                 }
                             }
@@ -414,7 +415,7 @@ fun StandardCalculatorResultCard(
                 effectiveCustomChart()
             }
 
-            // F. Standardized Action Buttons (Download PDF, Share on WhatsApp, Milestone Card, Ask Gemini)
+            // F. Standardized Action Buttons (Download PDF, Share on WhatsApp, Milestone Card, Reminder, Ask AI)
             FinancialResultActionsRow(
                 calculatorTitle = data.calculatorTitle,
                 category = effectiveCategory,
@@ -424,7 +425,8 @@ fun StandardCalculatorResultCard(
                 primaryResultText = data.primaryResultValue,
                 additionalNotes = data.additionalNotes,
                 progressionHeaders = data.progressionHeaders,
-                progressionRows = data.progressionRows
+                progressionRows = data.progressionRows,
+                showAskAiAction = data.showAskAiAction
             )
         }
     }

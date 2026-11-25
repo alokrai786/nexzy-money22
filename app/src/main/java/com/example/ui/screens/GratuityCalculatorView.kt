@@ -318,7 +318,8 @@ fun GratuityCalculatorView(
         }
 
         // Standard Results Card
-        val standardData = remember(result, safeBasic, safeYears, safeMonths, isCoveredUnderAct) {
+        val mutedTextColor = TextMuted
+        val standardData = remember(result, safeBasic, safeYears, safeMonths, isCoveredUnderAct, mutedTextColor) {
             val chartSlices = listOf(
                 ChartSlice("Tax-Exempt Gratuity", result.taxExemptGratuity.toDouble(), EmeraldPrimary),
                 ChartSlice("Taxable Amount (Above ₹20L)", result.taxableGratuity.toDouble(), Color(0xFFF43F5E))
@@ -327,7 +328,7 @@ fun GratuityCalculatorView(
             val breakdown = listOf(
                 ResultBreakdownItem("Total Gratuity Amount", CurrencyFormatter.formatInr(result.calculatedGratuity, showDecimals = true), EmeraldPrimary, isPrimaryHighlight = true),
                 ResultBreakdownItem("Tax-Exempt Gratuity (Sec 10(10))", CurrencyFormatter.formatInr(result.taxExemptGratuity, showDecimals = true), LimeAccent, isPrimaryHighlight = true),
-                ResultBreakdownItem("Taxable Gratuity Portion", CurrencyFormatter.formatInr(result.taxableGratuity, showDecimals = true), if (result.taxableGratuity > BigDecimal.ZERO) Color(0xFFF43F5E) else TextMuted),
+                ResultBreakdownItem("Taxable Gratuity Portion", CurrencyFormatter.formatInr(result.taxableGratuity, showDecimals = true), if (result.taxableGratuity > BigDecimal.ZERO) Color(0xFFF43F5E) else mutedTextColor),
                 ResultBreakdownItem("Statutory Exemption Ceiling", CurrencyFormatter.formatInr(statutoryCeiling), Color(0xFF38BDF8)),
                 ResultBreakdownItem("Effective Service Considered", "${result.roundedYearsOfService} Years (Working Days: ${if (isCoveredUnderAct) "26" else "30"})", Color(0xFFA78BFA)),
                 ResultBreakdownItem("Monthly Basic + DA Salary", CurrencyFormatter.formatInr(safeBasic), Color(0xFF64748B))

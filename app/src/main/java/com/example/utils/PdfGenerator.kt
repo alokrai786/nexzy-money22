@@ -187,11 +187,12 @@ object PdfGenerator {
             }
 
             val pdfDocument = PdfDocument()
-            var pageNumber = 1
-            val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create()
-            var currentPage = pdfDocument.startPage(pageInfo)
-            var canvas = currentPage.canvas
-            var currentY = MARGIN_TOP
+            try {
+                var pageNumber = 1
+                val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create()
+                var currentPage = pdfDocument.startPage(pageInfo)
+                var canvas = currentPage.canvas
+                var currentY = MARGIN_TOP
 
             // Paints
             val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -540,14 +541,15 @@ object PdfGenerator {
             drawFooter(canvas, pageNumber)
             pdfDocument.finishPage(currentPage)
 
-            // Write to disk
-            val outputStream = FileOutputStream(pdfFile)
-            pdfDocument.writeTo(outputStream)
-            outputStream.flush()
-            outputStream.close()
-            pdfDocument.close()
-
-            Result.success(pdfFile)
+                // Write to disk
+                FileOutputStream(pdfFile).use { outputStream ->
+                    pdfDocument.writeTo(outputStream)
+                    outputStream.flush()
+                }
+                Result.success(pdfFile)
+            } finally {
+                runCatching { pdfDocument.close() }
+            }
         } catch (e: Exception) {
             Result.failure(e)
         }

@@ -3,6 +3,7 @@ package com.example.utils
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import com.example.security.SecurePrefsProvider
 
 /**
  * Global Theme Preference Manager for NexzyMoney.
@@ -28,7 +29,7 @@ object ThemeManager {
     private const val KEY_THEME_MODE = "user_theme_mode"
 
     private fun getPrefs(context: Context): SharedPreferences {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return SecurePrefsProvider.getSharedPreferences(context, PREFS_NAME)
     }
 
     /**

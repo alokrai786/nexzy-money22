@@ -48,7 +48,8 @@ fun EmiReminderView(
     modifier: Modifier = Modifier,
     initialPreFillLoanType: EmiLoanCategory? = null,
     initialPreFillEmi: Double? = null,
-    initialPreFillTenureMonths: Int? = null
+    initialPreFillTenureMonths: Int? = null,
+    embedInParentScroll: Boolean = false
 ) {
     val context = LocalContext.current
 
@@ -112,11 +113,19 @@ fun EmiReminderView(
         }
     }
 
-    Column(
-        modifier = modifier
+    val containerModifier = if (embedInParentScroll) {
+        modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+    } else {
+        modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(16.dp)
+    }
+
+    Column(
+        modifier = containerModifier,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Top Header

@@ -52,6 +52,7 @@ fun FireCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
+    val colorScheme = MaterialTheme.colorScheme
 
     // State parameters with sensible defaults
     var monthlyExpenseText by remember { mutableStateOf("50000") }
@@ -112,12 +113,12 @@ fun FireCalculatorScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(if (isDark) Color(0x33FF2E93) else Color(0x22EC4899))
+                            .background(colorScheme.primaryContainer)
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = "FINANCIAL INDEPENDENCE",
-                            color = if (isDark) Color(0xFFFF2E93) else GenZPink,
+                            color = colorScheme.onPrimaryContainer,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp
@@ -126,7 +127,7 @@ fun FireCalculatorScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Retire Early (FIRE)",
-                        color = TextMuted,
+                        color = colorScheme.onSurfaceVariant,
                         fontSize = 11.sp
                     )
                 }
@@ -138,41 +139,40 @@ fun FireCalculatorScreen(
                 ) {
                     Text(
                         text = "FIRE Calculator",
-                        color = TextPrimary,
+                        color = colorScheme.onBackground,
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Black
                     )
 
-                    Button(
+                    FilledTonalButton(
                         onClick = { showDownloadDialog = true },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isDark) Color(0x2E00F2FE) else Color(0x1F0891B2),
-                            contentColor = EmeraldPrimary
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = colorScheme.primaryContainer,
+                            contentColor = colorScheme.onPrimaryContainer
                         ),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald),
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        modifier = Modifier.testTag("fire_download_report_button")
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 40.dp)
+                            .testTag("fire_download_report_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.PictureAsPdf,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = if (isDark) Color(0xFFFF2E93) else GenZPink
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Download Report",
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
 
                 Text(
                     text = "Calculate your exact target corpus for Lean, Standard, and Fat FIRE with safe withdrawal rate compounding.",
-                    color = TextSecondary,
+                    color = colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
                     lineHeight = 18.sp
                 )
@@ -193,22 +193,22 @@ fun FireCalculatorScreen(
                 primaryResultValue = CurrencyFormatter.formatInr(fireResult.standardFireCorpus),
                 primaryResultSubValue = "Target Age: $targetFireAge (${String.format(Locale.US, "%.1f", fireResult.yearsToFire)} yrs to freedom)",
                 breakdownItems = listOf(
-                    ResultBreakdownItem("Current Net Worth", CurrencyFormatter.formatInr(fireResult.currentNetWorth), EmeraldPrimary),
-                    ResultBreakdownItem("Accumulation Needed", "+${CurrencyFormatter.formatInr(additionalAccumulationNeeded)}", if (isDark) Color(0xFFFF2E93) else GenZPink, isPrimaryHighlight = true),
-                    ResultBreakdownItem("Monthly Savings Rate", CurrencyFormatter.formatInr(monthlySavings), LimeAccent),
-                    ResultBreakdownItem("Safe Withdrawal Rate", "$safeWithdrawalRate% ($annualMultiplier x)", FiroziElectric)
+                    ResultBreakdownItem("Current Net Worth", CurrencyFormatter.formatInr(fireResult.currentNetWorth), colorScheme.primary),
+                    ResultBreakdownItem("Accumulation Needed", "+${CurrencyFormatter.formatInr(additionalAccumulationNeeded)}", TextGold, isPrimaryHighlight = true),
+                    ResultBreakdownItem("Monthly Savings Rate", CurrencyFormatter.formatInr(monthlySavings), TextLimeHighlight),
+                    ResultBreakdownItem("Safe Withdrawal Rate", "$safeWithdrawalRate% ($annualMultiplier x)", colorScheme.secondary)
                 ),
                 chartSlices = listOf(
-                    ChartSlice("Current Corpus", fireResult.currentNetWorth, EmeraldPrimary),
-                    ChartSlice("Accumulation Needed", additionalAccumulationNeeded, if (isDark) Color(0xFFFF2E93) else GenZPink)
+                    ChartSlice("Current Corpus", fireResult.currentNetWorth, colorScheme.primary),
+                    ChartSlice("Accumulation Needed", additionalAccumulationNeeded, TextGold)
                 ),
                 chartCenterTitle = CurrencyFormatter.formatCompactInr(fireResult.standardFireCorpus),
                 chartCenterSubtitle = "Target FIRE",
                 metricChips = listOf(
-                    ResultMetricChip("Lean FIRE", CurrencyFormatter.formatCompactInr(fireResult.leanFireCorpus), Icons.Default.Eco, FiroziElectric),
+                    ResultMetricChip("Lean FIRE", CurrencyFormatter.formatCompactInr(fireResult.leanFireCorpus), Icons.Default.Eco, colorScheme.primary),
                     ResultMetricChip("Fat FIRE", CurrencyFormatter.formatCompactInr(fireResult.fatFireCorpus), Icons.Default.Star, AmberAccent),
-                    ResultMetricChip("Barista FIRE", CurrencyFormatter.formatCompactInr(fireResult.baristaFireCorpus), Icons.Default.Coffee, LimeAccent),
-                    ResultMetricChip("Projected Age", "${fireResult.projectedFireAge} yrs", Icons.Default.Schedule, EmeraldPrimary)
+                    ResultMetricChip("Barista FIRE", CurrencyFormatter.formatCompactInr(fireResult.baristaFireCorpus), Icons.Default.Coffee, TextLimeHighlight),
+                    ResultMetricChip("Projected Age", "${fireResult.projectedFireAge} yrs", Icons.Default.Schedule, colorScheme.secondary)
                 ),
                 goalStatement = "My goal: Achieve Financial Independence (FIRE) at age $targetFireAge with ${CurrencyFormatter.formatInr(fireResult.standardFireCorpus)} corpus.",
                 planSummaryText = "🔥 My FIRE Number Projection (NexzyMoney):\n• Standard FIRE Target: ${CurrencyFormatter.formatInr(fireResult.standardFireCorpus)}\n• Current Age: $currentAge | Target Age: $targetFireAge (${String.format(Locale.US, "%.1f", fireResult.yearsToFire)} yrs)\n• Current Corpus: ${CurrencyFormatter.formatInr(currentCorpus)}\n• Monthly Savings: ${CurrencyFormatter.formatInr(monthlySavings)}\n• Readiness: ${fireResult.readinessPercent}% funded\n• Safe Withdrawal Rate: $safeWithdrawalRate%\n• Lean FIRE: ${CurrencyFormatter.formatCompactInr(fireResult.leanFireCorpus)} | Fat FIRE: ${CurrencyFormatter.formatCompactInr(fireResult.fatFireCorpus)}",
@@ -239,7 +239,7 @@ fun FireCalculatorScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(
                         text = "FIRE Milestone Targets",
-                        color = TextPrimary,
+                        color = colorScheme.onSurface,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -259,12 +259,10 @@ fun FireCalculatorScreen(
                             val isStandard = tierName.contains("Standard")
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = if (isStandard) {
-                                    if (isDark) Color(0x3300F2FE) else Color(0xFFE0F2FE)
-                                } else DarkSurfaceElevated,
+                                color = if (isStandard) colorScheme.primaryContainer else colorScheme.surfaceVariant.copy(alpha = 0.55f),
                                 border = androidx.compose.foundation.BorderStroke(
                                     width = if (isStandard) 1.5.dp else 1.dp,
-                                    color = if (isStandard) EmeraldPrimary else DividerColor
+                                    color = if (isStandard) colorScheme.primary else colorScheme.outlineVariant
                                 ),
                                 modifier = Modifier.width(170.dp)
                             ) {
@@ -274,19 +272,18 @@ fun FireCalculatorScreen(
                                 ) {
                                     Text(
                                         text = tierName,
-                                        color = if (isStandard) EmeraldPrimary else TextSecondary,
+                                        color = if (isStandard) colorScheme.primary else colorScheme.onSurfaceVariant,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         text = CurrencyFormatter.formatCompactInr(corpus),
-                                        color = TextPrimary,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.ExtraBold
+                                        style = FinancialFigureStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold),
+                                        color = if (isStandard) colorScheme.onPrimaryContainer else colorScheme.onSurface
                                     )
                                     Text(
                                         text = note,
-                                        color = TextMuted,
+                                        color = colorScheme.onSurfaceVariant,
                                         fontSize = 10.5.sp
                                     )
                                 }
@@ -309,7 +306,7 @@ fun FireCalculatorScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     Text(
                         text = "Customize Your FIRE Parameters",
-                        color = TextPrimary,
+                        color = colorScheme.onSurface,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -323,14 +320,13 @@ fun FireCalculatorScreen(
                         ) {
                             Text(
                                 text = "Monthly Living Expenses",
-                                color = TextSecondary,
+                                color = colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp
                             )
                             Text(
                                 text = CurrencyFormatter.formatInr(monthlyExpense),
-                                color = EmeraldPrimary,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
+                                style = FinancialFigureStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                                color = colorScheme.primary
                             )
                         }
 
@@ -339,16 +335,16 @@ fun FireCalculatorScreen(
                             onValueChange = { input ->
                                 if (input.all { it.isDigit() }) monthlyExpenseText = input
                             },
-                            prefix = { Text("₹ ", color = EmeraldLight, fontWeight = FontWeight.Bold) },
+                            prefix = { Text("₹ ", color = colorScheme.primary, fontWeight = FontWeight.Bold) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = EmeraldPrimary,
-                                unfocusedBorderColor = DividerColor,
-                                focusedContainerColor = DarkSurfaceElevated,
-                                unfocusedContainerColor = DarkSurfaceElevated,
-                                focusedTextColor = TextPrimary,
-                                unfocusedTextColor = TextPrimary
+                                focusedBorderColor = colorScheme.primary,
+                                unfocusedBorderColor = colorScheme.outlineVariant,
+                                focusedContainerColor = colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                unfocusedContainerColor = colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                focusedTextColor = colorScheme.onSurface,
+                                unfocusedTextColor = colorScheme.onSurface
                             ),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -360,9 +356,9 @@ fun FireCalculatorScreen(
                             valueRange = 15000f..300000f,
                             steps = 56,
                             colors = SliderDefaults.colors(
-                                thumbColor = EmeraldPrimary,
-                                activeTrackColor = EmeraldPrimary,
-                                inactiveTrackColor = DividerColor
+                                thumbColor = colorScheme.primary,
+                                activeTrackColor = colorScheme.primary,
+                                inactiveTrackColor = colorScheme.outlineVariant
                             )
                         )
 
@@ -378,13 +374,13 @@ fun FireCalculatorScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(16.dp))
-                                        .background(if (isSelected) EmeraldPrimary else ChipUnselectedBg)
+                                        .background(if (isSelected) colorScheme.primary else colorScheme.surfaceVariant)
                                         .clickable { monthlyExpenseText = preset.toString() }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .padding(horizontal = 11.dp, vertical = 6.dp)
                                 ) {
                                     Text(
                                         text = CurrencyFormatter.formatCompactInr(preset.toDouble()),
-                                        color = if (isSelected) Color.White else TextSecondary,
+                                        color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -393,7 +389,7 @@ fun FireCalculatorScreen(
                         }
                     }
 
-                    HorizontalDivider(color = DividerColor, thickness = 1.dp)
+                    HorizontalDivider(color = colorScheme.outlineVariant, thickness = 1.dp)
 
                     // 2. Current Age & Target FIRE Age
                     Row(
@@ -409,8 +405,8 @@ fun FireCalculatorScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Current Age", color = TextSecondary, fontSize = 12.sp)
-                                Text("$currentAge yrs", color = TextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                Text("Current Age", color = colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                                Text("$currentAge yrs", color = colorScheme.onSurface, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                             }
                             Slider(
                                 value = currentAge.toFloat(),
@@ -418,9 +414,9 @@ fun FireCalculatorScreen(
                                 valueRange = 18f..60f,
                                 steps = 41,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = EmeraldPrimary,
-                                    activeTrackColor = EmeraldPrimary,
-                                    inactiveTrackColor = DividerColor
+                                    thumbColor = colorScheme.primary,
+                                    activeTrackColor = colorScheme.primary,
+                                    inactiveTrackColor = colorScheme.outlineVariant
                                 )
                             )
                         }
@@ -434,23 +430,23 @@ fun FireCalculatorScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Target FIRE Age", color = TextSecondary, fontSize = 12.sp)
-                                Text("$targetFireAge yrs", color = if (isDark) Color(0xFFFF2E93) else GenZPink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                Text("Target FIRE Age", color = colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                                Text("$targetFireAge yrs", color = TextGold, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                             }
                             Slider(
                                 value = targetFireAge.toFloat(),
                                 onValueChange = { targetFireAgeText = it.roundToInt().toString() },
                                 valueRange = (currentAge + 1).toFloat()..70f,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = if (isDark) Color(0xFFFF2E93) else GenZPink,
-                                    activeTrackColor = if (isDark) Color(0xFFFF2E93) else GenZPink,
-                                    inactiveTrackColor = DividerColor
+                                    thumbColor = colorScheme.primary,
+                                    activeTrackColor = colorScheme.primary,
+                                    inactiveTrackColor = colorScheme.outlineVariant
                                 )
                             )
                         }
                     }
 
-                    HorizontalDivider(color = DividerColor, thickness = 1.dp)
+                    HorizontalDivider(color = colorScheme.outlineVariant, thickness = 1.dp)
 
                     // 3. Current Invested Corpus
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -461,14 +457,13 @@ fun FireCalculatorScreen(
                         ) {
                             Text(
                                 text = "Current Invested Net Worth",
-                                color = TextSecondary,
+                                color = colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp
                             )
                             Text(
                                 text = CurrencyFormatter.formatInr(currentCorpus),
-                                color = EmeraldPrimary,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
+                                style = FinancialFigureStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                                color = colorScheme.primary
                             )
                         }
 
@@ -477,9 +472,9 @@ fun FireCalculatorScreen(
                             onValueChange = { currentCorpusText = ((it / 50000).roundToInt() * 50000).toString() },
                             valueRange = 0f..20000000f,
                             colors = SliderDefaults.colors(
-                                thumbColor = EmeraldPrimary,
-                                activeTrackColor = EmeraldPrimary,
-                                inactiveTrackColor = DividerColor
+                                thumbColor = colorScheme.primary,
+                                activeTrackColor = colorScheme.primary,
+                                inactiveTrackColor = colorScheme.outlineVariant
                             )
                         )
 
@@ -495,13 +490,13 @@ fun FireCalculatorScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(16.dp))
-                                        .background(if (isSelected) EmeraldPrimary else ChipUnselectedBg)
+                                        .background(if (isSelected) colorScheme.primary else colorScheme.surfaceVariant)
                                         .clickable { currentCorpusText = preset.toString() }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .padding(horizontal = 11.dp, vertical = 6.dp)
                                 ) {
                                     Text(
                                         text = if (preset == 0) "₹0" else CurrencyFormatter.formatCompactInr(preset.toDouble()),
-                                        color = if (isSelected) Color.White else TextSecondary,
+                                        color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -510,7 +505,7 @@ fun FireCalculatorScreen(
                         }
                     }
 
-                    HorizontalDivider(color = DividerColor, thickness = 1.dp)
+                    HorizontalDivider(color = colorScheme.outlineVariant, thickness = 1.dp)
 
                     // 4. Monthly Savings / Investment (SIP)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -521,14 +516,13 @@ fun FireCalculatorScreen(
                         ) {
                             Text(
                                 text = "Monthly Savings / Investments",
-                                color = TextSecondary,
+                                color = colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp
                             )
                             Text(
                                 text = CurrencyFormatter.formatInr(monthlySavings),
-                                color = if (isDark) Color(0xFFFF2E93) else GenZPink,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
+                                style = FinancialFigureStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                                color = TextLimeHighlight
                             )
                         }
 
@@ -537,14 +531,14 @@ fun FireCalculatorScreen(
                             onValueChange = { monthlySavingsText = ((it / 2000).roundToInt() * 2000).toString() },
                             valueRange = 5000f..200000f,
                             colors = SliderDefaults.colors(
-                                thumbColor = if (isDark) Color(0xFFFF2E93) else GenZPink,
-                                activeTrackColor = if (isDark) Color(0xFFFF2E93) else GenZPink,
-                                inactiveTrackColor = DividerColor
+                                thumbColor = colorScheme.primary,
+                                activeTrackColor = colorScheme.primary,
+                                inactiveTrackColor = colorScheme.outlineVariant
                             )
                         )
                     }
 
-                    HorizontalDivider(color = DividerColor, thickness = 1.dp)
+                    HorizontalDivider(color = colorScheme.outlineVariant, thickness = 1.dp)
 
                     // 5. Rates: Expected Return & Safe Withdrawal Rate
                     Row(
@@ -559,8 +553,8 @@ fun FireCalculatorScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Expected Return", color = TextSecondary, fontSize = 12.sp)
-                                Text("$expectedReturn%", color = EmeraldPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                Text("Expected Return", color = colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                                Text("$expectedReturn%", color = colorScheme.primary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                             }
                             Slider(
                                 value = expectedReturn.toFloat(),
@@ -568,9 +562,9 @@ fun FireCalculatorScreen(
                                 valueRange = 6f..18f,
                                 steps = 23,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = EmeraldPrimary,
-                                    activeTrackColor = EmeraldPrimary,
-                                    inactiveTrackColor = DividerColor
+                                    thumbColor = colorScheme.primary,
+                                    activeTrackColor = colorScheme.primary,
+                                    inactiveTrackColor = colorScheme.outlineVariant
                                 )
                             )
                         }
@@ -583,8 +577,8 @@ fun FireCalculatorScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Safe Withdrawal", color = TextSecondary, fontSize = 12.sp)
-                                Text("$safeWithdrawalRate%", color = if (isDark) Color(0xFFFF2E93) else GenZPink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                Text("Safe Withdrawal", color = colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                                Text("$safeWithdrawalRate%", color = TextGold, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                             }
                             Slider(
                                 value = safeWithdrawalRate.toFloat(),
@@ -592,9 +586,9 @@ fun FireCalculatorScreen(
                                 valueRange = 2.5f..5.5f,
                                 steps = 5,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = if (isDark) Color(0xFFFF2E93) else GenZPink,
-                                    activeTrackColor = if (isDark) Color(0xFFFF2E93) else GenZPink,
-                                    inactiveTrackColor = DividerColor
+                                    thumbColor = colorScheme.primary,
+                                    activeTrackColor = colorScheme.primary,
+                                    inactiveTrackColor = colorScheme.outlineVariant
                                 )
                             )
                         }
@@ -626,12 +620,12 @@ fun FireCalculatorScreen(
                         Icon(
                             imageVector = Icons.Default.Lightbulb,
                             contentDescription = null,
-                            tint = if (isDark) Color(0xFFFF2E93) else GenZPink,
+                            tint = TextGold,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = "FIRE Compounding Insights",
-                            color = TextPrimary,
+                            color = colorScheme.onSurface,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )

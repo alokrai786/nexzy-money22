@@ -123,14 +123,14 @@ fun VerifiedRulesDialog(
                     IconButton(
                         onClick = onDismissRequest,
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(48.dp)
                             .testTag("close_rules_dialog_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Close",
                             tint = TextMuted,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -201,18 +201,20 @@ fun VerifiedRulesDialog(
                             },
                             enabled = !isCheckingUpdates,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = EmeraldPrimary,
-                                contentColor = Color(0xFF022C22)
+                                containerColor = ElectricBlueButton,
+                                contentColor = Color.White
                             ),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.testTag("check_updates_button")
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("check_updates_button")
                         ) {
                             if (isCheckingUpdates) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(14.dp),
                                     strokeWidth = 2.dp,
-                                    color = Color(0xFF022C22)
+                                    color = Color.White
                                 )
                             } else {
                                 Icon(
@@ -221,7 +223,7 @@ fun VerifiedRulesDialog(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Check", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text("Check", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -238,23 +240,28 @@ fun VerifiedRulesDialog(
                         val isSelected = selectedCategoryFilter == key
                         Surface(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .defaultMinSize(minHeight = 40.dp)
+                                .clip(RoundedCornerShape(10.dp))
                                 .border(
-                                    1.dp,
-                                    if (isSelected) EmeraldPrimary else ChipUnselectedBorder,
-                                    RoundedCornerShape(8.dp)
+                                    width = if (isSelected) 1.5.dp else 1.dp,
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else ChipUnselectedBorder,
+                                    shape = RoundedCornerShape(10.dp)
                                 ),
-                            color = if (isSelected) EmeraldPrimary.copy(alpha = if (isDark) 0.2f else 0.14f) else ChipUnselectedBg,
-                            shape = RoundedCornerShape(8.dp),
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else ChipUnselectedBg,
+                            shape = RoundedCornerShape(10.dp),
                             onClick = { selectedCategoryFilter = key }
                         ) {
-                            Text(
-                                text = label,
-                                color = if (isSelected) (if (isDark) EmeraldLight else EmeraldDark) else TextSecondary,
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else TextSecondary,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
                         }
                     }
                 }
@@ -327,7 +334,7 @@ private fun RuleCard(rule: FinancialRuleEntity) {
             if (!rule.financialYear.isNullOrBlank()) {
                 Text(
                     text = "Applies to: FY ${rule.financialYear} (AY ${rule.assessmentYear ?: "N/A"})",
-                    color = LimeAccent,
+                    color = MaterialTheme.colorScheme.primary,
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -357,7 +364,7 @@ private fun RuleCard(rule: FinancialRuleEntity) {
                 }
                 Text(
                     text = "Source Checked: $verifiedStr",
-                    color = EmeraldLight,
+                    color = TextGreen,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium
                 )

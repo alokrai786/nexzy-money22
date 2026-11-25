@@ -39,13 +39,13 @@ class FinancialCalculatorsTest {
 
     @Test
     fun testIncomeTaxCalculation() {
-        // Income below 7.75 Lakh should have 0 tax under New Regime
-        val lowTax = FinancialCalculators.calculateIncomeTax(700000.0)
+        // Salary up to ₹12.75 Lakh has 0 tax under FY 2026-27 New Regime (₹75k std ded + ₹12L 87A rebate)
+        val lowTax = FinancialCalculators.calculateIncomeTax(1_275_000.0)
         assertEquals(0.0, lowTax.newRegimeTax, 0.01)
 
-        // ₹15 Lakh income
-        val midTax = FinancialCalculators.calculateIncomeTax(1500000.0)
-        assertTrue(midTax.newRegimeTax > 0.0)
+        // ₹15 Lakh income -> taxable ₹14.25L -> ₹93,750 base + 4% cess = ₹97,500
+        val midTax = FinancialCalculators.calculateIncomeTax(1_500_000.0)
+        assertEquals(97_500.0, midTax.newRegimeTax, 0.01)
     }
 
     @Test

@@ -182,7 +182,7 @@ object GeminiChatService {
                 Result.failure(IllegalStateException("Gemini AI returned an empty response. Please try again."))
             }
         } catch (e: TimeoutCancellationException) {
-            safeLogE("Firebase AI request timed out for model=$resolvedModel", e)
+            safeLogE("Firebase AI request timed out for model=$resolvedModel")
             Result.failure(
                 IllegalStateException(
                     "AI request timed out after 60 seconds. Please check your internet connection and try again.",
@@ -192,7 +192,7 @@ object GeminiChatService {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            safeLogE("Firebase AI request failed for model=$resolvedModel", e)
+            safeLogE("Firebase AI request failed (${e.javaClass.simpleName}) for model=$resolvedModel")
             Result.failure(IllegalStateException(formatUserFacingError(e), e))
         }
     }
@@ -205,9 +205,9 @@ object GeminiChatService {
         }
     }
 
-    private fun safeLogE(message: String, error: Throwable) {
+    private fun safeLogE(message: String) {
         try {
-            Log.e(TAG, message, error)
+            Log.e(TAG, message)
         } catch (_: Throwable) {
             // Safe fallback when android.util.Log is unmocked in pure JVM tests
         }

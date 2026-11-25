@@ -1,6 +1,7 @@
 package com.example
 
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -10,9 +11,11 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
@@ -39,6 +42,7 @@ import com.example.model.CampaignPack
 import com.example.model.FinancialDashboardState
 import com.example.model.LoanTermsCalculatorPrefill
 import com.example.security.BiometricAuthManager
+import com.example.security.CacheCleanupManager
 import com.example.security.GoogleAuthManager
 import com.example.ui.components.AppNavTab
 import com.example.ui.components.BiometricLockScreen
@@ -55,18 +59,30 @@ import com.example.ui.screens.GeminiChatScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LoanCardTermsExplainerScreen
 import com.example.ui.screens.LoanEmiCalculatorScreen
+import com.example.ui.screens.MyMoneySection
+import com.example.ui.screens.MyMoneyWorkspaceScreen
 import com.example.ui.screens.ProfileTabScreen
 import com.example.ui.screens.SavedTabScreen
 import com.example.ui.screens.SipCalculatorScreen
+import com.example.ui.screens.cardmatch.CardMatchScreen
 import com.example.ui.theme.*
 import com.example.utils.EmiReminderManager
 import com.example.utils.FavoritesManager
 
 class MainActivity : FragmentActivity() {
-    private var initialCalculatorId: String? = null
+    private var initialCalculatorId by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Prevent screenshots, screen recording, and Recents app-switcher thumbnails
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
+
+        // Purge any orphaned generated PDF reports or share cards from previous sessions
+        CacheCleanupManager.purgeAllCachedReports(this)
 
         // STEP 1: Configure Firebase App Check with launch intent before any UI or Firebase operations
         com.example.security.FirebaseAppCheckManager.configureAppCheck(this, intent)
@@ -94,8 +110,18 @@ class MainActivity : FragmentActivity() {
                 com.example.utils.ThemeMode.SYSTEM -> systemDark
             }
 
+            var currentNavTab by remember { mutableStateOf(AppNavTab.HOME) }
             SideEffect {
-                val barStyle = if (resolvedDarkTheme) {
+                val darkStatusBar = resolvedDarkTheme || currentNavTab == AppNavTab.HOME
+                val statusBarStyle = if (darkStatusBar) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT
+                    )
+                }
+                val navBarStyle = if (resolvedDarkTheme) {
                     SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 } else {
                     SystemBarStyle.light(
@@ -104,8 +130,8 @@ class MainActivity : FragmentActivity() {
                     )
                 }
                 enableEdgeToEdge(
-                    statusBarStyle = barStyle,
-                    navigationBarStyle = barStyle
+                    statusBarStyle = statusBarStyle,
+                    navigationBarStyle = navBarStyle
                 )
             }
 
@@ -116,7 +142,8 @@ class MainActivity : FragmentActivity() {
                     onThemeModeChange = { newMode ->
                         themeMode = newMode
                         com.example.utils.ThemeManager.setThemeMode(context, newMode)
-                    }
+                    },
+                    onActiveTabChanged = { currentNavTab = it }
                 )
             }
         }
@@ -131,21 +158,38 @@ class MainActivity : FragmentActivity() {
             initialCalculatorId = calcId
         }
     }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            CacheCleanupManager.purgeAllCachedReports(this)
+        }
+        super.onDestroy()
+    }
 }
 
 @Composable
 fun NexzyMoneyApp(
     initialCalculatorId: String? = null,
     themeMode: com.example.utils.ThemeMode = com.example.utils.ThemeMode.LIGHT,
-    onThemeModeChange: (com.example.utils.ThemeMode) -> Unit = {}
+    onThemeModeChange: (com.example.utils.ThemeMode) -> Unit = {},
+    initialTab: AppNavTab? = null,
+    onActiveTabChanged: (AppNavTab) -> Unit = {}
 ) {
     val context = LocalContext.current
     var selectedTab by remember {
         mutableStateOf(
-            if (initialCalculatorId == "reminders" || initialCalculatorId == "emi_reminder") AppNavTab.REMINDERS
-            else AppNavTab.HOME
+            when {
+                initialTab != null -> initialTab
+                initialCalculatorId == "reminders" || initialCalculatorId == "emi_reminder" -> AppNavTab.REMINDERS
+                else -> AppNavTab.HOME
+            }
         )
     }
+    LaunchedEffect(selectedTab) {
+        onActiveTabChanged(selectedTab)
+    }
+    var myMoneySection by remember { mutableStateOf(MyMoneySection.OVERVIEW) }
+    var parentPrimaryTab by remember { mutableStateOf(AppNavTab.HOME) }
     var dashboardState by remember { mutableStateOf(FinancialDashboardState()) }
     var activeCalculator by remember { mutableStateOf<CalculatorType?>(null) }
     var pendingAiPrompt by remember { mutableStateOf<String?>(null) }
@@ -180,6 +224,7 @@ fun NexzyMoneyApp(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
+                CacheCleanupManager.purgeReportsOlderThan(context, maxAgeMs = 10 * 60_000L)
                 if (BiometricAuthManager.isBiometricLockEnabled(context) &&
                     BiometricAuthManager.isAutoLockOnBackgroundEnabled(context)
                 ) {
@@ -213,15 +258,32 @@ fun NexzyMoneyApp(
     LaunchedEffect(initialCalculatorId) {
         val activity = context as? android.app.Activity
         val openCalcId = initialCalculatorId ?: activity?.intent?.getStringExtra("OPEN_CALCULATOR_ID")
-        if (openCalcId == "reminders") {
-            activeCalculator = null
-            selectedTab = AppNavTab.REMINDERS
-        } else {
-            val resolvedLaunchCalc = CalculatorType.resolveEnabledById(openCalcId)
-            if (resolvedLaunchCalc == CalculatorType.EMI_REMINDER) {
+        when {
+            openCalcId == "reminders" -> {
+                activeCalculator = null
+                selectedTab = AppNavTab.REMINDERS
+            }
+            openCalcId == "emi_reminder" -> {
+                selectedTab = AppNavTab.REMINDERS
                 activeCalculator = CalculatorType.EMI_REMINDER
             }
+            !openCalcId.isNullOrBlank() -> {
+                val resolvedLaunchCalc = CalculatorType.resolveEnabledById(openCalcId)
+                if (resolvedLaunchCalc != null) {
+                    activeCalculator = null
+                    when (resolvedLaunchCalc) {
+                        CalculatorType.SIP -> selectedTab = AppNavTab.SIP_CALC
+                        CalculatorType.FIRE_ENGINE -> selectedTab = AppNavTab.FIRE_CALC
+                        CalculatorType.HOME_LOAN_EMI -> selectedTab = AppNavTab.LOAN_EMI
+                        else -> activeCalculator = resolvedLaunchCalc
+                    }
+                }
+            }
         }
+    }
+
+    val primaryTabs = remember {
+        setOf(AppNavTab.HOME, AppNavTab.CALCULATORS, AppNavTab.CARD_MATCH, AppNavTab.MY_MONEY)
     }
 
     val openCalculatorRoute: (CalculatorType) -> Unit = { calc ->
@@ -234,6 +296,9 @@ fun NexzyMoneyApp(
             ).show()
         } else {
             activeCalculator = null
+            if (selectedTab in primaryTabs) {
+                parentPrimaryTab = selectedTab
+            }
             when (calc) {
                 CalculatorType.SIP -> selectedTab = AppNavTab.SIP_CALC
                 CalculatorType.FIRE_ENGINE -> selectedTab = AppNavTab.FIRE_CALC
@@ -243,9 +308,31 @@ fun NexzyMoneyApp(
         }
     }
 
+    val openMyMoney: (MyMoneySection) -> Unit = { section ->
+        activeCalculator = null
+        myMoneySection = section
+        parentPrimaryTab = AppNavTab.MY_MONEY
+        selectedTab = AppNavTab.MY_MONEY
+    }
+
     val navigateToTab: (AppNavTab) -> Unit = { tab ->
         activeCalculator = null
-        selectedTab = tab
+        when (tab) {
+            AppNavTab.SAVED -> openMyMoney(MyMoneySection.SAVED_PLANS)
+            AppNavTab.HISTORY -> openMyMoney(MyMoneySection.HISTORY)
+            AppNavTab.PROFILE -> openMyMoney(MyMoneySection.SETTINGS)
+            else -> {
+                if (selectedTab in primaryTabs && tab !in primaryTabs) {
+                    parentPrimaryTab = selectedTab
+                } else if (tab in primaryTabs) {
+                    parentPrimaryTab = AppNavTab.HOME
+                }
+                if (tab == AppNavTab.MY_MONEY) {
+                    myMoneySection = MyMoneySection.OVERVIEW
+                }
+                selectedTab = tab
+            }
+        }
         if (tab != AppNavTab.AI_ADVISOR) {
             pendingAiPrompt = null
         }
@@ -261,98 +348,76 @@ fun NexzyMoneyApp(
         }
     }
 
-    // Custom back handler navigation
+    // Custom back handler navigation: calculator sheet -> parent primary tab -> Home
     BackHandler(enabled = activeCalculator != null || selectedTab != AppNavTab.HOME) {
         if (activeCalculator != null) {
             activeCalculator = null
+        } else if (selectedTab !in primaryTabs) {
+            val fallback = if (parentPrimaryTab in primaryTabs) parentPrimaryTab else AppNavTab.HOME
+            selectedTab = fallback
         } else if (selectedTab != AppNavTab.HOME) {
             navigateToTab(AppNavTab.HOME)
         }
     }
 
-    Scaffold(
+    val appColorScheme = MaterialTheme.colorScheme
+    val isDarkApp = LocalIsDarkTheme.current
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBg),
-        containerColor = DarkBg,
-        topBar = {
-            val isDarkNow = LocalIsDarkTheme.current
-            if (selectedTab != AppNavTab.HOME) {
-                TopNavBar(
-                    selectedTab = selectedTab,
-                    onTabSelected = navigateToTab,
-                    onExploreCalculatorsClick = {
-                        activeCampaign = null
-                        activeCategoryFilter = null
-                        activeCalculator = null
-                        selectedTab = AppNavTab.CALCULATORS
-                    },
-                    onOpenCalculator = openCalculatorRoute,
-                    onOpenSecuritySettings = {
-                        showSecurityDialog = true
-                    },
-                    onOpenCloudAccount = {
-                        showCloudSyncDialog = true
-                    },
-                    themeMode = themeMode,
-                    onThemeToggle = {
-                        val nextMode = themeMode.next(isDarkNow)
-                        onThemeModeChange(nextMode)
-                    },
-                    onSelectThemeMode = { newMode ->
-                        onThemeModeChange(newMode)
-                    }
-                )
-            }
-        },
-        bottomBar = {
-            val isDark = LocalIsDarkTheme.current
-            val colorScheme = MaterialTheme.colorScheme
-            val navColors = NavigationBarItemDefaults.colors(
-                selectedIconColor = colorScheme.primary,
-                selectedTextColor = colorScheme.primary,
-                indicatorColor = colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.12f),
-                unselectedIconColor = colorScheme.onSurfaceVariant,
-                unselectedTextColor = colorScheme.onSurfaceVariant
-            )
+            .background(appColorScheme.background)
+    ) {
+        val useNavigationRail = maxWidth >= 840.dp
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(NavContainerBg)
-            ) {
-                HorizontalDivider(color = DividerColor, thickness = 1.dp)
-                NavigationBar(
-                    containerColor = NavContainerBg,
-                    contentColor = TextPrimary,
-                    tonalElevation = 0.dp,
+        val isMyMoneySelected = selectedTab == AppNavTab.MY_MONEY ||
+            selectedTab == AppNavTab.SAVED ||
+            selectedTab == AppNavTab.HISTORY ||
+            selectedTab == AppNavTab.PROFILE
+
+        val openToolsTab = {
+            activeCalculator = null
+            activeCampaign = null
+            activeCategoryFilter = null
+            selectedTab = AppNavTab.CALCULATORS
+        }
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (useNavigationRail) {
+                val railColors = NavigationRailItemDefaults.colors(
+                    selectedIconColor = appColorScheme.primary,
+                    selectedTextColor = appColorScheme.primary,
+                    indicatorColor = appColorScheme.primary.copy(alpha = if (isDarkApp) 0.22f else 0.14f),
+                    unselectedIconColor = appColorScheme.onSurfaceVariant,
+                    unselectedTextColor = appColorScheme.onSurfaceVariant
+                )
+                NavigationRail(
+                    containerColor = appColorScheme.surface,
+                    contentColor = appColorScheme.onSurface,
                     modifier = Modifier
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .testTag("bottom_nav_bar")
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
+                        )
+                        .testTag("side_nav_rail")
                 ) {
-                    NavigationBarItem(
+                    Spacer(modifier = Modifier.height(16.dp))
+                    NavigationRailItem(
                         selected = selectedTab == AppNavTab.HOME,
                         onClick = { navigateToTab(AppNavTab.HOME) },
                         icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-                        label = { Text("Home", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        colors = navColors,
+                        label = { Text("Home", fontSize = 11.sp, maxLines = 1) },
+                        colors = railColors,
                         modifier = Modifier.testTag("nav_item_home")
                     )
-
-                    NavigationBarItem(
+                    NavigationRailItem(
                         selected = selectedTab == AppNavTab.CALCULATORS,
-                        onClick = {
-                            activeCalculator = null
-                            activeCampaign = null
-                            activeCategoryFilter = null
-                            selectedTab = AppNavTab.CALCULATORS
-                        },
+                        onClick = openToolsTab,
                         icon = {
                             BadgedBox(
                                 badge = {
                                     Badge(
-                                        containerColor = colorScheme.secondary,
-                                        contentColor = colorScheme.onSecondary
+                                        containerColor = if (isDarkApp) LimeAccentBrand else ElectricBlueButton,
+                                        contentColor = if (isDarkApp) MidnightNavy else Color.White
                                     ) {
                                         Text(
                                             text = "${CalculatorType.enabledCalculators.size}",
@@ -362,49 +427,159 @@ fun NexzyMoneyApp(
                                     }
                                 }
                             ) {
-                                Icon(Icons.Default.Calculate, contentDescription = "Calculators")
+                                Icon(Icons.Default.Calculate, contentDescription = "Tools")
                             }
                         },
-                    label = { Text("Calculators", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    colors = navColors,
-                    modifier = Modifier.testTag("nav_item_calculators")
-                )
-
-                NavigationBarItem(
-                    selected = selectedTab == AppNavTab.HISTORY,
-                    onClick = { navigateToTab(AppNavTab.HISTORY) },
-                    icon = { Icon(Icons.Default.History, contentDescription = "History") },
-                    label = { Text("History", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    colors = navColors,
-                    modifier = Modifier.testTag("nav_item_history")
-                )
-
-                NavigationBarItem(
-                    selected = selectedTab == AppNavTab.SAVED,
-                    onClick = { navigateToTab(AppNavTab.SAVED) },
-                    icon = { Icon(Icons.Default.Bookmark, contentDescription = "Saved") },
-                    label = { Text("Saved", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    colors = navColors,
-                    modifier = Modifier.testTag("nav_item_saved")
-                )
-
-                    NavigationBarItem(
-                        selected = selectedTab == AppNavTab.PROFILE,
-                        onClick = { navigateToTab(AppNavTab.PROFILE) },
-                        icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
-                        label = { Text("Profile", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        colors = navColors,
-                        modifier = Modifier.testTag("nav_item_profile")
+                        label = { Text("Tools", fontSize = 11.sp, maxLines = 1) },
+                        colors = railColors,
+                        modifier = Modifier.testTag("nav_item_tools")
+                    )
+                    NavigationRailItem(
+                        selected = selectedTab == AppNavTab.CARD_MATCH,
+                        onClick = { navigateToTab(AppNavTab.CARD_MATCH) },
+                        icon = { Icon(Icons.Default.CreditCard, contentDescription = "CardMatch") },
+                        label = { Text("CardMatch", fontSize = 11.sp, maxLines = 1) },
+                        colors = railColors,
+                        modifier = Modifier.testTag("nav_item_card_match")
+                    )
+                    NavigationRailItem(
+                        selected = isMyMoneySelected,
+                        onClick = { openMyMoney(MyMoneySection.OVERVIEW) },
+                        icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = "My Money") },
+                        label = { Text("My Money", fontSize = 11.sp, maxLines = 1) },
+                        colors = railColors,
+                        modifier = Modifier.testTag("nav_item_my_money")
                     )
                 }
+                VerticalDivider(color = appColorScheme.outlineVariant, thickness = 1.dp)
             }
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
+
+            Scaffold(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .background(appColorScheme.background),
+                containerColor = appColorScheme.background,
+                contentWindowInsets = if (selectedTab == AppNavTab.HOME) {
+                    WindowInsets(0, 0, 0, 0)
+                } else {
+                    ScaffoldDefaults.contentWindowInsets
+                },
+                topBar = {
+                    val isDarkNow = LocalIsDarkTheme.current
+                    if (selectedTab != AppNavTab.HOME) {
+                        TopNavBar(
+                            selectedTab = selectedTab,
+                            onTabSelected = navigateToTab,
+                            onExploreCalculatorsClick = openToolsTab,
+                            onOpenCalculator = openCalculatorRoute,
+                            onOpenSecuritySettings = {
+                                showSecurityDialog = true
+                            },
+                            onOpenCloudAccount = {
+                                showCloudSyncDialog = true
+                            },
+                            onOpenProfile = {
+                                openMyMoney(MyMoneySection.SETTINGS)
+                            },
+                            themeMode = themeMode,
+                            onThemeToggle = {
+                                val nextMode = themeMode.next(isDarkNow)
+                                onThemeModeChange(nextMode)
+                            },
+                            onSelectThemeMode = { newMode ->
+                                onThemeModeChange(newMode)
+                            }
+                        )
+                    }
+                },
+                bottomBar = {
+                    if (!useNavigationRail) {
+                        val navColors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = appColorScheme.primary,
+                            selectedTextColor = appColorScheme.primary,
+                            indicatorColor = appColorScheme.primary.copy(alpha = if (isDarkApp) 0.22f else 0.14f),
+                            unselectedIconColor = appColorScheme.onSurfaceVariant,
+                            unselectedTextColor = appColorScheme.onSurfaceVariant
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(appColorScheme.surface)
+                        ) {
+                            HorizontalDivider(color = appColorScheme.outlineVariant, thickness = 1.dp)
+                            NavigationBar(
+                                containerColor = appColorScheme.surface,
+                                contentColor = appColorScheme.onSurface,
+                                tonalElevation = 0.dp,
+                                modifier = Modifier
+                                    .windowInsetsPadding(WindowInsets.navigationBars)
+                                    .testTag("bottom_nav_bar")
+                            ) {
+                                NavigationBarItem(
+                                    selected = selectedTab == AppNavTab.HOME,
+                                    onClick = { navigateToTab(AppNavTab.HOME) },
+                                    icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+                                    label = { Text("Home", fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    colors = navColors,
+                                    modifier = Modifier.testTag("nav_item_home")
+                                )
+
+                                NavigationBarItem(
+                                    selected = selectedTab == AppNavTab.CALCULATORS,
+                                    onClick = openToolsTab,
+                                    icon = {
+                                        BadgedBox(
+                                            badge = {
+                                                Badge(
+                                                    containerColor = if (isDarkApp) LimeAccentBrand else ElectricBlueButton,
+                                                    contentColor = if (isDarkApp) MidnightNavy else Color.White
+                                                ) {
+                                                    Text(
+                                                        text = "${CalculatorType.enabledCalculators.size}",
+                                                        fontSize = 9.sp,
+                                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                                    )
+                                                }
+                                            }
+                                        ) {
+                                            Icon(Icons.Default.Calculate, contentDescription = "Tools")
+                                        }
+                                    },
+                                    label = { Text("Tools", fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    colors = navColors,
+                                    modifier = Modifier.testTag("nav_item_tools")
+                                )
+
+                                NavigationBarItem(
+                                    selected = selectedTab == AppNavTab.CARD_MATCH,
+                                    onClick = { navigateToTab(AppNavTab.CARD_MATCH) },
+                                    icon = { Icon(Icons.Default.CreditCard, contentDescription = "CardMatch") },
+                                    label = { Text("CardMatch", fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    colors = navColors,
+                                    modifier = Modifier.testTag("nav_item_card_match")
+                                )
+
+                                NavigationBarItem(
+                                    selected = isMyMoneySelected,
+                                    onClick = { openMyMoney(MyMoneySection.OVERVIEW) },
+                                    icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = "My Money") },
+                                    label = { Text("My Money", fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    colors = navColors,
+                                    modifier = Modifier.testTag("nav_item_my_money")
+                                )
+                            }
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding)
+                ) {
             when (selectedTab) {
                 AppNavTab.HOME -> {
                     HomeScreen(
@@ -422,8 +597,8 @@ fun NexzyMoneyApp(
                             selectedTab = AppNavTab.CALCULATORS
                         },
                         onOpenGuides = { guideId ->
+                            navigateToTab(AppNavTab.GUIDES)
                             selectedGuideId = guideId
-                            selectedTab = AppNavTab.GUIDES
                         },
                         favoriteIds = favoriteIds,
                         onToggleFavorite = toggleFavorite,
@@ -433,15 +608,29 @@ fun NexzyMoneyApp(
                             selectedTab = AppNavTab.CALCULATORS
                         },
                         onOpenFavorites = { navigateToTab(AppNavTab.FAVORITES) },
-                        onOpenRecent = { navigateToTab(AppNavTab.HISTORY) },
-                        onOpenSaved = { navigateToTab(AppNavTab.SAVED) },
+                        onOpenRecent = { openMyMoney(MyMoneySection.HISTORY) },
+                        onOpenSaved = { openMyMoney(MyMoneySection.SAVED_PLANS) },
+                        onOpenGoals = { openMyMoney(MyMoneySection.GOALS) },
                         onOpenReminders = { navigateToTab(AppNavTab.REMINDERS) },
-                        onOpenProfile = { navigateToTab(AppNavTab.PROFILE) },
+                        onOpenProfile = { openMyMoney(MyMoneySection.SETTINGS) },
                         onOpenSecuritySettings = { showSecurityDialog = true },
                         onOpenCloudAccount = { showCloudSyncDialog = true },
                         onOpenAiAdvisor = { navigateToTab(AppNavTab.AI_ADVISOR) },
                         onOpenAbout = { navigateToTab(AppNavTab.ABOUT) },
-                        onOpenLoanCardExplainer = { navigateToTab(AppNavTab.LOAN_CARD_EXPLAINER) }
+                        onOpenLoanCardExplainer = { navigateToTab(AppNavTab.LOAN_CARD_EXPLAINER) },
+                        onOpenCardMatch = { navigateToTab(AppNavTab.CARD_MATCH) }
+                    )
+                }
+                AppNavTab.MY_MONEY -> {
+                    MyMoneyWorkspaceScreen(
+                        initialSection = myMoneySection,
+                        favoriteIds = favoriteIds,
+                        themeMode = themeMode,
+                        onSelectThemeMode = onThemeModeChange,
+                        onOpenCalculator = openCalculatorRoute,
+                        onNavigateToTab = navigateToTab,
+                        onOpenCloudAccount = { showCloudSyncDialog = true },
+                        onOpenSecuritySettings = { showSecurityDialog = true }
                     )
                 }
                 AppNavTab.FAVORITES -> {
@@ -454,7 +643,7 @@ fun NexzyMoneyApp(
                             activeCategoryFilter = null
                             selectedTab = AppNavTab.CALCULATORS
                         },
-                        onNavigateBack = { navigateToTab(AppNavTab.HOME) }
+                        onNavigateBack = { navigateToTab(parentPrimaryTab) }
                     )
                 }
                 AppNavTab.SAVED -> {
@@ -477,9 +666,9 @@ fun NexzyMoneyApp(
                 }
                 AppNavTab.HISTORY -> {
                     com.example.ui.screens.HistoryScreen(
-                        onNavigateBack = { navigateToTab(AppNavTab.HOME) },
+                        onNavigateBack = { navigateToTab(parentPrimaryTab) },
                         onOpenCalculator = openCalculatorRoute,
-                        isPrimaryDestination = true
+                        isPrimaryDestination = false
                     )
                 }
                 AppNavTab.SIP_CALC -> {
@@ -524,6 +713,11 @@ fun NexzyMoneyApp(
                         }
                     )
                 }
+                AppNavTab.CARD_MATCH -> {
+                    CardMatchScreen(
+                        onNavigateHome = { navigateToTab(AppNavTab.HOME) }
+                    )
+                }
                 AppNavTab.CALCULATORS -> {
                     CalculatorsScreen(
                         onSelectCalculator = openCalculatorRoute,
@@ -548,7 +742,9 @@ fun NexzyMoneyApp(
                         onOpenSecuritySettings = { showSecurityDialog = true }
                     )
                 }
+                }
             }
+        }
         }
 
         // Active Calculator Sheet

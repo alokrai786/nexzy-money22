@@ -118,7 +118,7 @@ fun GstCalculatorView(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Date of Supply",
-                            color = LimeAccent,
+                            color = MaterialTheme.colorScheme.primary,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -139,9 +139,9 @@ fun GstCalculatorView(
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = EmeraldPrimary,
-                            selectedLabelColor = Color(0xFF022C22),
-                            containerColor = Color(0x14FFFFFF),
+                            selectedContainerColor = ElectricBlueButton,
+                            selectedLabelColor = Color.White,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             labelColor = TextSecondary
                         ),
                         modifier = Modifier.testTag("gst_date_of_supply_chip")
@@ -155,7 +155,7 @@ fun GstCalculatorView(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0x18FFFFFF))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -164,8 +164,9 @@ fun GstCalculatorView(
                 Box(
                     modifier = Modifier
                         .weight(1f)
+                        .defaultMinSize(minHeight = 44.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (isSelected) EmeraldPrimary else Color.Transparent)
+                        .background(if (isSelected) ElectricBlueButton else Color.Transparent)
                         .clickable { mode = calcMode }
                         .padding(vertical = 10.dp)
                         .testTag("gst_mode_${calcMode.name.lowercase()}"),
@@ -173,7 +174,7 @@ fun GstCalculatorView(
                 ) {
                     Text(
                         text = calcMode.displayName,
-                        color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                        color = if (isSelected) Color.White else TextSecondary,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -200,16 +201,19 @@ fun GstCalculatorView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("gst_amount_input"),
-                prefix = { Text("₹ ", color = EmeraldPrimary, fontWeight = FontWeight.Bold) },
+                prefix = { Text("₹ ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) },
                 singleLine = true,
+                textStyle = FinancialFigureStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = EmeraldPrimary,
-                    unfocusedBorderColor = Color(0x33FFFFFF),
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    focusedContainerColor = InputBoxBg,
+                    unfocusedContainerColor = InputBoxBg,
                     focusedTextColor = TextPrimary,
                     unfocusedTextColor = TextPrimary
                 ),
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(12.dp)
             )
 
             Slider(
@@ -221,9 +225,9 @@ fun GstCalculatorView(
                 valueRange = 500f..1_000_000f,
                 steps = 99,
                 colors = SliderDefaults.colors(
-                    thumbColor = EmeraldPrimary,
-                    activeTrackColor = EmeraldPrimary,
-                    inactiveTrackColor = Color(0x22FFFFFF)
+                    thumbColor = MaterialTheme.colorScheme.primary,
+                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                    inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
                 ),
                 modifier = Modifier.testTag("gst_amount_slider")
             )
@@ -239,7 +243,7 @@ fun GstCalculatorView(
                 Text(text = "Statutory GST Rate Slab", color = TextSecondary, fontSize = 13.sp)
                 Text(
                     text = "Applied: ${gstResult.effectiveRateString}",
-                    color = LimeAccent,
+                    color = MaterialTheme.colorScheme.primary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -258,12 +262,13 @@ fun GstCalculatorView(
 
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSelected) Color(0x3310B981) else Color(0x14FFFFFF))
+                            .defaultMinSize(minHeight = 40.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else ChipUnselectedBg)
                             .border(
-                                width = 1.dp,
-                                color = if (isSelected) EmeraldPrimary else Color.Transparent,
-                                shape = RoundedCornerShape(8.dp)
+                                width = if (isSelected) 1.5.dp else 1.dp,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else ChipUnselectedBorder,
+                                shape = RoundedCornerShape(10.dp)
                             )
                             .clickable {
                                 isCustomRateSelected = false
@@ -276,14 +281,14 @@ fun GstCalculatorView(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = label,
-                                color = if (isSelected) LimeAccent else TextSecondary,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else TextSecondary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             if (isLuxury) {
                                 Text(
                                     text = "Luxury & sin goods",
-                                    color = Color(0xFFFDA4AF),
+                                    color = if (LocalIsDarkTheme.current) Color(0xFFFDA4AF) else SemanticErrorLightInk,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -295,12 +300,13 @@ fun GstCalculatorView(
                 // Custom Slab Chip
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (isCustomRateSelected) Color(0x3310B981) else Color(0x14FFFFFF))
+                        .defaultMinSize(minHeight = 40.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (isCustomRateSelected) MaterialTheme.colorScheme.primaryContainer else ChipUnselectedBg)
                         .border(
-                            width = 1.dp,
-                            color = if (isCustomRateSelected) EmeraldPrimary else Color.Transparent,
-                            shape = RoundedCornerShape(8.dp)
+                            width = if (isCustomRateSelected) 1.5.dp else 1.dp,
+                            color = if (isCustomRateSelected) MaterialTheme.colorScheme.primary else ChipUnselectedBorder,
+                            shape = RoundedCornerShape(10.dp)
                         )
                         .clickable { isCustomRateSelected = true }
                         .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -309,7 +315,7 @@ fun GstCalculatorView(
                 ) {
                     Text(
                         text = "Custom %",
-                        color = if (isCustomRateSelected) LimeAccent else TextSecondary,
+                        color = if (isCustomRateSelected) MaterialTheme.colorScheme.onPrimaryContainer else TextSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -335,13 +341,13 @@ fun GstCalculatorView(
                             }
                         },
                         label = { Text("Custom Notified Rate %", fontSize = 11.sp) },
-                        suffix = { Text("%", color = LimeAccent, fontWeight = FontWeight.Bold) },
+                        suffix = { Text("%", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("gst_custom_rate_input"),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(10.dp)
                     )
                 }
             }
@@ -353,8 +359,8 @@ fun GstCalculatorView(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0x18FFFFFF))
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -363,11 +369,12 @@ fun GstCalculatorView(
                     Box(
                         modifier = Modifier
                             .weight(1f)
+                            .defaultMinSize(minHeight = 40.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSelected) Color(0x3310B981) else Color.Transparent)
+                            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                             .border(
                                 width = 1.dp,
-                                color = if (isSelected) EmeraldPrimary else Color.Transparent,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
                                 shape = RoundedCornerShape(8.dp)
                             )
                             .clickable { supplyType = st }
@@ -377,7 +384,7 @@ fun GstCalculatorView(
                     ) {
                         Text(
                             text = if (st == GstSupplyType.INTRA_STATE) "Intra-State (CGST + SGST)" else "Inter-State (IGST)",
-                            color = if (isSelected) LimeAccent else TextSecondary,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else TextSecondary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -390,8 +397,8 @@ fun GstCalculatorView(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(Color(0x0FFFFFFF))
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -413,8 +420,8 @@ fun GstCalculatorView(
                 checked = roundToNearestRupee,
                 onCheckedChange = { roundToNearestRupee = it },
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = EmeraldPrimary,
-                    checkedTrackColor = Color(0x3310B981)
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = ElectricBlueButton
                 ),
                 modifier = Modifier.testTag("gst_round_rupee_switch")
             )
@@ -423,8 +430,8 @@ fun GstCalculatorView(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(Color(0x0FFFFFFF))
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -446,8 +453,8 @@ fun GstCalculatorView(
                 checked = isRcmApplicable,
                 onCheckedChange = { isRcmApplicable = it },
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = EmeraldPrimary,
-                    checkedTrackColor = Color(0x3310B981)
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = ElectricBlueButton
                 ),
                 modifier = Modifier.testTag("gst_rcm_switch")
             )
@@ -466,18 +473,18 @@ fun GstCalculatorView(
 
         val breakdown = if (gstResult.isInterState) {
             listOf(
-                ResultBreakdownItem("Final Gross Invoice Amount", CurrencyFormatter.formatInr(gstResult.finalTotalAmount), EmeraldPrimary, isPrimaryHighlight = true),
-                ResultBreakdownItem("Total GST Tax (${gstResult.effectiveRateString})", CurrencyFormatter.formatInr(gstResult.totalGstAmount), Color(0xFFFDA4AF), isPrimaryHighlight = true),
+                ResultBreakdownItem("Final Gross Invoice Amount", CurrencyFormatter.formatInr(gstResult.finalTotalAmount), TextGreen, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total GST Tax (${gstResult.effectiveRateString})", CurrencyFormatter.formatInr(gstResult.totalGstAmount), RoseExpense, isPrimaryHighlight = true),
                 ResultBreakdownItem("Taxable Base Value", CurrencyFormatter.formatInr(gstResult.taxableAmount), TextPrimary),
-                ResultBreakdownItem("Integrated GST (IGST ${gstResult.effectiveRateString})", CurrencyFormatter.formatInr(gstResult.igst), LimeAccent)
+                ResultBreakdownItem("Integrated GST (IGST ${gstResult.effectiveRateString})", CurrencyFormatter.formatInr(gstResult.igst), MaterialTheme.colorScheme.primary)
             )
         } else {
             listOf(
-                ResultBreakdownItem("Final Gross Invoice Amount", CurrencyFormatter.formatInr(gstResult.finalTotalAmount), EmeraldPrimary, isPrimaryHighlight = true),
-                ResultBreakdownItem("Total GST Tax (${gstResult.effectiveRateString})", CurrencyFormatter.formatInr(gstResult.totalGstAmount), Color(0xFFFDA4AF), isPrimaryHighlight = true),
+                ResultBreakdownItem("Final Gross Invoice Amount", CurrencyFormatter.formatInr(gstResult.finalTotalAmount), TextGreen, isPrimaryHighlight = true),
+                ResultBreakdownItem("Total GST Tax (${gstResult.effectiveRateString})", CurrencyFormatter.formatInr(gstResult.totalGstAmount), RoseExpense, isPrimaryHighlight = true),
                 ResultBreakdownItem("Taxable Base Value", CurrencyFormatter.formatInr(gstResult.taxableAmount), TextPrimary),
-                ResultBreakdownItem("Central GST (CGST $halfRateStr)", CurrencyFormatter.formatInr(gstResult.cgst), LimeAccent),
-                ResultBreakdownItem("State/UT GST (SGST $halfRateStr)", CurrencyFormatter.formatInr(gstResult.sgst), LimeAccent)
+                ResultBreakdownItem("Central GST (CGST $halfRateStr)", CurrencyFormatter.formatInr(gstResult.cgst), MaterialTheme.colorScheme.primary),
+                ResultBreakdownItem("State/UT GST (SGST $halfRateStr)", CurrencyFormatter.formatInr(gstResult.sgst), MaterialTheme.colorScheme.primary)
             )
         }
 
@@ -531,6 +538,7 @@ fun GstCalculatorView(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
                         .clickable { showHowCalculated = !showHowCalculated },
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -539,7 +547,7 @@ fun GstCalculatorView(
                         Icon(
                             imageVector = Icons.Default.Calculate,
                             contentDescription = null,
-                            tint = LimeAccent,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -565,7 +573,7 @@ fun GstCalculatorView(
                     ) {
                         Text(
                             text = "1. GST Exclusive (Add GST Mode):",
-                            color = LimeAccent,
+                            color = MaterialTheme.colorScheme.primary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -577,7 +585,7 @@ fun GstCalculatorView(
 
                         Text(
                             text = "2. GST Inclusive (Remove GST Mode):",
-                            color = LimeAccent,
+                            color = MaterialTheme.colorScheme.primary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -589,7 +597,7 @@ fun GstCalculatorView(
 
                         Text(
                             text = "3. Intra-State vs Inter-State & Odd-Paisa Rule:",
-                            color = LimeAccent,
+                            color = MaterialTheme.colorScheme.primary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -599,7 +607,7 @@ fun GstCalculatorView(
                             fontSize = 11.5.sp
                         )
 
-                        HorizontalDivider(color = Color(0x1AFFFFFF), thickness = 1.dp)
+                        HorizontalDivider(color = DividerColor, thickness = 1.dp)
 
                         Text(
                             text = "Statutory Disclaimer: Computed as per the Central Goods and Services Tax Act, 2017, State GST Acts, and notifications issued by the GST Council. Actual tax liabilities may vary based on item HSN/SAC classification, composition scheme, reverse charge applicability, or input tax credit eligibility. Consult a tax professional or GST practitioner for official tax filings.",

@@ -37,16 +37,19 @@ import androidx.compose.material.icons.filled.SettingsBrightness
 import androidx.compose.runtime.*
 import com.example.utils.ThemeMode
 
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Whatshot
 
 enum class AppNavTab(val title: String) {
     HOME("Home"),
+    MY_MONEY("My Money"),
     REMINDERS("Reminders"),
     SIP_CALC("SIP Calculator"),
     FIRE_CALC("FIRE Calculator"),
     LOAN_EMI("Loan EMI"),
     LOAN_CARD_EXPLAINER("Loan & Card Terms"),
-    CALCULATORS("Calculators"),
+    CARD_MATCH("CardMatch"),
+    CALCULATORS("Tools"),
     FAVORITES("Favorites"),
     SAVED("Saved"),
     PROFILE("Profile"),
@@ -64,231 +67,267 @@ fun TopNavBar(
     onOpenCalculator: (CalculatorType) -> Unit = {},
     onOpenSecuritySettings: () -> Unit = {},
     onOpenCloudAccount: () -> Unit = {},
+    onOpenProfile: () -> Unit = { onTabSelected(AppNavTab.MY_MONEY) },
     themeMode: ThemeMode = ThemeMode.LIGHT,
     onThemeToggle: () -> Unit = {},
     onSelectThemeMode: (ThemeMode) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val isDark = LocalIsDarkTheme.current
+    val colorScheme = MaterialTheme.colorScheme
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(NavContainerBg)
+            .background(colorScheme.surface)
             .windowInsetsPadding(WindowInsets.statusBars)
     ) {
-        // Main Brand Header Row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Brand Logo & Name
+        // Main Brand Header Row (responsive sizing prevents 360dp overflow)
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val isCompactWidth = maxWidth < 380.dp
+            val hPad = if (isCompactWidth) 12.dp else 16.dp
+            val actionGap = if (isCompactWidth) 4.dp else 6.dp
+            val actionSize = if (isCompactWidth) 36.dp else 40.dp
+            val brandFontSize = if (isCompactWidth) 15.sp else 17.sp
+
             Row(
-                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable {
-                        onTabSelected(AppNavTab.HOME)
-                    }
-                    .testTag("brand_logo_title")
+                    .fillMaxWidth()
+                    .padding(horizontal = hPad, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.nexzy_logo),
-                    contentDescription = "NexzyMoney Logo",
+                // Brand Logo & Name
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .border(1.dp, GlassBorderEmerald, CircleShape),
-                    contentScale = ContentScale.Crop
-                )
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "NEXZY",
-                            color = TextPrimary,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 17.sp,
-                            letterSpacing = 0.5.sp
-                        )
-                        Text(
-                            text = "MONEY",
-                            color = EmeraldPrimary,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 17.sp,
-                            letterSpacing = 0.5.sp
-                        )
-                    }
-                    Text(
-                        text = "FINANCIAL DASHBOARD",
-                        color = TextMuted,
-                        fontSize = 8.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                    )
-                }
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                var showThemeMenu by remember { mutableStateOf(false) }
-                val isDark = LocalIsDarkTheme.current
-                val colorScheme = MaterialTheme.colorScheme
-
-                // Global Theme Toggle Quick Button & Mode Selector
-                Box {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                        .weight(1f, fill = false)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable {
+                            onTabSelected(AppNavTab.HOME)
+                        }
+                        .testTag("brand_logo_title")
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.nexzy_logo),
+                        contentDescription = "NexzyMoney Logo",
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colorScheme.surfaceVariant)
-                            .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
-                    ) {
-                        IconButton(
-                            onClick = onThemeToggle,
-                            modifier = Modifier
-                                .size(38.dp)
-                                .testTag("top_bar_theme_toggle_button")
-                        ) {
-                            Icon(
-                                imageVector = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                contentDescription = if (isDark) "Switch to Light Mode" else "Switch to Dark Mode",
-                                tint = TextGold,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
+                            .size(if (isCompactWidth) 32.dp else 36.dp)
+                            .clip(CircleShape)
+                            .border(1.dp, colorScheme.primary.copy(alpha = 0.45f), CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
 
-                        IconButton(
-                            onClick = { showThemeMenu = true },
-                            modifier = Modifier
-                                .size(24.dp)
-                                .padding(end = 4.dp)
-                                .testTag("top_bar_theme_menu_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ArrowDropDown,
-                                contentDescription = "Choose Theme Mode",
-                                tint = colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
+                    Spacer(modifier = Modifier.width(if (isCompactWidth) 6.dp else 10.dp))
 
-                    DropdownMenu(
-                        expanded = showThemeMenu,
-                        onDismissRequest = { showThemeMenu = false },
-                        modifier = Modifier.background(colorScheme.surface)
-                    ) {
-                        ThemeMode.entries.forEach { mode ->
-                            DropdownMenuItem(
-                                text = {
-                                    Column {
-                                        Text(text = mode.title, color = colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                        Text(text = mode.subtitle, color = colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                                    }
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = when (mode) {
-                                            ThemeMode.DARK -> Icons.Default.DarkMode
-                                            ThemeMode.LIGHT -> Icons.Default.LightMode
-                                            ThemeMode.SYSTEM -> Icons.Default.SettingsBrightness
-                                        },
-                                        contentDescription = null,
-                                        tint = if (themeMode == mode) colorScheme.primary else colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                onClick = {
-                                    onSelectThemeMode(mode)
-                                    showThemeMenu = false
-                                }
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "NEXZY",
+                                color = colorScheme.onSurface,
+                                fontWeight = FontWeight.Black,
+                                fontSize = brandFontSize,
+                                letterSpacing = 0.4.sp,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "MONEY",
+                                color = if (isDark) LimeAccentBrand else colorScheme.primary,
+                                fontWeight = FontWeight.Black,
+                                fontSize = brandFontSize,
+                                letterSpacing = 0.4.sp,
+                                maxLines = 1
                             )
                         }
+                        Text(
+                            text = "MONEY INTELLIGENCE",
+                            color = colorScheme.onSurfaceVariant,
+                            fontSize = if (isCompactWidth) 8.sp else 8.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(actionGap))
 
-                // Security / Biometric Protection Quick Button
-                IconButton(
-                    onClick = onOpenSecuritySettings,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colorScheme.surfaceVariant)
-                        .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
-                        .testTag("top_bar_security_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Security,
-                        contentDescription = "App Security & Biometric Lock",
-                        tint = colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    var showThemeMenu by remember { mutableStateOf(false) }
 
-                Spacer(modifier = Modifier.width(6.dp))
-
-                // Cloud Sync / Account Button
-                IconButton(
-                    onClick = onOpenCloudAccount,
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colorScheme.surfaceVariant)
-                        .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
-                        .testTag("top_bar_cloud_sync_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CloudSync,
-                        contentDescription = "Cloud Account & Firebase Sync",
-                        tint = TextGreen,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(6.dp))
-
-                // Compact All Tools Quick Button with Count Badge
-                IconButton(
-                    onClick = onExploreCalculatorsClick,
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colorScheme.primaryContainer)
-                        .border(1.dp, colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
-                        .testTag("explore_calculators_cta_top")
-                ) {
-                    BadgedBox(
-                        badge = {
-                            Badge(
-                                containerColor = colorScheme.tertiary,
-                                contentColor = colorScheme.onTertiary,
-                                modifier = Modifier.offset(x = (-4).dp, y = 4.dp)
+                    // Global Theme Toggle Quick Button & Mode Selector
+                    Box {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colorScheme.surfaceVariant)
+                                .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                        ) {
+                            IconButton(
+                                onClick = onThemeToggle,
+                                modifier = Modifier
+                                    .size(actionSize)
+                                    .testTag("top_bar_theme_toggle_button")
                             ) {
-                                Text(
-                                    text = "${CalculatorType.enabledCalculators.size}",
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold
+                                Icon(
+                                    imageVector = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                    contentDescription = if (isDark) "Switch to Light Mode" else "Switch to Dark Mode",
+                                    tint = TextGold,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+
+                            IconButton(
+                                onClick = { showThemeMenu = true },
+                                modifier = Modifier
+                                    .size(width = if (isCompactWidth) 20.dp else 24.dp, height = actionSize)
+                                    .padding(end = 2.dp)
+                                    .testTag("top_bar_theme_menu_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ArrowDropDown,
+                                    contentDescription = "Choose Theme Mode",
+                                    tint = colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
+
+                        DropdownMenu(
+                            expanded = showThemeMenu,
+                            onDismissRequest = { showThemeMenu = false },
+                            modifier = Modifier.background(colorScheme.surface)
+                        ) {
+                            ThemeMode.entries.forEach { mode ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(text = mode.title, color = colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Text(text = mode.subtitle, color = colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                                        }
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = when (mode) {
+                                                ThemeMode.DARK -> Icons.Default.DarkMode
+                                                ThemeMode.LIGHT -> Icons.Default.LightMode
+                                                ThemeMode.SYSTEM -> Icons.Default.SettingsBrightness
+                                            },
+                                            contentDescription = null,
+                                            tint = if (themeMode == mode) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    },
+                                    onClick = {
+                                        onSelectThemeMode(mode)
+                                        showThemeMenu = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(actionGap))
+
+                    // Security / Biometric Protection Quick Button
+                    IconButton(
+                        onClick = onOpenSecuritySettings,
+                        modifier = Modifier
+                            .size(actionSize)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colorScheme.surfaceVariant)
+                            .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                            .testTag("top_bar_security_button")
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Calculate,
-                            contentDescription = "All Tools (${CalculatorType.enabledCalculators.size})",
-                            tint = colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(20.dp)
+                            imageVector = Icons.Default.Security,
+                            contentDescription = "App Security & Biometric Lock",
+                            tint = colorScheme.primary,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(actionGap))
+
+                    // Cloud Sync / Account Button
+                    IconButton(
+                        onClick = onOpenCloudAccount,
+                        modifier = Modifier
+                            .size(actionSize)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colorScheme.surfaceVariant)
+                            .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                            .testTag("top_bar_cloud_sync_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CloudSync,
+                            contentDescription = "Cloud Account & Firebase Sync",
+                            tint = TextLimeHighlight,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(actionGap))
+
+                    // Compact All Tools Quick Button with Count Badge
+                    IconButton(
+                        onClick = onExploreCalculatorsClick,
+                        modifier = Modifier
+                            .size(actionSize)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colorScheme.primaryContainer)
+                            .border(1.dp, colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                            .testTag("explore_calculators_cta_top")
+                    ) {
+                        BadgedBox(
+                            badge = {
+                                Badge(
+                                    containerColor = if (isDark) LimeAccentBrand else ElectricBlueButton,
+                                    contentColor = if (isDark) MidnightNavy else Color.White,
+                                    modifier = Modifier.offset(x = (-4).dp, y = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "${CalculatorType.enabledCalculators.size}",
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Calculate,
+                                contentDescription = "All Tools (${CalculatorType.enabledCalculators.size})",
+                                tint = colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(actionGap))
+
+                    IconButton(
+                        onClick = onOpenProfile,
+                        modifier = Modifier
+                            .size(actionSize)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colorScheme.surfaceVariant)
+                            .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                            .testTag("top_bar_profile_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = "My Money Settings & Profile",
+                            tint = colorScheme.onSurface,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
             }
         }
 
-        // Horizontal Navigation Tabs Row (Responsive)
+        // Contextual Quick-Utility Bar (no duplicate primary bottom tabs)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -297,7 +336,6 @@ fun TopNavBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val colorScheme = MaterialTheme.colorScheme
             val visibleTabs = listOf(
                 AppNavTab.LOAN_CARD_EXPLAINER,
                 AppNavTab.REMINDERS,
@@ -328,8 +366,8 @@ fun TopNavBar(
                             width = if (isSelected) 1.5.dp else 1.dp,
                             color = when {
                                 isSelected -> colorScheme.primary
-                                isFireTab -> colorScheme.tertiary.copy(alpha = 0.65f)
-                                isLoanEmiTab -> colorScheme.secondary.copy(alpha = 0.55f)
+                                isFireTab -> colorScheme.tertiary.copy(alpha = 0.55f)
+                                isLoanEmiTab -> colorScheme.secondary.copy(alpha = 0.45f)
                                 else -> colorScheme.outlineVariant
                             },
                             shape = RoundedCornerShape(20.dp)
@@ -341,7 +379,7 @@ fun TopNavBar(
                                 onTabSelected(tab)
                             }
                         }
-                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
                         .testTag("nav_tab_${tab.name.lowercase()}"),
                     contentAlignment = Alignment.Center
                 ) {
@@ -394,7 +432,7 @@ fun TopNavBar(
         }
 
         HorizontalDivider(
-            color = DividerColor,
+            color = colorScheme.outlineVariant,
             thickness = 1.dp,
             modifier = Modifier.padding(top = 4.dp)
         )

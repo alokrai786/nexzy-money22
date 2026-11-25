@@ -105,7 +105,7 @@ object BiometricAuthManager {
     internal var timeProvider: () -> Long = { System.currentTimeMillis() }
 
     private fun getPrefs(context: Context): SharedPreferences {
-        return context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return SecurePrefsProvider.getSharedPreferences(context, PREFS_NAME)
     }
 
     private fun isValidPinFormat(pin: String): Boolean {

@@ -245,24 +245,28 @@ fun FinancialGuidesScreen(
                     "BUDGETING" to "Budgeting"
                 ).forEach { (catKey, label) ->
                     val isSelected = selectedCategory == catKey
+                    val colorScheme = MaterialTheme.colorScheme
                     Surface(
-                        color = if (isSelected) EmeraldPrimary.copy(alpha = 0.25f) else ChipUnselectedBg,
+                        onClick = { selectedCategory = catKey },
+                        color = if (isSelected) colorScheme.primaryContainer else ChipUnselectedBg,
                         shape = RoundedCornerShape(16.dp),
-                        border = CardDefaults.outlinedCardBorder().copy(
-                            brush = Brush.horizontalGradient(
-                                if (isSelected) listOf(EmeraldPrimary, Color(0xFF00F2FE))
-                                else listOf(ChipUnselectedBorder, ChipUnselectedBorder)
-                            )
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = if (isSelected) 1.5.dp else 1.dp,
+                            color = if (isSelected) colorScheme.primary else ChipUnselectedBorder
                         ),
-                        modifier = Modifier.clickable { selectedCategory = catKey }
+                        modifier = Modifier.defaultMinSize(minHeight = 44.dp)
                     ) {
-                        Text(
-                            text = label,
-                            color = if (isSelected) EmeraldLight else TextSecondary,
-                            fontSize = 11.5.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (isSelected) colorScheme.onPrimaryContainer else TextSecondary,
+                                fontSize = 11.5.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            )
+                        }
                     }
                 }
             }

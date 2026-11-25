@@ -628,7 +628,8 @@ fun GoldJewelleryCalculatorView(
         }
 
         // C. Standardized Result Card with Charts, Breakdown & 4 Action Buttons
-        val resultData = remember(primaryResult, primaryInput, selectedCityName) {
+        val mutedTextColor = TextMuted
+        val resultData = remember(primaryResult, primaryInput, selectedCityName, mutedTextColor) {
             val chartSlices = listOf(
                 ChartSlice("Pure Gold Value", primaryResult.grossGoldValue, Color(0xFFFBBF24)),
                 ChartSlice("Making Charges", primaryResult.makingChargeAmount, FiroziElectric),
@@ -640,7 +641,7 @@ fun GoldJewelleryCalculatorView(
                 listOf(
                     ResultBreakdownItem("Customer's Own Gold (${primaryInput.weightGrams}g @ ₹${primaryInput.ratePerGram.toInt()}/g) [Not Payable]", CurrencyFormatter.formatInr(primaryResult.grossGoldValue), Color(0xFFFBBF24)),
                     ResultBreakdownItem("Making Charges", CurrencyFormatter.formatInr(primaryResult.makingChargeAmount), FiroziElectric),
-                    ResultBreakdownItem("BIS Hallmarking Fee (₹45/piece)", CurrencyFormatter.formatInr(primaryResult.stonesAndHallmarkingCharge), TextMuted),
+                    ResultBreakdownItem("BIS Hallmarking Fee (₹45/piece)", CurrencyFormatter.formatInr(primaryResult.stonesAndHallmarkingCharge), mutedTextColor),
                     ResultBreakdownItem("GST on Making Charges (5%)", CurrencyFormatter.formatInr(primaryResult.makingGstAmount), EmeraldPrimary),
                     ResultBreakdownItem("GST on BIS Hallmarking (18%)", CurrencyFormatter.formatInr(primaryResult.hallmarkingGstAmount), EmeraldPrimary),
                     ResultBreakdownItem("Total Amount Payable", CurrencyFormatter.formatInr(primaryResult.finalPrice), LimeAccent, isPrimaryHighlight = true)
@@ -649,7 +650,7 @@ fun GoldJewelleryCalculatorView(
                 listOf(
                     ResultBreakdownItem("Pure Gold Base Value (${primaryInput.weightGrams}g @ ₹${primaryInput.ratePerGram.toInt()}/g)", CurrencyFormatter.formatInr(primaryResult.grossGoldValue), Color(0xFFFBBF24)),
                     ResultBreakdownItem("Making Charges", CurrencyFormatter.formatInr(primaryResult.makingChargeAmount), FiroziElectric),
-                    ResultBreakdownItem("BIS Hallmarking Fee (₹45/piece)", CurrencyFormatter.formatInr(primaryResult.stonesAndHallmarkingCharge), TextMuted),
+                    ResultBreakdownItem("BIS Hallmarking Fee (₹45/piece)", CurrencyFormatter.formatInr(primaryResult.stonesAndHallmarkingCharge), mutedTextColor),
                     ResultBreakdownItem("GST on Gold (3%)", CurrencyFormatter.formatInr(primaryResult.goldGstAmount), EmeraldPrimary),
                     ResultBreakdownItem("GST on Making Charges (3%)", CurrencyFormatter.formatInr(primaryResult.makingGstAmount), EmeraldPrimary),
                     ResultBreakdownItem("GST on BIS Hallmarking (18%)", CurrencyFormatter.formatInr(primaryResult.hallmarkingGstAmount), EmeraldPrimary),

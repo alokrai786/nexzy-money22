@@ -137,6 +137,9 @@ fun SipCalculatorScreen(
         )
     }
 
+    val isDark = LocalIsDarkTheme.current
+    val colorScheme = MaterialTheme.colorScheme
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -151,12 +154,12 @@ fun SipCalculatorScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0x3310B981))
+                            .background(colorScheme.primaryContainer)
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = "WEALTH ACCUMULATOR",
-                            color = LimeAccent,
+                            color = colorScheme.onPrimaryContainer,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp
@@ -165,7 +168,7 @@ fun SipCalculatorScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Mutual Funds & Equities",
-                        color = TextMuted,
+                        color = colorScheme.onSurfaceVariant,
                         fontSize = 11.sp
                     )
                 }
@@ -177,41 +180,40 @@ fun SipCalculatorScreen(
                 ) {
                     Text(
                         text = "SIP Calculator",
-                        color = TextPrimary,
+                        color = colorScheme.onBackground,
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Black
                     )
 
-                    Button(
+                    FilledTonalButton(
                         onClick = { showDownloadDialog = true },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0x2410B981),
-                            contentColor = EmeraldPrimary
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = colorScheme.primaryContainer,
+                            contentColor = colorScheme.onPrimaryContainer
                         ),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald),
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        modifier = Modifier.testTag("sip_download_report_button")
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 40.dp)
+                            .testTag("sip_download_report_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.PictureAsPdf,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = LimeAccent
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Download Report",
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
 
                 Text(
                     text = "Estimate wealth compounding across regular SIP, annual step-up growth, and target milestone goals.",
-                    color = TextSecondary,
+                    color = colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
                     lineHeight = 18.sp
                 )
@@ -223,8 +225,8 @@ fun SipCalculatorScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(DarkSurfaceElevated)
-                        .border(1.dp, GlassBorderSubtle, RoundedCornerShape(14.dp))
+                        .background(colorScheme.surface)
+                        .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(14.dp))
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -234,16 +236,16 @@ fun SipCalculatorScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) EmeraldPrimary else Color.Transparent)
+                                .background(if (isSelected) colorScheme.primary else Color.Transparent)
                                 .clickable { selectedMode = mode }
-                                .padding(vertical = 8.dp),
+                                .padding(vertical = 9.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = label,
-                                color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                                color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                 fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             )
                         }
                     }
@@ -260,48 +262,48 @@ fun SipCalculatorScreen(
                             text = "Investment Timing",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = TextPrimary
+                            color = colorScheme.onSurface
                         )
                         Text(
                             text = if (isStartOfMonth) "Start of month (Annuity Due: +1 mo compounding)" else "End of month (Ordinary Annuity)",
                             fontSize = 10.5.sp,
-                            color = EmeraldPrimary
+                            color = colorScheme.primary
                         )
                     }
 
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .background(DarkSurfaceElevated)
-                            .border(1.dp, GlassBorderSubtle, RoundedCornerShape(10.dp))
+                            .background(colorScheme.surface)
+                            .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
                             .padding(2.dp)
                     ) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (isStartOfMonth) EmeraldPrimary else Color.Transparent)
+                                .background(if (isStartOfMonth) colorScheme.primary else Color.Transparent)
                                 .clickable { isStartOfMonth = true }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .padding(horizontal = 8.dp, vertical = 5.dp)
                         ) {
                             Text(
                                 text = "Start of Month",
                                 fontSize = 11.sp,
                                 fontWeight = if (isStartOfMonth) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isStartOfMonth) Color(0xFF022C22) else TextSecondary
+                                color = if (isStartOfMonth) colorScheme.onPrimary else colorScheme.onSurfaceVariant
                             )
                         }
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (!isStartOfMonth) EmeraldPrimary else Color.Transparent)
+                                .background(if (!isStartOfMonth) colorScheme.primary else Color.Transparent)
                                 .clickable { isStartOfMonth = false }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .padding(horizontal = 8.dp, vertical = 5.dp)
                         ) {
                             Text(
                                 text = "End of Month",
                                 fontSize = 11.sp,
                                 fontWeight = if (!isStartOfMonth) FontWeight.Bold else FontWeight.Normal,
-                                color = if (!isStartOfMonth) Color(0xFF022C22) else TextSecondary
+                                color = if (!isStartOfMonth) colorScheme.onPrimary else colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -310,7 +312,7 @@ fun SipCalculatorScreen(
         }
 
         // ==============================================================
-        // PROJECTED WEALTH CARD WITH EMERALD GREEN ACCENT
+        // PROJECTED WEALTH CARD WITH MIDNIGHT NAVY & ELECTRIC BLUE ACCENT
         // ==============================================================
         item {
             GlassCard(
@@ -320,19 +322,18 @@ fun SipCalculatorScreen(
                 cornerRadius = 22.dp,
                 borderBrush = Brush.linearGradient(
                     colors = listOf(
-                        EmeraldPrimary,
-                        EmeraldPrimary.copy(alpha = 0.5f),
-                        Color(0x2210B981)
+                        colorScheme.primary.copy(alpha = 0.7f),
+                        colorScheme.outlineVariant
                     )
                 ),
                 borderWidth = 1.5.dp,
-                backgroundColor = if (LocalIsDarkTheme.current) Color(0xF00D1822) else DarkSurfaceElevated
+                backgroundColor = colorScheme.surface
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Emerald Accent Pill Header
+                    // Header Pill
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -342,36 +343,40 @@ fun SipCalculatorScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(20.dp))
-                                .background(Brush.horizontalGradient(listOf(EmeraldPrimary, EmeraldDark)))
+                                .background(Brush.horizontalGradient(listOf(RoyalBlue, ElectricBlueButton)))
                                 .padding(horizontal = 12.dp, vertical = 5.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.TrendingUp,
                                 contentDescription = null,
-                                tint = Color(0xFF022C22),
+                                tint = LimeAccentBrand,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "PROJECTED WEALTH",
-                                color = Color(0xFF022C22),
+                                color = Color.White,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Black,
                                 letterSpacing = 0.8.sp
                             )
                         }
 
-                        // Multiplier Pill with emerald glow
+                        // Multiplier Pill
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0x3310B981))
-                                .border(1.dp, GlassBorderEmerald, RoundedCornerShape(12.dp))
+                                .background(if (isDark) LimeAccentBrand.copy(alpha = 0.16f) else colorScheme.secondaryContainer)
+                                .border(
+                                    1.dp,
+                                    if (isDark) LimeAccentBrand.copy(alpha = 0.45f) else colorScheme.outlineVariant,
+                                    RoundedCornerShape(12.dp)
+                                )
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = "${wealthMultiplier}x Growth",
-                                color = LimeAccent,
+                                color = TextLimeHighlight,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -382,19 +387,21 @@ fun SipCalculatorScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = displayPrimaryLabel,
-                            color = TextSecondary,
+                            color = colorScheme.onSurfaceVariant,
                             fontSize = 12.sp
                         )
                         Text(
                             text = displayPrimaryValue,
-                            color = TextPrimary,
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = (-0.5).sp
+                            style = FinancialFigureStyle.copy(
+                                fontSize = 31.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = (-0.5).sp
+                            ),
+                            color = colorScheme.onSurface
                         )
                     }
 
-                    HorizontalDivider(color = Color(0x2610B981), thickness = 1.dp)
+                    HorizontalDivider(color = colorScheme.outlineVariant, thickness = 1.dp)
 
                     // Chart & Metrics Breakdown
                     Row(
@@ -403,7 +410,7 @@ fun SipCalculatorScreen(
                     ) {
                         val slices = listOf(
                             ChartSlice("Invested", displayTotalInvested, Color(0xFF64748B)),
-                            ChartSlice("Returns", displayEstReturns, EmeraldPrimary)
+                            ChartSlice("Returns", displayEstReturns, colorScheme.primary)
                         )
 
                         DonutChart(
@@ -428,13 +435,12 @@ fun SipCalculatorScreen(
                                             .background(Color(0xFF64748B))
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(text = "Total Invested", color = TextSecondary, fontSize = 11.sp)
+                                    Text(text = "Total Invested", color = colorScheme.onSurfaceVariant, fontSize = 11.sp)
                                 }
                                 Text(
                                     text = CurrencyFormatter.formatInr(displayTotalInvested),
-                                    color = TextPrimary,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
+                                    style = FinancialFigureStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                                    color = colorScheme.onSurface
                                 )
                             }
 
@@ -444,22 +450,26 @@ fun SipCalculatorScreen(
                                         modifier = Modifier
                                             .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(EmeraldPrimary)
+                                            .background(colorScheme.primary)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(text = "Wealth Gain (Gains)", color = EmeraldLight, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = "Wealth Gain (Returns)",
+                                        color = colorScheme.primary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
                                 Text(
                                     text = "+${CurrencyFormatter.formatInr(displayEstReturns)}",
-                                    color = EmeraldPrimary,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.ExtraBold
+                                    style = FinancialFigureStyle.copy(fontSize = 17.sp, fontWeight = FontWeight.ExtraBold),
+                                    color = TextLimeHighlight
                                 )
                             }
                         }
                     }
 
-                    // Financial Result Actions Row (PDF, WhatsApp Share, Milestone Card, Ask Gemini)
+                    // Financial Result Actions Row
                     FinancialResultActionsRow(
                         calculatorTitle = "SIP Wealth Planner",
                         category = "Investing & Wealth",
@@ -488,13 +498,12 @@ fun SipCalculatorScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     Text(
                         text = "Customize Your SIP Parameters",
-                        color = TextPrimary,
+                        color = colorScheme.onSurface,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
 
                     if (selectedMode == "GOAL") {
-                        // Target Wealth Goal (replaces crorepati_sip and one_crore)
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -503,14 +512,13 @@ fun SipCalculatorScreen(
                             ) {
                                 Text(
                                     text = "Target Wealth Goal",
-                                    color = TextSecondary,
+                                    color = colorScheme.onSurfaceVariant,
                                     fontSize = 13.sp
                                 )
                                 Text(
                                     text = CurrencyFormatter.formatInr(targetGoal),
-                                    color = EmeraldPrimary,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
+                                    style = FinancialFigureStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                                    color = colorScheme.primary
                                 )
                             }
 
@@ -521,16 +529,16 @@ fun SipCalculatorScreen(
                                         targetGoalText = input
                                     }
                                 },
-                                prefix = { Text("₹ ", color = EmeraldLight, fontWeight = FontWeight.Bold) },
+                                prefix = { Text("₹ ", color = colorScheme.primary, fontWeight = FontWeight.Bold) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = EmeraldPrimary,
-                                    unfocusedBorderColor = GlassBorderSubtle,
-                                    focusedContainerColor = DarkSurfaceElevated,
-                                    unfocusedContainerColor = DarkSurfaceElevated,
-                                    focusedTextColor = TextPrimary,
-                                    unfocusedTextColor = TextPrimary
+                                    focusedBorderColor = colorScheme.primary,
+                                    unfocusedBorderColor = colorScheme.outlineVariant,
+                                    focusedContainerColor = colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                    unfocusedContainerColor = colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                    focusedTextColor = colorScheme.onSurface,
+                                    unfocusedTextColor = colorScheme.onSurface
                                 ),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
@@ -556,13 +564,13 @@ fun SipCalculatorScreen(
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(16.dp))
-                                            .background(if (isSelected) EmeraldPrimary else Color(0x18FFFFFF))
+                                            .background(if (isSelected) colorScheme.primary else colorScheme.surfaceVariant)
                                             .clickable { targetGoalText = preset.toString() }
-                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                            .padding(horizontal = 11.dp, vertical = 6.dp)
                                     ) {
                                         Text(
                                             text = label,
-                                            color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                                            color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -580,14 +588,13 @@ fun SipCalculatorScreen(
                             ) {
                                 Text(
                                     text = if (selectedMode == "STEP_UP") "Initial Monthly Investment" else "Monthly Investment Amount",
-                                    color = TextSecondary,
+                                    color = colorScheme.onSurfaceVariant,
                                     fontSize = 13.sp
                                 )
                                 Text(
                                     text = CurrencyFormatter.formatInr(monthlyInvestment),
-                                    color = EmeraldPrimary,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
+                                    style = FinancialFigureStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                                    color = colorScheme.primary
                                 )
                             }
 
@@ -598,16 +605,16 @@ fun SipCalculatorScreen(
                                         monthlyInvestmentText = input
                                     }
                                 },
-                                prefix = { Text("₹ ", color = EmeraldLight, fontWeight = FontWeight.Bold) },
+                                prefix = { Text("₹ ", color = colorScheme.primary, fontWeight = FontWeight.Bold) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = EmeraldPrimary,
-                                    unfocusedBorderColor = GlassBorderSubtle,
-                                    focusedContainerColor = DarkSurfaceElevated,
-                                    unfocusedContainerColor = DarkSurfaceElevated,
-                                    focusedTextColor = TextPrimary,
-                                    unfocusedTextColor = TextPrimary
+                                    focusedBorderColor = colorScheme.primary,
+                                    unfocusedBorderColor = colorScheme.outlineVariant,
+                                    focusedContainerColor = colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                    unfocusedContainerColor = colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                    focusedTextColor = colorScheme.onSurface,
+                                    unfocusedTextColor = colorScheme.onSurface
                                 ),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
@@ -621,9 +628,9 @@ fun SipCalculatorScreen(
                                 valueRange = 500f..150_000f,
                                 steps = 149,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = EmeraldPrimary,
-                                    activeTrackColor = EmeraldPrimary,
-                                    inactiveTrackColor = Color(0x22FFFFFF)
+                                    thumbColor = colorScheme.primary,
+                                    activeTrackColor = colorScheme.primary,
+                                    inactiveTrackColor = colorScheme.outlineVariant
                                 )
                             )
 
@@ -639,13 +646,13 @@ fun SipCalculatorScreen(
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(16.dp))
-                                            .background(if (isSelected) EmeraldPrimary else Color(0x18FFFFFF))
+                                            .background(if (isSelected) colorScheme.primary else colorScheme.surfaceVariant)
                                             .clickable { monthlyInvestmentText = preset.toString() }
-                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                            .padding(horizontal = 11.dp, vertical = 6.dp)
                                     ) {
                                         Text(
                                             text = CurrencyFormatter.formatCompactInr(preset.toDouble()),
-                                            color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                                            color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -656,7 +663,7 @@ fun SipCalculatorScreen(
                     }
 
                     if (selectedMode == "STEP_UP") {
-                        HorizontalDivider(color = Color(0x1AFFFFFF), thickness = 1.dp)
+                        HorizontalDivider(color = colorScheme.outlineVariant, thickness = 1.dp)
 
                         // Annual Step-Up %
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -667,14 +674,13 @@ fun SipCalculatorScreen(
                             ) {
                                 Text(
                                     text = "Annual Step-Up Increment (% p.a.)",
-                                    color = TextSecondary,
+                                    color = colorScheme.onSurfaceVariant,
                                     fontSize = 13.sp
                                 )
                                 Text(
                                     text = "${stepUpRate.roundToInt()}%",
-                                    color = LimeAccent,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
+                                    style = FinancialFigureStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                                    color = TextLimeHighlight
                                 )
                             }
 
@@ -684,15 +690,15 @@ fun SipCalculatorScreen(
                                 valueRange = 1f..30f,
                                 steps = 29,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = LimeAccent,
-                                    activeTrackColor = LimeAccent,
-                                    inactiveTrackColor = Color(0x22FFFFFF)
+                                    thumbColor = colorScheme.primary,
+                                    activeTrackColor = colorScheme.primary,
+                                    inactiveTrackColor = colorScheme.outlineVariant
                                 )
                             )
                         }
                     }
 
-                    HorizontalDivider(color = Color(0x1AFFFFFF), thickness = 1.dp)
+                    HorizontalDivider(color = colorScheme.outlineVariant, thickness = 1.dp)
 
                     // 2. Expected Annual Return Rate Field
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -703,14 +709,13 @@ fun SipCalculatorScreen(
                         ) {
                             Text(
                                 text = "Expected Annual Return Rate (p.a.)",
-                                color = TextSecondary,
+                                color = colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp
                             )
                             Text(
                                 text = "${expectedReturnRate}%",
-                                color = LimeAccent,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
+                                style = FinancialFigureStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                                color = TextLimeHighlight
                             )
                         }
 
@@ -721,16 +726,16 @@ fun SipCalculatorScreen(
                                     expectedReturnRateText = input
                                 }
                             },
-                            suffix = { Text("% p.a.", color = SageGreen, fontWeight = FontWeight.Bold) },
+                            suffix = { Text("% p.a.", color = colorScheme.primary, fontWeight = FontWeight.Bold) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = EmeraldPrimary,
-                                unfocusedBorderColor = GlassBorderSubtle,
-                                focusedContainerColor = DarkSurfaceElevated,
-                                unfocusedContainerColor = DarkSurfaceElevated,
-                                focusedTextColor = TextPrimary,
-                                unfocusedTextColor = TextPrimary
+                                focusedBorderColor = colorScheme.primary,
+                                unfocusedBorderColor = colorScheme.outlineVariant,
+                                focusedContainerColor = colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                unfocusedContainerColor = colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                focusedTextColor = colorScheme.onSurface,
+                                unfocusedTextColor = colorScheme.onSurface
                             ),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
@@ -744,9 +749,9 @@ fun SipCalculatorScreen(
                             valueRange = 5f..30f,
                             steps = 50,
                             colors = SliderDefaults.colors(
-                                thumbColor = LimeAccent,
-                                activeTrackColor = LimeAccent,
-                                inactiveTrackColor = Color(0x22FFFFFF)
+                                thumbColor = colorScheme.primary,
+                                activeTrackColor = colorScheme.primary,
+                                inactiveTrackColor = colorScheme.outlineVariant
                             )
                         )
 
@@ -767,13 +772,13 @@ fun SipCalculatorScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(16.dp))
-                                        .background(if (isSelected) LimeAccent else Color(0x18FFFFFF))
+                                        .background(if (isSelected) colorScheme.primary else colorScheme.surfaceVariant)
                                         .clickable { expectedReturnRateText = rate.toString() }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .padding(horizontal = 11.dp, vertical = 6.dp)
                                 ) {
                                     Text(
                                         text = label,
-                                        color = if (isSelected) Color(0xFF14532D) else TextSecondary,
+                                        color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -782,7 +787,7 @@ fun SipCalculatorScreen(
                         }
                     }
 
-                    HorizontalDivider(color = Color(0x1AFFFFFF), thickness = 1.dp)
+                    HorizontalDivider(color = colorScheme.outlineVariant, thickness = 1.dp)
 
                     // 3. Time Period Field
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -793,14 +798,13 @@ fun SipCalculatorScreen(
                         ) {
                             Text(
                                 text = "Investment Time Horizon",
-                                color = TextSecondary,
+                                color = colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp
                             )
                             Text(
                                 text = "$timePeriodYears Years",
-                                color = EmeraldLight,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
+                                style = FinancialFigureStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                                color = colorScheme.primary
                             )
                         }
 
@@ -811,16 +815,16 @@ fun SipCalculatorScreen(
                                     timePeriodYearsText = input
                                 }
                             },
-                            suffix = { Text("Years", color = TextSecondary) },
+                            suffix = { Text("Years", color = colorScheme.onSurfaceVariant) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = EmeraldPrimary,
-                                unfocusedBorderColor = GlassBorderSubtle,
-                                focusedContainerColor = DarkSurfaceElevated,
-                                unfocusedContainerColor = DarkSurfaceElevated,
-                                focusedTextColor = TextPrimary,
-                                unfocusedTextColor = TextPrimary
+                                focusedBorderColor = colorScheme.primary,
+                                unfocusedBorderColor = colorScheme.outlineVariant,
+                                focusedContainerColor = colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                unfocusedContainerColor = colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                focusedTextColor = colorScheme.onSurface,
+                                unfocusedTextColor = colorScheme.onSurface
                             ),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
@@ -834,9 +838,9 @@ fun SipCalculatorScreen(
                             valueRange = 1f..40f,
                             steps = 39,
                             colors = SliderDefaults.colors(
-                                thumbColor = EmeraldPrimary,
-                                activeTrackColor = EmeraldPrimary,
-                                inactiveTrackColor = Color(0x22FFFFFF)
+                                thumbColor = colorScheme.primary,
+                                activeTrackColor = colorScheme.primary,
+                                inactiveTrackColor = colorScheme.outlineVariant
                             )
                         )
 
@@ -852,13 +856,13 @@ fun SipCalculatorScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(16.dp))
-                                        .background(if (isSelected) EmeraldPrimary else Color(0x18FFFFFF))
+                                        .background(if (isSelected) colorScheme.primary else colorScheme.surfaceVariant)
                                         .clickable { timePeriodYearsText = yr.toString() }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .padding(horizontal = 11.dp, vertical = 6.dp)
                                 ) {
                                     Text(
                                         text = "$yr Yrs",
-                                        color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                                        color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
                                     )

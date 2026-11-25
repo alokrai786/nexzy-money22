@@ -43,78 +43,36 @@ object FinancialCalculators {
         hraExemption: Double = 0.0,
         npsDeduction: Double = 0.0
     ): IncomeTaxResult {
-        val totalGross = grossSalary + otherIncome
+        val safeSalary = max(0.0, grossSalary)
+        val safeOther = max(0.0, otherIncome)
+        val safe80C = max(0.0, deduction80C)
+        val safe80D = max(0.0, deduction80D)
+        val safeHra = min(safeSalary, max(0.0, hraExemption))
+        val safeNps = max(0.0, npsDeduction)
 
-        // New Tax Regime (FY 2024-25 / 2025-26 Budget with ₹75,000 std deduction)
-        val newStdDeduction = 75_000.0
-        val newTaxable = max(0.0, totalGross - newStdDeduction)
-        var newTax = 0.0
+        val input = com.example.domain.calculator.IncomeTaxInput(
+            grossSalary = java.math.BigDecimal.valueOf(safeSalary),
+            otherIncome = java.math.BigDecimal.valueOf(safeOther),
+            deduction80C = java.math.BigDecimal.valueOf(safe80C),
+            deduction80DSelf = java.math.BigDecimal.valueOf(safe80D),
+            hraExemption = java.math.BigDecimal.valueOf(safeHra),
+            deduction80CCD1B = java.math.BigDecimal.valueOf(safeNps)
+        )
+        val report = com.example.domain.calculator.IncomeTaxEngine.calculate(input)
+        val newBreakdown = report.newRegime
+        val oldBreakdown = report.oldRegime
 
-        if (newTaxable > 300_000.0) {
-            val slab1 = min(newTaxable, 700_000.0) - 300_000.0
-            newTax += slab1 * 0.05
-        }
-        if (newTaxable > 700_000.0) {
-            val slab2 = min(newTaxable, 1_000_000.0) - 700_000.0
-            newTax += slab2 * 0.10
-        }
-        if (newTaxable > 1_000_000.0) {
-            val slab3 = min(newTaxable, 1_200_000.0) - 1_000_000.0
-            newTax += slab3 * 0.15
-        }
-        if (newTaxable > 1_200_000.0) {
-            val slab4 = min(newTaxable, 1_500_000.0) - 1_200_000.0
-            newTax += slab4 * 0.20
-        }
-        if (newTaxable > 1_500_000.0) {
-            val slab5 = newTaxable - 1_500_000.0
-            newTax += slab5 * 0.30
-        }
-
-        // Rebate u/s 87A: If taxable income <= 7,00,000, tax is zero in New Regime
-        if (newTaxable <= 700_000.0) {
-            newTax = 0.0
-        }
-        val finalNewTax = newTax * 1.04 // 4% Health & Education cess
-
-        // Old Tax Regime
-        val oldStdDeduction = 50_000.0
-        val totalDeductions = min(150_000.0, deduction80C) +
-                min(50_000.0, deduction80D) +
-                hraExemption +
-                min(50_000.0, npsDeduction) +
-                oldStdDeduction
-
-        val oldTaxable = max(0.0, totalGross - totalDeductions)
-        var oldTax = 0.0
-
-        if (oldTaxable > 250_000.0) {
-            val s1 = min(oldTaxable, 500_000.0) - 250_000.0
-            oldTax += s1 * 0.05
-        }
-        if (oldTaxable > 500_000.0) {
-            val s2 = min(oldTaxable, 1_000_000.0) - 500_000.0
-            oldTax += s2 * 0.20
-        }
-        if (oldTaxable > 1_000_000.0) {
-            val s3 = oldTaxable - 1_000_000.0
-            oldTax += s3 * 0.30
-        }
-
-        // Old regime rebate up to 5L
-        if (oldTaxable <= 500_000.0) {
-            oldTax = 0.0
-        }
-        val finalOldTax = oldTax * 1.04
-
-        val (rec, diff) = if (finalNewTax <= finalOldTax) {
-            "New Tax Regime (Saves ₹${(finalOldTax - finalNewTax).roundToInt()})" to (finalOldTax - finalNewTax)
+        val finalNewTax = newBreakdown?.totalTaxPayable?.toDouble() ?: 0.0
+        val finalOldTax = oldBreakdown?.totalTaxPayable?.toDouble() ?: 0.0
+        val diff = report.taxSavedByRecommended.toDouble()
+        val rec = if (report.recommendedRegime == com.example.domain.calculator.TaxRegimeChoice.NEW) {
+            "New Tax Regime (Saves ₹${diff.roundToInt()})"
         } else {
-            "Old Tax Regime (Saves ₹${(finalNewTax - finalOldTax).roundToInt()})" to (finalNewTax - finalOldTax)
+            "Old Tax Regime (Saves ₹${diff.roundToInt()})"
         }
 
         return IncomeTaxResult(
-            taxableIncome = newTaxable,
+            taxableIncome = newBreakdown?.normalTaxableIncome?.toDouble() ?: 0.0,
             newRegimeTax = finalNewTax,
             oldRegimeTax = finalOldTax,
             recommendation = rec,

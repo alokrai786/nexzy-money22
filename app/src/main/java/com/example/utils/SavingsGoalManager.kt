@@ -2,6 +2,7 @@ package com.example.utils
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.security.SecurePrefsProvider
 import com.example.data.local.AppDatabase
 import com.example.data.repository.SavingsGoalRepository
 import com.example.model.GoalCategory
@@ -60,7 +61,7 @@ object SavingsGoalManager {
     )
 
     private fun getPrefs(context: Context): SharedPreferences {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return SecurePrefsProvider.getSharedPreferences(context, PREFS_NAME)
     }
 
     fun getGoals(context: Context): List<SavingsGoal> {

@@ -65,7 +65,7 @@ fun QuickAccessCalculatorsSection(
     val isDark = LocalIsDarkTheme.current
     val colorScheme = MaterialTheme.colorScheme
     val goldAccent = TextGold
-    val emeraldText = TextGreen
+    val emeraldText = TextLimeHighlight
 
     val shortcuts = listOf(
         QuickAccessShortcutItem(
@@ -145,7 +145,7 @@ fun QuickAccessCalculatorsSection(
             ) {
                 Text(
                     text = "View All (${CalculatorType.enabledCalculators.size})",
-                    color = emeraldText,
+                    color = colorScheme.primary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -153,7 +153,7 @@ fun QuickAccessCalculatorsSection(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = "View all calculators",
-                    tint = emeraldText,
+                    tint = colorScheme.primary,
                     modifier = Modifier.size(13.dp)
                 )
             }
@@ -168,9 +168,7 @@ fun QuickAccessCalculatorsSection(
                 val cardBorder = if (item.isHighlighted) {
                     BorderStroke(
                         width = 1.5.dp,
-                        brush = Brush.linearGradient(
-                            listOf(colorScheme.primary, colorScheme.secondary)
-                        )
+                        color = colorScheme.primary.copy(alpha = 0.65f)
                     )
                 } else {
                     BorderStroke(1.dp, colorScheme.outlineVariant)
@@ -180,13 +178,13 @@ fun QuickAccessCalculatorsSection(
                     onClick = item.onClick,
                     shape = RoundedCornerShape(16.dp),
                     color = if (item.isHighlighted) {
-                        if (isDark) colorScheme.surfaceVariant else colorScheme.surface
+                        if (isDark) colorScheme.primaryContainer.copy(alpha = 0.45f) else colorScheme.surface
                     } else {
-                        DarkSurfaceElevated
+                        colorScheme.surface
                     },
                     border = cardBorder,
-                    shadowElevation = if (item.isHighlighted) 5.dp else 1.dp,
-                    tonalElevation = if (item.isHighlighted) 4.dp else 1.dp,
+                    shadowElevation = if (item.isHighlighted) 4.dp else 1.dp,
+                    tonalElevation = if (item.isHighlighted) 2.dp else 0.dp,
                     modifier = Modifier
                         .weight(1f)
                         .defaultMinSize(minHeight = 92.dp)
@@ -215,12 +213,12 @@ fun QuickAccessCalculatorsSection(
                                         if (item.isHighlighted) {
                                             Modifier.background(
                                                 Brush.linearGradient(
-                                                    listOf(colorScheme.primary, colorScheme.secondary)
+                                                    listOf(ElectricBlueButton, ElectricBlue)
                                                 )
                                             )
                                         } else {
                                             Modifier.background(
-                                                item.tint.copy(alpha = if (isDark) 0.18f else 0.12f)
+                                                item.tint.copy(alpha = if (isDark) 0.18f else 0.11f)
                                             )
                                         }
                                     ),
@@ -255,7 +253,7 @@ fun QuickAccessCalculatorsSection(
                         if (item.badgeText != null) {
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = colorScheme.tertiary,
+                                color = if (isDark) LimeAccentBrand else ElectricBlueButton,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
                                     .padding(top = 5.dp, end = 5.dp)
@@ -263,7 +261,7 @@ fun QuickAccessCalculatorsSection(
                             ) {
                                 Text(
                                     text = item.badgeText,
-                                    color = colorScheme.onTertiary,
+                                    color = if (isDark) MidnightNavy else Color.White,
                                     fontSize = 8.sp,
                                     fontWeight = FontWeight.Black,
                                     letterSpacing = 0.3.sp,
@@ -278,6 +276,11 @@ fun QuickAccessCalculatorsSection(
     }
 }
 
+private fun CalculatorType.isUtilityWorkspaceEntry(): Boolean =
+    this == CalculatorType.EMI_REMINDER ||
+        this == CalculatorType.SAVED_PLANS ||
+        this == CalculatorType.SAVINGS_GOAL_TRACKER
+
 @Composable
 fun CalculatorCardItem(
     calculator: CalculatorType,
@@ -290,36 +293,38 @@ fun CalculatorCardItem(
 ) {
     val isDark = LocalIsDarkTheme.current
     val colorScheme = MaterialTheme.colorScheme
+    val isUtility = calculator.isUtilityWorkspaceEntry()
+
     if (isCompactGrid) {
         val categoryAccent = when (calculator.category) {
             CalculatorCategory.GOLD -> TextGold
             CalculatorCategory.LOANS_TAX -> colorScheme.primary
             CalculatorCategory.CAREER_GOALS -> colorScheme.primary
-            else -> TextGreen
+            else -> TextLimeHighlight
         }
         val starTint = if (isFavorite) TextGold else colorScheme.onSurfaceVariant
-        val iconContainerSize = if (isCompactWidth) 26.dp else 30.dp
-        val iconSize = if (isCompactWidth) 15.dp else 16.dp
-        val starButtonSize = if (isCompactWidth) 26.dp else 28.dp
+        val iconContainerSize = if (isCompactWidth) 28.dp else 32.dp
+        val iconSize = if (isCompactWidth) 15.dp else 17.dp
+        val starButtonSize = if (isCompactWidth) 26.dp else 30.dp
 
         Surface(
             onClick = onClick,
-            shape = RoundedCornerShape(14.dp),
-            color = DarkSurfaceElevated,
+            shape = RoundedCornerShape(16.dp),
+            color = colorScheme.surface,
             border = BorderStroke(
                 width = 1.dp,
                 color = if (isFavorite) {
                     starTint.copy(alpha = 0.65f)
                 } else {
-                    DividerColor
+                    colorScheme.outlineVariant
                 }
             ),
-            tonalElevation = if (isDark) 2.dp else 1.dp,
+            shadowElevation = if (isDark) 2.dp else 1.dp,
             modifier = modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = if (isCompactWidth) 88.dp else 94.dp)
+                .defaultMinSize(minHeight = if (isCompactWidth) 104.dp else 108.dp)
                 .semantics {
-                    contentDescription = "Open ${calculator.title} calculator"
+                    contentDescription = "Open ${calculator.title} ${if (isUtility) "utility" else "calculator"}"
                 }
                 .testTag("calc_card_${calculator.id}")
         ) {
@@ -327,8 +332,10 @@ fun CalculatorCardItem(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        horizontal = if (isCompactWidth) 6.dp else 8.dp,
-                        vertical = if (isCompactWidth) 8.dp else 10.dp
+                        start = if (isCompactWidth) 7.dp else 9.dp,
+                        end = if (isCompactWidth) 7.dp else 9.dp,
+                        top = 8.dp,
+                        bottom = if (isCompactWidth) 8.dp else 10.dp
                     ),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -340,12 +347,12 @@ fun CalculatorCardItem(
                     Box(
                         modifier = Modifier
                             .size(iconContainerSize)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(categoryAccent.copy(alpha = if (isDark) 0.16f else 0.12f))
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(categoryAccent.copy(alpha = if (isDark) 0.16f else 0.11f))
                             .border(
                                 width = 1.dp,
-                                color = categoryAccent.copy(alpha = 0.35f),
-                                shape = RoundedCornerShape(8.dp)
+                                color = categoryAccent.copy(alpha = 0.28f),
+                                shape = RoundedCornerShape(9.dp)
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -386,27 +393,38 @@ fun CalculatorCardItem(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                Text(
-                    text = calculator.title,
-                    color = TextPrimary,
-                    fontSize = if (isCompactWidth) 10.sp else 11.sp,
-                    lineHeight = if (isCompactWidth) 12.5.sp else 13.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = calculator.title,
+                        color = colorScheme.onSurface,
+                        fontSize = if (isCompactWidth) 10.5.sp else 11.5.sp,
+                        lineHeight = if (isCompactWidth) 13.sp else 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (isUtility) {
+                        Text(
+                            text = "Utility",
+                            color = colorScheme.primary,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
         return
     }
 
-    GlassCard(
+    NexzySurfaceCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() }
             .testTag("calc_card_${calculator.id}"),
         cornerRadius = 16.dp,
-        backgroundColor = GlassCardBg
+        contentPadding = PaddingValues(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -417,15 +435,14 @@ fun CalculatorCardItem(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(colorScheme.secondary.copy(alpha = 0.14f))
-                    .border(1.dp, GlassBorderEmerald, RoundedCornerShape(12.dp)),
+                    .background(colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = calculator.icon,
                     contentDescription = calculator.title,
-                    tint = TextGreen,
-                    modifier = Modifier.size(24.dp)
+                    tint = colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp)
                 )
             }
 
@@ -447,17 +464,18 @@ fun CalculatorCardItem(
                         fontWeight = FontWeight.Bold
                     )
 
-                    if (calculator.badge != null) {
+                    val badgeText = calculator.badge ?: if (isUtility) "Utility" else null
+                    if (badgeText != null) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(colorScheme.tertiaryContainer)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(colorScheme.secondaryContainer)
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = calculator.badge,
-                                color = colorScheme.onTertiaryContainer,
-                                fontSize = 9.sp,
+                                text = badgeText,
+                                color = colorScheme.onSecondaryContainer,
+                                fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }

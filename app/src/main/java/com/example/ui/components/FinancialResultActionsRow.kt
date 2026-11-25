@@ -44,7 +44,8 @@ fun FinancialResultActionsRow(
     primaryResultText: String? = null,
     additionalNotes: List<String> = emptyList(),
     progressionHeaders: List<String> = emptyList(),
-    progressionRows: List<List<String>> = emptyList()
+    progressionRows: List<List<String>> = emptyList(),
+    showAskAiAction: Boolean = true
 ) {
     val context = LocalContext.current
     var showDownloadPdfDialog by remember { mutableStateOf(false) }
@@ -52,46 +53,46 @@ fun FinancialResultActionsRow(
     var showGeminiAnalysisDialog by remember { mutableStateOf(false) }
     var showAddReminderDialog by remember { mutableStateOf(false) }
 
+    val isDark = LocalIsDarkTheme.current
+    val colorScheme = MaterialTheme.colorScheme
+
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Row 1: Primary PDF Download + WhatsApp Share + Milestone Card
+        // Row 1: Primary PDF Download + WhatsApp Share (clean 2-column grid for 360dp+ readability)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // 1. Download PDF Report Button (Feature A)
             Button(
                 onClick = { showDownloadPdfDialog = true },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0x1F10B981),
-                    contentColor = EmeraldPrimary
+                    containerColor = ElectricBlueButton,
+                    contentColor = Color.White
                 ),
-                border = BorderStroke(1.dp, GlassBorderEmerald),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 modifier = Modifier
-                    .weight(1.1f)
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("download_pdf_report_btn")
             ) {
                 Icon(
                     imageVector = Icons.Default.PictureAsPdf,
                     contentDescription = "PDF Report",
-                    modifier = Modifier.size(16.dp),
-                    tint = LimeAccent
+                    modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "Download PDF",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    maxLines = 1
                 )
             }
 
-            // 2. Share on WhatsApp Button (Feature B)
-            Button(
+            OutlinedButton(
                 onClick = {
                     val primary = primaryResultText ?: metrics.firstOrNull()?.second ?: "Calculated successfully"
                     WhatsAppShareHelper.shareCalculationToWhatsApp(
@@ -101,117 +102,169 @@ fun FinancialResultActionsRow(
                         supportingMetrics = metrics.filterNot { it.second == primary }
                     )
                 },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0x2225D366), // WhatsApp Green Accent
-                    contentColor = Color(0xFF25D366)
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = colorScheme.secondary.copy(alpha = if (isDark) 0.14f else 0.08f),
+                    contentColor = TextGreen
                 ),
-                border = BorderStroke(1.dp, Color(0x6625D366)),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                border = BorderStroke(1.dp, TextGreen.copy(alpha = 0.4f)),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 modifier = Modifier
-                    .weight(1.1f)
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("share_whatsapp_btn")
             ) {
                 Icon(
                     imageVector = Icons.Default.Share,
                     contentDescription = "WhatsApp Share",
                     modifier = Modifier.size(16.dp),
-                    tint = Color(0xFF25D366)
+                    tint = TextGreen
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Share on WhatsApp",
-                    fontSize = 11.sp,
+                    text = "WhatsApp",
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = colorScheme.onSurface,
+                    maxLines = 1
+                )
+            }
+        }
+
+        // Row 2: Email Share + Share Card
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = {
+                    val primary = primaryResultText ?: metrics.firstOrNull()?.second ?: "Calculated successfully"
+                    WhatsAppShareHelper.shareCalculationToEmail(
+                        context = context,
+                        calculatorTitle = calculatorTitle,
+                        primaryResultText = primary,
+                        supportingMetrics = metrics.filterNot { it.second == primary }
+                    )
+                },
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                    contentColor = colorScheme.onSurface
+                ),
+                border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("share_email_btn")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Email,
+                    contentDescription = "Email Share",
+                    modifier = Modifier.size(16.dp),
+                    tint = colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Share Email",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
                 )
             }
 
-            // 3. Milestone Card Button (Feature C)
-            Button(
+            OutlinedButton(
                 onClick = { showShareCardDialog = true },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0x26EC4899),
-                    contentColor = Color(0xFFEC4899)
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                    contentColor = colorScheme.onSurface
                 ),
-                border = BorderStroke(1.dp, Color(0x66EC4899)),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                 modifier = Modifier
-                    .weight(0.9f)
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("milestone_card_btn")
             ) {
                 Icon(
                     imageVector = Icons.Default.Image,
                     contentDescription = "Milestone Card",
                     modifier = Modifier.size(16.dp),
-                    tint = Color(0xFFEC4899)
+                    tint = colorScheme.primary
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Card",
+                    text = "Share Card",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    maxLines = 1
                 )
             }
+        }
 
-            // 4. Add as Reminder Button (Feature D)
-            Button(
+        // Row 3: Add Reminder + Optional Gemini Strategy Analysis CTA
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
                 onClick = { showAddReminderDialog = true },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0x2210B981),
-                    contentColor = EmeraldPrimary
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                    contentColor = colorScheme.onSurface
                 ),
-                border = BorderStroke(1.dp, GlassBorderEmerald),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                 modifier = Modifier
-                    .weight(1.0f)
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("add_as_reminder_btn")
             ) {
                 Icon(
                     imageVector = Icons.Default.AddAlert,
                     contentDescription = "Add as Reminder",
-                    modifier = Modifier.size(15.dp),
-                    tint = LimeAccent
+                    modifier = Modifier.size(16.dp),
+                    tint = TextLimeHighlight
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Reminder",
-                    fontSize = 11.5.sp,
+                    text = "Add Reminder",
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    maxLines = 1
                 )
             }
-        }
 
-        // Row 2: Optional Gemini Strategy Analysis CTA (Feature E)
-        OutlinedButton(
-            onClick = { showGeminiAnalysisDialog = true },
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = Color(0x1F38BDF8),
-                contentColor = Color(0xFF38BDF8)
-            ),
-            border = BorderStroke(1.dp, Color(0x6638BDF8)),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("ask_gemini_analysis_btn")
-        ) {
-            Icon(
-                imageVector = Icons.Default.AutoAwesome,
-                contentDescription = null,
-                tint = Color(0xFF38BDF8),
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Ask Gemini to analyze my investment strategy",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary
-            )
+            if (showAskAiAction) {
+                FilledTonalButton(
+                    onClick = { showGeminiAnalysisDialog = true },
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = colorScheme.primaryContainer,
+                        contentColor = colorScheme.onPrimaryContainer
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("ask_gemini_analysis_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Ask AI",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 

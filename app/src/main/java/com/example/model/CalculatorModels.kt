@@ -79,6 +79,48 @@ enum class HomeCalculatorCategory(
     )
 }
 
+/**
+ * Unified 5-group Tools discovery taxonomy organizing all registered calculators
+ * into user-friendly personal finance workflows.
+ */
+enum class ToolsGroupCategory(
+    val title: String,
+    val subtitle: String,
+    val accent: HomeCategoryAccent,
+    val sortOrder: Int
+) {
+    INVEST_GROW(
+        title = "Invest & Grow",
+        subtitle = "SIP, SWP, mutual funds, FDs, stocks & compounding",
+        accent = HomeCategoryAccent.SECONDARY,
+        sortOrder = 1
+    ),
+    LOANS_CREDIT(
+        title = "Loans & Credit",
+        subtitle = "Home, car & personal EMIs, prepay, switch & debt payoff",
+        accent = HomeCategoryAccent.PRIMARY,
+        sortOrder = 2
+    ),
+    SALARY_TAX(
+        title = "Salary & Tax",
+        subtitle = "CTC take-home, HRA, GST, capital gains, EPF & gratuity",
+        accent = HomeCategoryAccent.PRIMARY,
+        sortOrder = 3
+    ),
+    RETIREMENT_PLANNING(
+        title = "Retirement & Financial Planning",
+        subtitle = "Retirement, FIRE engine, NPS, goals, money score & plans",
+        accent = HomeCategoryAccent.TERTIARY,
+        sortOrder = 4
+    ),
+    GOLD_OTHER(
+        title = "Gold & Other Tools",
+        subtitle = "Gold jewellery pricing, forex & rent vs buy decisions",
+        accent = HomeCategoryAccent.TERTIARY,
+        sortOrder = 5
+    )
+}
+
 enum class CalculatorType(
     val id: String,
     val title: String,
@@ -140,17 +182,15 @@ enum class CalculatorType(
         homeCategory = HomeCalculatorCategory.INVESTING_WEALTH,
         shortName = "Step-Up SIP"
     ),
-    // STAGE 7.4 CONTAINMENT: Disabled pending independent statutory verification.
-    // Re-enablement: flip `isReleaseEnabled` to `true` (single-line change) after QA sign-off.
     INCOME_TAX(
         id = "income_tax",
         title = "Income Tax",
-        shortDesc = "Budget 2025 New vs Old regime slabs, rebate & cess.",
+        shortDesc = "FY 2026-27 New vs Old regime slabs, 87A rebate, surcharge & tax-saving ideas.",
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.ReceiptLong,
-        badge = "FY 24-25 / 25-26",
+        badge = "FY 2026-27",
         isGridCalculator = true,
-        isReleaseEnabled = false,
+        isReleaseEnabled = true,
         homeCategory = HomeCalculatorCategory.TAX_GST_SALARY,
         shortName = "Income Tax"
     ),
@@ -589,6 +629,32 @@ enum class CalculatorType(
         shortName = "Dividends"
     );
 
+    /**
+     * Maps every calculator in the registry to one of the 5 user-friendly Tools discovery groups.
+     */
+    val toolsGroup: ToolsGroupCategory
+        get() = when (this) {
+            SIP, CROREPATI_SIP, SWP, STEP_UP_SIP, RULE_OF_72_114,
+            CAGR, FD, PPF, LUMPSUM, RD, SSY,
+            STOCK_AVERAGE, STOCK_PROFIT_LOSS, STOCK_BROKERAGE, DIVIDEND_INCOME ->
+                ToolsGroupCategory.INVEST_GROW
+
+            PERSONAL_LOAN, CAR_LOAN, HOME_LOAN_EMI, LOAN_PREPAYMENT,
+            EMI_REMINDER, LOAN_SWITCH, DEBT_AVALANCHE_SNOWBALL, GOLD_LOAN ->
+                ToolsGroupCategory.LOANS_CREDIT
+
+            INCOME_TAX, HRA, CAPITAL_GAINS, CRYPTO_TAX,
+            EPF, SALARY_HIKE, JOB_OFFER_COMPARE, GST,
+            CTC_INHAND, GRATUITY, BONUS ->
+                ToolsGroupCategory.SALARY_TAX
+
+            NPS, RETIREMENT, ONE_CRORE_GOAL, HEALTH_SCORE,
+            SAVINGS_GOAL_TRACKER, FIRE_ENGINE, SAVED_PLANS, NPS_VATSALYA ->
+                ToolsGroupCategory.RETIREMENT_PLANNING
+
+            RENT_VS_BUY, CURRENCY_CONVERTER, GOLD_JEWELLERY ->
+                ToolsGroupCategory.GOLD_OTHER
+        }
 
     companion object {
         fun mapToConsolidated(type: CalculatorType): Pair<CalculatorType, String?> {
@@ -634,6 +700,19 @@ enum class CalculatorType(
                 .mapNotNull { homeCat ->
                     val items = source.filter { it.homeCategory == homeCat }
                     if (items.isEmpty()) null else homeCat to items
+                }
+        }
+
+        /**
+         * Groups registered calculators into non-empty [ToolsGroupCategory] buckets sorted by [ToolsGroupCategory.sortOrder].
+         */
+        fun groupedForTools(includeDisabled: Boolean = false): List<Pair<ToolsGroupCategory, List<CalculatorType>>> {
+            val source = if (includeDisabled) entries else enabledCalculators
+            return ToolsGroupCategory.entries
+                .sortedBy { it.sortOrder }
+                .mapNotNull { group ->
+                    val items = source.filter { it.toolsGroup == group }
+                    if (items.isEmpty()) null else group to items
                 }
         }
 

@@ -21,26 +21,37 @@ fun handleFirestoreError(exception: Exception, operationType: OperationType, pat
     val providerInfoList = currentUser?.providerData?.map { provider ->
         JSONObject().apply {
             put("providerId", provider.providerId)
-            put("email", provider.email)
         }
     } ?: emptyList()
 
+    val uidSuffix = currentUser?.uid?.takeIf { it.isNotBlank() }?.let { "***${it.takeLast(4)}" }
+
     val authInfoJson = JSONObject().apply {
-        put("userId", currentUser?.uid)
-        put("email", currentUser?.email)
+        put("authenticated", currentUser != null)
+        put("userIdMasked", uidSuffix)
         put("emailVerified", currentUser?.isEmailVerified)
         put("tenantId", currentUser?.tenantId)
         put("providerInfo", JSONArray(providerInfoList))
     }
 
     val errorInfoJson = JSONObject().apply {
-        put("error", exception.message ?: exception.toString())
+        put("error", exception.message ?: exception.javaClass.simpleName)
         put("operationType", operationType.value)
-        put("path", path)
+        put("path", path?.let { sanitizePath(it) })
         put("authInfo", authInfoJson)
     }
 
     val jsonString = errorInfoJson.toString()
     Log.e("FirestoreError", "Firestore Error: $jsonString")
     return jsonString
+}
+
+private fun sanitizePath(path: String): String {
+    val segments = path.split("/")
+    return if (segments.size >= 2 && segments[0] == "users" && segments[1].isNotBlank()) {
+        val maskedUid = "***${segments[1].takeLast(4)}"
+        (listOf("users", maskedUid) + segments.drop(2)).joinToString("/")
+    } else {
+        path
+    }
 }

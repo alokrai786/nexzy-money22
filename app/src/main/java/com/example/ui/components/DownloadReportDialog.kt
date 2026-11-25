@@ -22,6 +22,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import com.example.ui.theme.*
 import com.example.utils.PdfReportData
 import com.example.utils.PdfReportGenerator
@@ -42,7 +44,10 @@ fun DownloadReportDialog(
     var mobileError by remember { mutableStateOf<String?>(null) }
     var isGenerating by remember { mutableStateOf(false) }
 
-    Dialog(onDismissRequest = { if (!isGenerating) onDismiss() }) {
+    Dialog(
+        onDismissRequest = { if (!isGenerating) onDismiss() },
+        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn)
+    ) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -66,14 +71,14 @@ fun DownloadReportDialog(
                     Box(
                         modifier = Modifier
                             .size(42.dp)
-                            .background(Color(0x2210B981), RoundedCornerShape(10.dp))
-                            .border(1.dp, GlassBorderEmerald, RoundedCornerShape(10.dp)),
+                            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp))
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.PictureAsPdf,
                             contentDescription = "PDF Report",
-                            tint = LimeAccent,
+                            tint = TextLimeHighlight,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -87,7 +92,7 @@ fun DownloadReportDialog(
                         )
                         Text(
                             text = calculatorTitle,
-                            color = SageGreen,
+                            color = TextGreen,
                             fontSize = 12.sp
                         )
                     }
@@ -111,18 +116,18 @@ fun DownloadReportDialog(
                         label = { Text("Email Address") },
                         placeholder = { Text("e.g. alex@example.com", color = TextMuted) },
                         leadingIcon = {
-                            Icon(Icons.Default.Email, contentDescription = null, tint = EmeraldPrimary)
+                            Icon(Icons.Default.Email, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = EmeraldPrimary,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
                             unfocusedBorderColor = DividerColor,
-                            focusedLabelColor = EmeraldPrimary,
+                            focusedLabelColor = MaterialTheme.colorScheme.primary,
                             unfocusedLabelColor = TextSecondary,
                             focusedTextColor = TextPrimary,
                             unfocusedTextColor = TextPrimary,
-                            errorBorderColor = Color(0xFFEF4444)
+                            errorBorderColor = SemanticError
                         ),
                         isError = emailError != null,
                         modifier = Modifier
@@ -130,7 +135,7 @@ fun DownloadReportDialog(
                             .testTag("report_email_input")
                     )
                     if (emailError != null) {
-                        Text(text = emailError ?: "", color = Color(0xFFEF4444), fontSize = 11.sp)
+                        Text(text = emailError ?: "", color = SemanticError, fontSize = 11.sp)
                     }
                 }
 
@@ -147,18 +152,18 @@ fun DownloadReportDialog(
                         label = { Text("Mobile Number") },
                         placeholder = { Text("e.g. +91 9876543210", color = TextMuted) },
                         leadingIcon = {
-                            Icon(Icons.Default.Phone, contentDescription = null, tint = EmeraldPrimary)
+                            Icon(Icons.Default.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = EmeraldPrimary,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
                             unfocusedBorderColor = DividerColor,
-                            focusedLabelColor = EmeraldPrimary,
+                            focusedLabelColor = MaterialTheme.colorScheme.primary,
                             unfocusedLabelColor = TextSecondary,
                             focusedTextColor = TextPrimary,
                             unfocusedTextColor = TextPrimary,
-                            errorBorderColor = Color(0xFFEF4444)
+                            errorBorderColor = SemanticError
                         ),
                         isError = mobileError != null,
                         modifier = Modifier
@@ -237,16 +242,18 @@ fun DownloadReportDialog(
                         },
                         enabled = !isGenerating,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = EmeraldPrimary,
-                            contentColor = Color(0xFF022C22)
+                            containerColor = ElectricBlueButton,
+                            contentColor = Color.White
                         ),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.testTag("report_confirm_download_button")
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("report_confirm_download_button")
                     ) {
                         if (isGenerating) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
-                                color = Color(0xFF022C22),
+                                color = Color.White,
                                 strokeWidth = 2.dp
                             )
                             Spacer(modifier = Modifier.width(8.dp))

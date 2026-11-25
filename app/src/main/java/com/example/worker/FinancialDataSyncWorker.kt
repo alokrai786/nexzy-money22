@@ -8,6 +8,7 @@ import androidx.work.workDataOf
 import com.example.data.local.AppDatabase
 import com.example.data.local.FinancialRuleSeedData
 import com.example.data.local.entity.FinancialRuleEntity
+import com.example.security.SecurePrefsProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.security.MessageDigest
@@ -103,7 +104,7 @@ class FinancialDataSyncWorker(
             customManifest: FinancialUpdateManifest? = null
         ): SyncResult = withContext(Dispatchers.IO) {
             val startTime = System.currentTimeMillis()
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val prefs = SecurePrefsProvider.getSharedPreferences(context, PREFS_NAME)
             val database = AppDatabase.getInstance(context)
             val ruleDao = database.financialRuleDao()
 

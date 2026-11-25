@@ -128,7 +128,7 @@ object NexzyRemoteConfig {
         KEY_PT_GUJARAT_ANNUAL to "2400.0",
         KEY_PT_TAMIL_NADU_ANNUAL to "2500.0",
 
-        KEY_TAX_CONFIG_2026_27 to """{"standard_deduction_new":75000.0,"standard_deduction_old":50000.0,"rebate_limit_new":1200000.0,"rebate_limit_old":500000.0,"new_slabs":[{"cap":400000.0,"rate":0.0},{"cap":800000.0,"rate":5.0},{"cap":1200000.0,"rate":10.0},{"cap":1600000.0,"rate":15.0},{"cap":2000000.0,"rate":20.0},{"cap":2400000.0,"rate":25.0},{"cap":null,"rate":30.0}],"old_slabs":[{"cap":250000.0,"rate":0.0},{"cap":500000.0,"rate":5.0},{"cap":1000000.0,"rate":20.0},{"cap":null,"rate":30.0}],"surcharge":[{"threshold":5000000.0,"rate":10.0},{"threshold":10000000.0,"rate":15.0},{"threshold":20000000.0,"rate":25.0}],"cess_rate":4.0}""",
+        KEY_TAX_CONFIG_2026_27 to """{"schema_version":2,"config_version":"2026.27.1","financial_year":"2026-27","assessment_year":"2027-28","effective_from":"2026-04-01","effective_until":"2027-03-31","source_url":"https://incometaxindia.gov.in/","standard_deduction_new":"75000.00","standard_deduction_old":"50000.00","rebate_limit_new":"1200000.00","rebate_max_amount_new":"60000.00","rebate_marginal_relief_new":true,"rebate_limit_old":"500000.00","rebate_max_amount_old":"12500.00","rebate_marginal_relief_old":false,"cess_rate":"4.0","new_slabs":[{"cap":"400000.00","rate":"0.0"},{"cap":"800000.00","rate":"5.0"},{"cap":"1200000.00","rate":"10.0"},{"cap":"1600000.00","rate":"15.0"},{"cap":"2000000.00","rate":"20.0"},{"cap":"2400000.00","rate":"25.0"},{"cap":null,"rate":"30.0"}],"old_slabs":[{"cap":"250000.00","rate":"0.0"},{"cap":"500000.00","rate":"5.0"},{"cap":"1000000.00","rate":"20.0"},{"cap":null,"rate":"30.0"}],"old_senior_slabs":[{"cap":"300000.00","rate":"0.0"},{"cap":"500000.00","rate":"5.0"},{"cap":"1000000.00","rate":"20.0"},{"cap":null,"rate":"30.0"}],"old_super_senior_slabs":[{"cap":"500000.00","rate":"0.0"},{"cap":"1000000.00","rate":"20.0"},{"cap":null,"rate":"30.0"}],"surcharge":[{"threshold":"5000000.00","rate":"10.0"},{"threshold":"10000000.00","rate":"15.0"},{"threshold":"20000000.00","rate":"25.0"}],"old_surcharge":[{"threshold":"5000000.00","rate":"10.0"},{"threshold":"10000000.00","rate":"15.0"},{"threshold":"20000000.00","rate":"25.0"},{"threshold":"50000000.00","rate":"37.0"}],"deduction_limits":{"max_80c":"150000.00","max_80d_self_general":"25000.00","max_80d_self_senior":"50000.00","max_80d_parents_general":"25000.00","max_80d_parents_senior":"50000.00","max_80ccd1b":"50000.00","employer_nps_80ccd2_new_pct":"14.0","employer_nps_80ccd2_old_pvt_pct":"10.0","employer_nps_80ccd2_old_govt_pct":"14.0","max_24b_self_occupied":"200000.00","max_hp_loss_old":"200000.00","max_80tta":"10000.00","max_80ttb":"50000.00"},"capital_gains_rates":{"equity_stcg_pct":"20.0","equity_ltcg_pct":"12.5","equity_ltcg_exemption":"125000.00","special_cg_surcharge_cap_pct":"15.0"}}""",
         KEY_TAX_CONFIG_2025_26 to """{"standard_deduction_new":75000.0,"standard_deduction_old":50000.0,"rebate_limit_new":1200000.0,"rebate_limit_old":500000.0,"new_slabs":[{"cap":400000.0,"rate":0.0},{"cap":800000.0,"rate":5.0},{"cap":1200000.0,"rate":10.0},{"cap":1600000.0,"rate":15.0},{"cap":2000000.0,"rate":20.0},{"cap":2400000.0,"rate":25.0},{"cap":null,"rate":30.0}],"old_slabs":[{"cap":250000.0,"rate":0.0},{"cap":500000.0,"rate":5.0},{"cap":1000000.0,"rate":20.0},{"cap":null,"rate":30.0}],"surcharge":[{"threshold":5000000.0,"rate":10.0},{"threshold":10000000.0,"rate":15.0},{"threshold":20000000.0,"rate":25.0}],"cess_rate":4.0}""",
         KEY_GST_RATE_SCHEDULE to """[{"effective_from":"2025-09-22","rates":[0.0,3.0,5.0,18.0,40.0]},{"effective_from":"2017-07-01","effective_to":"2025-09-21","rates":[0.0,3.0,5.0,12.0,18.0,28.0]}]""",
         KEY_GST_GOLD_RATE to "3.0",
@@ -341,78 +341,303 @@ object NexzyRemoteConfig {
      * and fallback to TaxSlabConfig as mandated by the Income-tax Act, 2025.
      */
     fun getTaxConfig(financialYear: String): TaxConfigYear {
-        val fallback = TaxSlabConfig.getFallbackConfig(financialYear)
-        val rc = remoteConfigInstance ?: return fallback
-        val key = if (financialYear.contains("2026")) KEY_TAX_CONFIG_2026_27 else KEY_TAX_CONFIG_2025_26
-        val jsonStr = try {
-            rc.getString(key).takeIf { it.isNotBlank() } ?: (DEFAULTS[key] as? String)
-        } catch (_: Throwable) {
-            null
+        return if (financialYear.contains("2026")) {
+            getValidatedCurrentTaxConfig().config
+        } else {
+            val fallback = TaxSlabConfig.getFallbackConfig(financialYear)
+            val rc = remoteConfigInstance ?: return fallback
+            val jsonStr = try {
+                rc.getString(KEY_TAX_CONFIG_2025_26).takeIf { it.isNotBlank() } ?: (DEFAULTS[KEY_TAX_CONFIG_2025_26] as? String)
+            } catch (_: Throwable) {
+                null
+            }
+            if (jsonStr.isNullOrBlank() || jsonStr == DEFAULTS[KEY_TAX_CONFIG_2025_26]) return fallback
+            parseAndValidateTaxConfigJson(jsonStr, fallback, expectedFinancialYear = fallback.financialYear).config
+        }
+    }
+
+    /**
+     * Authoritative loader for the currently supported Indian tax year (FY 2026-27 / AY 2027-28).
+     * Always enforces schema version, financial year alignment, monotonic slabs/surcharges,
+     * BigDecimal parsing, and safe fallback to TaxSlabConfig.CONFIG_2026_27 on any error.
+     */
+    fun getValidatedCurrentTaxConfig(rawJsonOverride: String? = null): TaxConfigLoadResult {
+        val fallback = TaxSlabConfig.getCurrentYearConfig()
+        val rawJson = when {
+            rawJsonOverride != null -> rawJsonOverride.trim()
+            else -> {
+                val rc = remoteConfigInstance
+                val fetched = try {
+                    rc?.getString(KEY_TAX_CONFIG_2026_27)?.trim()
+                } catch (_: Throwable) {
+                    null
+                }
+                if (fetched.isNullOrBlank() || fetched == DEFAULTS[KEY_TAX_CONFIG_2026_27]) {
+                    return TaxConfigLoadResult(
+                        config = fallback,
+                        source = "BUNDLED_STATUTORY_FALLBACK",
+                        isFallbackUsed = true,
+                        validationNotice = null
+                    )
+                }
+                fetched
+            }
         }
 
-        if (jsonStr.isNullOrBlank() || jsonStr == DEFAULTS[key]) return fallback
+        if (rawJson.isBlank()) {
+            return TaxConfigLoadResult(
+                config = fallback,
+                source = "BUNDLED_STATUTORY_FALLBACK",
+                isFallbackUsed = true,
+                validationNotice = "Remote tax config was empty; using bundled FY 2026-27 statutory rules."
+            )
+        }
 
+        return parseAndValidateTaxConfigJson(
+            jsonStr = rawJson,
+            fallback = fallback,
+            expectedFinancialYear = TaxSlabConfig.CURRENT_FINANCIAL_YEAR
+        )
+    }
+
+    private fun parseAndValidateTaxConfigJson(
+        jsonStr: String,
+        fallback: TaxConfigYear,
+        expectedFinancialYear: String
+    ): TaxConfigLoadResult {
         return try {
             val json = org.json.JSONObject(jsonStr)
-            val stdNew = BigDecimal(json.optDouble("standard_deduction_new", 75000.0)).coerceIn(BigDecimal("50000.0"), BigDecimal("150000.0"))
-            val stdOld = BigDecimal(json.optDouble("standard_deduction_old", 50000.0)).coerceIn(BigDecimal("40000.0"), BigDecimal("100000.0"))
-            val rebateNew = BigDecimal(json.optDouble("rebate_limit_new", 1200000.0)).coerceIn(BigDecimal("700000.0"), BigDecimal("2000000.0"))
-            val rebateOld = BigDecimal(json.optDouble("rebate_limit_old", 500000.0)).coerceIn(BigDecimal("300000.0"), BigDecimal("1000000.0"))
-            val cess = BigDecimal(json.optDouble("cess_rate", 4.0)).coerceIn(BigDecimal("1.0"), BigDecimal("10.0"))
 
-            val newSlabsJson = json.optJSONArray("new_slabs")
-            val newSlabs = if (newSlabsJson != null && newSlabsJson.length() > 0) {
-                val list = mutableListOf<TaxSlabEntry>()
-                for (i in 0 until newSlabsJson.length()) {
-                    val item = newSlabsJson.getJSONObject(i)
-                    val cap = if (item.isNull("cap")) null else BigDecimal(item.getDouble("cap"))
-                    val rate = BigDecimal(item.getDouble("rate"))
-                    list.add(TaxSlabEntry(cap, rate, "Slab ${i + 1} (${rate}%)"))
+            if (json.has("schema_version") && !json.isNull("schema_version")) {
+                val schemaVersion = json.optInt("schema_version", -1)
+                if (schemaVersion != TaxSlabConfig.SUPPORTED_SCHEMA_VERSION) {
+                    val msg = "Tax config schema_version=$schemaVersion != supported ${TaxSlabConfig.SUPPORTED_SCHEMA_VERSION}; reverted to statutory fallback."
+                    safeLogW(TAG, msg)
+                    return TaxConfigLoadResult(fallback, "BUNDLED_STATUTORY_FALLBACK", true, msg)
                 }
-                list
+            }
+
+            if (json.has("financial_year") && !json.isNull("financial_year")) {
+                val fy = json.optString("financial_year", "").trim()
+                if (fy != expectedFinancialYear) {
+                    val msg = "Tax config financial_year='$fy' does not match active '$expectedFinancialYear'; reverted to statutory fallback."
+                    safeLogW(TAG, msg)
+                    return TaxConfigLoadResult(fallback, "BUNDLED_STATUTORY_FALLBACK", true, msg)
+                }
+            }
+
+            val configVersion = json.optString("config_version", fallback.configVersion).ifBlank { fallback.configVersion }
+            val assessmentYear = json.optString("assessment_year", fallback.assessmentYear).ifBlank { fallback.assessmentYear }
+            val effectiveFrom = json.optString("effective_from", fallback.effectiveFrom).ifBlank { fallback.effectiveFrom }
+            val effectiveUntil = json.optString("effective_until", fallback.effectiveUntil).ifBlank { fallback.effectiveUntil }
+            val sourceUrl = json.optString("source_url", fallback.sourceUrl).ifBlank { fallback.sourceUrl }
+
+            val stdNew = parseJsonBigDecimal(json, "standard_deduction_new", fallback.standardDeductionNewRegime, BigDecimal.ZERO, BigDecimal("200000.00"))
+                ?: return fallbackResult(fallback, "Invalid standard_deduction_new in remote config.")
+            val stdOld = parseJsonBigDecimal(json, "standard_deduction_old", fallback.standardDeductionOldRegime, BigDecimal.ZERO, BigDecimal("200000.00"))
+                ?: return fallbackResult(fallback, "Invalid standard_deduction_old in remote config.")
+
+            val rebateNew = parseJsonBigDecimal(json, "rebate_limit_new", fallback.rebateLimitNewRegime87A, BigDecimal.ZERO, BigDecimal("3000000.00"))
+                ?: return fallbackResult(fallback, "Invalid rebate_limit_new in remote config.")
+            val rebateMaxNew = parseJsonBigDecimal(json, "rebate_max_amount_new", fallback.rebateMaxAmountNewRegime87A, BigDecimal.ZERO, BigDecimal("200000.00"))
+                ?: return fallbackResult(fallback, "Invalid rebate_max_amount_new in remote config.")
+            val rebateMrNew = if (json.has("rebate_marginal_relief_new")) json.optBoolean("rebate_marginal_relief_new", fallback.rebateMarginalReliefNewRegime) else fallback.rebateMarginalReliefNewRegime
+
+            val rebateOld = parseJsonBigDecimal(json, "rebate_limit_old", fallback.rebateLimitOldRegime87A, BigDecimal.ZERO, BigDecimal("1500000.00"))
+                ?: return fallbackResult(fallback, "Invalid rebate_limit_old in remote config.")
+            val rebateMaxOld = parseJsonBigDecimal(json, "rebate_max_amount_old", fallback.rebateMaxAmountOldRegime87A, BigDecimal.ZERO, BigDecimal("100000.00"))
+                ?: return fallbackResult(fallback, "Invalid rebate_max_amount_old in remote config.")
+            val rebateMrOld = if (json.has("rebate_marginal_relief_old")) json.optBoolean("rebate_marginal_relief_old", fallback.rebateMarginalReliefOldRegime) else fallback.rebateMarginalReliefOldRegime
+
+            val cess = parseJsonBigDecimal(json, "cess_rate", fallback.cessRatePercent, BigDecimal.ZERO, BigDecimal("15.0"))
+                ?: return fallbackResult(fallback, "Invalid cess_rate in remote config.")
+
+            val newSlabs = if (json.has("new_slabs")) {
+                parseValidatedSlabs(json.optJSONArray("new_slabs"), "New Slab")
+                    ?: return fallbackResult(fallback, "Malformed or non-monotonic new_slabs in remote config.")
             } else fallback.newRegimeSlabs
 
-            val oldSlabsJson = json.optJSONArray("old_slabs")
-            val oldSlabs = if (oldSlabsJson != null && oldSlabsJson.length() > 0) {
-                val list = mutableListOf<TaxSlabEntry>()
-                for (i in 0 until oldSlabsJson.length()) {
-                    val item = oldSlabsJson.getJSONObject(i)
-                    val cap = if (item.isNull("cap")) null else BigDecimal(item.getDouble("cap"))
-                    val rate = BigDecimal(item.getDouble("rate"))
-                    list.add(TaxSlabEntry(cap, rate, "Old Slab ${i + 1} (${rate}%)"))
-                }
-                list
+            val oldSlabs = if (json.has("old_slabs")) {
+                parseValidatedSlabs(json.optJSONArray("old_slabs"), "Old Slab")
+                    ?: return fallbackResult(fallback, "Malformed or non-monotonic old_slabs in remote config.")
             } else fallback.oldRegimeSlabs
 
-            val surchargeJson = json.optJSONArray("surcharge")
-            val surchargeTiers = if (surchargeJson != null && surchargeJson.length() > 0) {
-                val list = mutableListOf<SurchargeTier>()
-                for (i in 0 until surchargeJson.length()) {
-                    val item = surchargeJson.getJSONObject(i)
-                    val threshold = BigDecimal(item.getDouble("threshold"))
-                    val rate = BigDecimal(item.getDouble("rate"))
-                    list.add(SurchargeTier(threshold, rate))
-                }
-                list
+            val oldSeniorSlabs = if (json.has("old_senior_slabs")) {
+                parseValidatedSlabs(json.optJSONArray("old_senior_slabs"), "Old Senior Slab")
+                    ?: return fallbackResult(fallback, "Malformed or non-monotonic old_senior_slabs in remote config.")
+            } else fallback.oldRegimeSeniorSlabs
+
+            val oldSuperSeniorSlabs = if (json.has("old_super_senior_slabs")) {
+                parseValidatedSlabs(json.optJSONArray("old_super_senior_slabs"), "Old Super Senior Slab")
+                    ?: return fallbackResult(fallback, "Malformed or non-monotonic old_super_senior_slabs in remote config.")
+            } else fallback.oldRegimeSuperSeniorSlabs
+
+            val surchargeTiers = if (json.has("surcharge")) {
+                parseValidatedSurcharges(json.optJSONArray("surcharge"))
+                    ?: return fallbackResult(fallback, "Malformed or non-monotonic surcharge tiers in remote config.")
             } else fallback.surchargeTiers
 
-            TaxConfigYear(
-                taxYearLabel = fallback.taxYearLabel,
-                financialYear = fallback.financialYear,
-                actCitation = fallback.actCitation,
+            val oldSurchargeTiers = if (json.has("old_surcharge")) {
+                parseValidatedSurcharges(json.optJSONArray("old_surcharge"))
+                    ?: return fallbackResult(fallback, "Malformed or non-monotonic old_surcharge tiers in remote config.")
+            } else fallback.oldRegimeSurchargeTiers
+
+            val deductionLimits = parseDeductionLimits(json.optJSONObject("deduction_limits"), fallback.deductionLimits)
+                ?: return fallbackResult(fallback, "Invalid deduction_limits in remote config.")
+
+            val capitalGainsRates = parseCapitalGainsRates(json.optJSONObject("capital_gains_rates"), fallback.capitalGainsRates)
+                ?: return fallbackResult(fallback, "Invalid capital_gains_rates in remote config.")
+
+            val parsed = fallback.copy(
+                schemaVersion = TaxSlabConfig.SUPPORTED_SCHEMA_VERSION,
+                configVersion = configVersion,
+                financialYear = expectedFinancialYear,
+                assessmentYear = assessmentYear,
+                effectiveFrom = effectiveFrom,
+                effectiveUntil = effectiveUntil,
+                sourceUrl = sourceUrl,
                 standardDeductionNewRegime = stdNew,
                 standardDeductionOldRegime = stdOld,
                 rebateLimitNewRegime87A = rebateNew,
+                rebateMaxAmountNewRegime87A = rebateMaxNew,
+                rebateMarginalReliefNewRegime = rebateMrNew,
                 rebateLimitOldRegime87A = rebateOld,
+                rebateMaxAmountOldRegime87A = rebateMaxOld,
+                rebateMarginalReliefOldRegime = rebateMrOld,
                 newRegimeSlabs = newSlabs,
                 oldRegimeSlabs = oldSlabs,
+                oldRegimeSeniorSlabs = oldSeniorSlabs,
+                oldRegimeSuperSeniorSlabs = oldSuperSeniorSlabs,
                 surchargeTiers = surchargeTiers,
-                cessRatePercent = cess
+                oldRegimeSurchargeTiers = oldSurchargeTiers,
+                cessRatePercent = cess,
+                deductionLimits = deductionLimits,
+                capitalGainsRates = capitalGainsRates
+            )
+
+            TaxConfigLoadResult(
+                config = parsed,
+                source = "REMOTE_CONFIG_VALIDATED",
+                isFallbackUsed = false,
+                validationNotice = null
             )
         } catch (e: Throwable) {
-            safeLogW(TAG, "Failed to parse tax config JSON from Remote Config for $financialYear: ${e.message}")
-            fallback
+            val msg = "Failed to parse tax config JSON ($expectedFinancialYear): ${e.message}"
+            safeLogW(TAG, msg)
+            fallbackResult(fallback, msg)
         }
+    }
+
+    private fun fallbackResult(fallback: TaxConfigYear, reason: String): TaxConfigLoadResult {
+        safeLogW(TAG, reason)
+        return TaxConfigLoadResult(
+            config = fallback,
+            source = "BUNDLED_STATUTORY_FALLBACK",
+            isFallbackUsed = true,
+            validationNotice = reason
+        )
+    }
+
+    private fun parseJsonBigDecimal(
+        obj: org.json.JSONObject,
+        key: String,
+        defaultVal: BigDecimal,
+        min: BigDecimal,
+        max: BigDecimal
+    ): BigDecimal? {
+        if (!obj.has(key) || obj.isNull(key)) return defaultVal
+        val raw = obj.opt(key)?.toString()?.trim() ?: return null
+        val bd = raw.toBigDecimalOrNull() ?: return null
+        return if (bd in min..max) bd else null
+    }
+
+    private fun parseValidatedSlabs(arr: org.json.JSONArray?, labelPrefix: String): List<TaxSlabEntry>? {
+        if (arr == null || arr.length() < 2) return null
+        val list = mutableListOf<TaxSlabEntry>()
+        var previousCap = BigDecimal.ZERO
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: return null
+            val isLast = i == arr.length() - 1
+            val cap: BigDecimal? = if (item.isNull("cap")) {
+                null
+            } else {
+                val rawCap = item.opt("cap")?.toString()?.trim() ?: return null
+                rawCap.toBigDecimalOrNull() ?: return null
+            }
+            if (!isLast && (cap == null || cap <= previousCap)) return null
+            if (isLast && cap != null) return null // Final slab must be unbounded
+            if (cap != null) previousCap = cap
+
+            val rawRate = item.opt("rate")?.toString()?.trim() ?: return null
+            val rate = rawRate.toBigDecimalOrNull() ?: return null
+            if (rate < BigDecimal.ZERO || rate > BigDecimal("60.0")) return null
+
+            list.add(TaxSlabEntry(cap, rate, "$labelPrefix ${i + 1} (${rate.stripTrailingZeros().toPlainString()}%)"))
+        }
+        return list
+    }
+
+    private fun parseValidatedSurcharges(arr: org.json.JSONArray?): List<SurchargeTier>? {
+        if (arr == null || arr.length() == 0) return null
+        val list = mutableListOf<SurchargeTier>()
+        var previousThreshold = BigDecimal.ZERO
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: return null
+            val threshold = item.opt("threshold")?.toString()?.trim()?.toBigDecimalOrNull() ?: return null
+            val rate = item.opt("rate")?.toString()?.trim()?.toBigDecimalOrNull() ?: return null
+            if (threshold <= previousThreshold) return null
+            if (rate < BigDecimal.ZERO || rate > BigDecimal("50.0")) return null
+            previousThreshold = threshold
+            list.add(SurchargeTier(threshold, rate))
+        }
+        return list
+    }
+
+    private fun parseDeductionLimits(obj: org.json.JSONObject?, fallback: DeductionLimitsConfig): DeductionLimitsConfig? {
+        if (obj == null) return fallback
+        val maxCap = BigDecimal("10000000.00")
+        val max80C = parseJsonBigDecimal(obj, "max_80c", fallback.max80C, BigDecimal.ZERO, maxCap) ?: return null
+        val max80DSelfGen = parseJsonBigDecimal(obj, "max_80d_self_general", fallback.max80DSelfGeneral, BigDecimal.ZERO, maxCap) ?: return null
+        val max80DSelfSen = parseJsonBigDecimal(obj, "max_80d_self_senior", fallback.max80DSelfSenior, BigDecimal.ZERO, maxCap) ?: return null
+        val max80DParGen = parseJsonBigDecimal(obj, "max_80d_parents_general", fallback.max80DParentsGeneral, BigDecimal.ZERO, maxCap) ?: return null
+        val max80DParSen = parseJsonBigDecimal(obj, "max_80d_parents_senior", fallback.max80DParentsSenior, BigDecimal.ZERO, maxCap) ?: return null
+        val max80CCD1B = parseJsonBigDecimal(obj, "max_80ccd1b", fallback.max80CCD1B, BigDecimal.ZERO, maxCap) ?: return null
+        val pctNew = parseJsonBigDecimal(obj, "employer_nps_80ccd2_new_pct", fallback.employerNps80CCD2RateNewRegimePercent, BigDecimal.ZERO, BigDecimal("30.0")) ?: return null
+        val pctOldPvt = parseJsonBigDecimal(obj, "employer_nps_80ccd2_old_pvt_pct", fallback.employerNps80CCD2RateOldRegimePrivatePercent, BigDecimal.ZERO, BigDecimal("30.0")) ?: return null
+        val pctOldGovt = parseJsonBigDecimal(obj, "employer_nps_80ccd2_old_govt_pct", fallback.employerNps80CCD2RateOldRegimeGovtPercent, BigDecimal.ZERO, BigDecimal("30.0")) ?: return null
+        val max24b = parseJsonBigDecimal(obj, "max_24b_self_occupied", fallback.max24bSelfOccupiedInterest, BigDecimal.ZERO, maxCap) ?: return null
+        val maxHpLoss = parseJsonBigDecimal(obj, "max_hp_loss_old", fallback.maxHousePropertyLossSetOffOldRegime, BigDecimal.ZERO, maxCap) ?: return null
+        val max80TTA = parseJsonBigDecimal(obj, "max_80tta", fallback.max80TTAGeneralInterest, BigDecimal.ZERO, maxCap) ?: return null
+        val max80TTB = parseJsonBigDecimal(obj, "max_80ttb", fallback.max80TTBSeniorInterest, BigDecimal.ZERO, maxCap) ?: return null
+        return DeductionLimitsConfig(
+            max80C = max80C,
+            max80DSelfGeneral = max80DSelfGen,
+            max80DSelfSenior = max80DSelfSen,
+            max80DParentsGeneral = max80DParGen,
+            max80DParentsSenior = max80DParSen,
+            max80CCD1B = max80CCD1B,
+            employerNps80CCD2RateNewRegimePercent = pctNew,
+            employerNps80CCD2RateOldRegimePrivatePercent = pctOldPvt,
+            employerNps80CCD2RateOldRegimeGovtPercent = pctOldGovt,
+            max24bSelfOccupiedInterest = max24b,
+            maxHousePropertyLossSetOffOldRegime = maxHpLoss,
+            max80TTAGeneralInterest = max80TTA,
+            max80TTBSeniorInterest = max80TTB
+        )
+    }
+
+    private fun parseCapitalGainsRates(obj: org.json.JSONObject?, fallback: CapitalGainsSpecialRatesConfig): CapitalGainsSpecialRatesConfig? {
+        if (obj == null) return fallback
+        val stcg = parseJsonBigDecimal(obj, "equity_stcg_pct", fallback.equityStcgRatePercent, BigDecimal.ZERO, BigDecimal("50.0")) ?: return null
+        val ltcg = parseJsonBigDecimal(obj, "equity_ltcg_pct", fallback.equityLtcgRatePercent, BigDecimal.ZERO, BigDecimal("50.0")) ?: return null
+        val exempt = parseJsonBigDecimal(obj, "equity_ltcg_exemption", fallback.equityLtcgAnnualExemption, BigDecimal.ZERO, BigDecimal("1000000.00")) ?: return null
+        val surchargeCap = parseJsonBigDecimal(obj, "special_cg_surcharge_cap_pct", fallback.specialCapitalGainsSurchargeCapPercent, BigDecimal.ZERO, BigDecimal("37.0")) ?: return null
+        return CapitalGainsSpecialRatesConfig(
+            equityStcgRatePercent = stcg,
+            equityLtcgRatePercent = ltcg,
+            equityLtcgAnnualExemption = exempt,
+            specialCapitalGainsSurchargeCapPercent = surchargeCap
+        )
     }
 
     val defaultGstSchedule: List<GstScheduleEntry> = listOf(
@@ -485,4 +710,11 @@ data class GstScheduleEntry(
     val effectiveFrom: String,
     val effectiveTo: String? = null,
     val rates: List<Double>
+)
+
+data class TaxConfigLoadResult(
+    val config: TaxConfigYear,
+    val source: String,
+    val isFallbackUsed: Boolean,
+    val validationNotice: String? = null
 )

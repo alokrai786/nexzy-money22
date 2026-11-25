@@ -2,6 +2,7 @@ package com.example.utils
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.security.SecurePrefsProvider
 import com.example.model.EmiLoanCategory
 import com.example.model.EmiPaymentStatus
 import com.example.model.EmiReminderItem
@@ -72,7 +73,7 @@ object EmiReminderManager {
     )
 
     private fun getPrefs(context: Context): SharedPreferences {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return SecurePrefsProvider.getSharedPreferences(context, PREFS_NAME)
     }
 
     @Synchronized

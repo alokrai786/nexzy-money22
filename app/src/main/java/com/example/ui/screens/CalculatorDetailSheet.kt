@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.SecureFlagPolicy
 import com.example.model.AffiliateRepository
 import com.example.model.CalculatorType
 import com.example.model.EmiLoanCategory
@@ -57,14 +58,17 @@ fun CalculatorDetailSheet(
     modifier: Modifier = Modifier
 ) {
     var showSheetDownloadDialog by remember { mutableStateOf(false) }
+    var activeIncomeTaxReport by remember { mutableStateOf<PdfReportData?>(null) }
 
+    val sheetColorScheme = MaterialTheme.colorScheme
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = DarkSurfaceElevated,
-        contentColor = TextPrimary,
+        properties = ModalBottomSheetProperties(securePolicy = SecureFlagPolicy.SecureOn),
+        containerColor = sheetColorScheme.surface,
+        contentColor = sheetColorScheme.onSurface,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = {
-            BottomSheetDefaults.DragHandle(color = DividerColor)
+            BottomSheetDefaults.DragHandle(color = sheetColorScheme.outlineVariant)
         },
         modifier = modifier.testTag("calculator_detail_sheet_${calculatorType.id}")
     ) {
@@ -90,15 +94,15 @@ fun CalculatorDetailSheet(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0x3310B981))
-                            .border(1.dp, GlassBorderEmerald, RoundedCornerShape(12.dp)),
+                            .background(sheetColorScheme.primaryContainer)
+                            .border(1.dp, sheetColorScheme.primary.copy(alpha = 0.25f), RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = calculatorType.icon,
                             contentDescription = null,
-                            tint = EmeraldPrimary,
-                            modifier = Modifier.size(24.dp)
+                            tint = sheetColorScheme.primary,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
@@ -111,7 +115,7 @@ fun CalculatorDetailSheet(
                         )
                         Text(
                             text = calculatorType.category.title,
-                            color = SageGreen,
+                            color = sheetColorScheme.primary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -127,7 +131,7 @@ fun CalculatorDetailSheet(
                             Icon(
                                 imageVector = Icons.Default.PictureAsPdf,
                                 contentDescription = "Download Report",
-                                tint = LimeAccent
+                                tint = TextLimeHighlight
                             )
                         }
                     }
@@ -140,7 +144,7 @@ fun CalculatorDetailSheet(
                             Icon(
                                 imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                                 contentDescription = if (isFavorite) "Bookmarked" else "Bookmark",
-                                tint = if (isFavorite) Color(0xFFFBBF24) else TextMuted
+                                tint = if (isFavorite) AmberAccent else TextMuted
                             )
                         }
                     }
@@ -165,7 +169,7 @@ fun CalculatorDetailSheet(
                 lineHeight = 18.sp
             )
 
-            HorizontalDivider(color = Color(0x1AFFFFFF), thickness = 1.dp)
+            HorizontalDivider(color = sheetColorScheme.outlineVariant, thickness = 1.dp)
 
             // Defense-in-depth release containment guard
             if (!calculatorType.isReleaseEnabled) {
@@ -193,13 +197,16 @@ fun CalculatorDetailSheet(
                         )
                         Button(
                             onClick = onDismiss,
-                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ElectricBlueButton,
+                                contentColor = Color.White
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = 48.dp)
                                 .testTag("dismiss_unavailable_calculator_btn")
                         ) {
-                            Text("Close", color = DarkBg, fontWeight = FontWeight.Bold)
+                            Text("Close", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -211,7 +218,9 @@ fun CalculatorDetailSheet(
                 CalculatorType.STEP_UP_SIP,
                 CalculatorType.ONE_CRORE_GOAL -> SipCalculatorView()
                 CalculatorType.SWP -> SwpCalculatorView()
-                CalculatorType.INCOME_TAX -> IncomeTaxCalculatorView()
+                CalculatorType.INCOME_TAX -> IncomeTaxCalculatorView(
+                    onPdfReportDataReady = { activeIncomeTaxReport = it }
+                )
                 CalculatorType.HRA -> HraCalculatorView()
                 CalculatorType.CAPITAL_GAINS,
                 CalculatorType.CRYPTO_TAX -> CapitalGainsCalculatorView()
@@ -236,11 +245,11 @@ fun CalculatorDetailSheet(
                 CalculatorType.HEALTH_SCORE -> FinancialHealthScoreAuditView()
                 CalculatorType.SAVINGS_GOAL_TRACKER -> SavingsGoalTrackerView()
                 CalculatorType.CURRENCY_CONVERTER -> CurrencyConverterView()
-                CalculatorType.EMI_REMINDER -> EmiReminderView()
+                CalculatorType.EMI_REMINDER -> EmiReminderView(embedInParentScroll = true)
                 CalculatorType.LOAN_SWITCH -> LoanSwitchCalculatorView()
                 CalculatorType.GST -> GstCalculatorView()
                 CalculatorType.DEBT_AVALANCHE_SNOWBALL -> DebtPayoffCalculatorView()
-                CalculatorType.SAVED_PLANS -> SavedPlansView()
+                CalculatorType.SAVED_PLANS -> SavedPlansView(embedInParentScroll = true)
                 CalculatorType.GOLD_JEWELLERY -> GoldJewelleryCalculatorView()
                 CalculatorType.STOCK_AVERAGE -> StockAverageCalculatorView()
                 CalculatorType.GOLD_LOAN -> GoldLoanCalculatorView()
@@ -262,22 +271,27 @@ fun CalculatorDetailSheet(
             category = calculatorType.category.title,
             onDismiss = { showSheetDownloadDialog = false },
             buildReportData = { email, mobile ->
-                PdfReportData(
-                    calculatorTitle = calculatorType.title,
-                    category = calculatorType.category.title,
-                    userEmail = email,
-                    userMobile = mobile,
-                    summaryMetrics = listOf(
-                        PdfReportItem("Calculator", calculatorType.title),
-                        PdfReportItem("Category", calculatorType.category.title),
-                        PdfReportItem("Status", "Calculated Successfully", isHighlight = true),
-                        PdfReportItem("Formula Model", "NexzyMoney Mathematical Core")
-                    ),
-                    additionalNotes = listOf(
-                        "Summary prepared on-device using NexzyMoney quantitative financial engine.",
-                        "All projections reflect compounding formulas and standard tax slabs."
+                val taxReport = if (calculatorType == CalculatorType.INCOME_TAX) activeIncomeTaxReport else null
+                if (taxReport != null) {
+                    taxReport.copy(userEmail = email, userMobile = mobile)
+                } else {
+                    PdfReportData(
+                        calculatorTitle = calculatorType.title,
+                        category = calculatorType.category.title,
+                        userEmail = email,
+                        userMobile = mobile,
+                        summaryMetrics = listOf(
+                            PdfReportItem("Calculator", calculatorType.title),
+                            PdfReportItem("Category", calculatorType.category.title),
+                            PdfReportItem("Status", "Calculated Successfully", isHighlight = true),
+                            PdfReportItem("Formula Model", "NexzyMoney Mathematical Core")
+                        ),
+                        additionalNotes = listOf(
+                            "Summary prepared on-device using NexzyMoney quantitative financial engine.",
+                            "All projections reflect compounding formulas and standard tax slabs."
+                        )
                     )
-                )
+                }
             }
         )
     }
@@ -470,99 +484,8 @@ fun StepUpSipCalculatorView() {
 }
 
 // -------------------------------------------------------------
-// 3. INCOME TAX CALCULATOR
+// 3. INCOME TAX CALCULATOR -> See IncomeTaxCalculatorView.kt
 // -------------------------------------------------------------
-@Composable
-fun IncomeTaxCalculatorView() {
-    var salary by remember { mutableStateOf(1_200_000.0) }
-    var deductions80C by remember { mutableStateOf(150_000.0) }
-    var health80D by remember { mutableStateOf(25_000.0) }
-    var hra by remember { mutableStateOf(100_000.0) }
-
-    val result = remember(salary, deductions80C, health80D, hra) {
-        FinancialCalculators.calculateIncomeTax(
-            grossSalary = salary,
-            deduction80C = deductions80C,
-            deduction80D = health80D,
-            hraExemption = hra
-        )
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        CalculatorSliderField(
-            label = "Gross Annual Salary (CTC)",
-            valueText = CurrencyFormatter.formatInr(salary),
-            currentValue = salary.toFloat(),
-            valueRange = 300_000f..5_000_000f,
-            steps = 94,
-            onValueChange = { salary = it.toDouble() }
-        )
-
-        CalculatorSliderField(
-            label = "Section 80C (PPF, EPF, ELSS - Max 1.5L)",
-            valueText = CurrencyFormatter.formatInr(deductions80C),
-            currentValue = deductions80C.toFloat(),
-            valueRange = 0f..150_000f,
-            steps = 15,
-            onValueChange = { deductions80C = it.toDouble() }
-        )
-
-        CalculatorSliderField(
-            label = "HRA Exemption / Rent Paid",
-            valueText = CurrencyFormatter.formatInr(hra),
-            currentValue = hra.toFloat(),
-            valueRange = 0f..300_000f,
-            steps = 30,
-            onValueChange = { hra = it.toDouble() }
-        )
-
-        val bestTax = kotlin.math.min(result.newRegimeTax, result.oldRegimeTax)
-        val inHand = salary - bestTax
-
-        val standardData = StandardResultData(
-            calculatorTitle = "Income Tax Calculator",
-            category = "Loans & Taxes",
-            badgeTitle = "TAX OPTIMIZATION",
-            badgeIcon = Icons.Default.ReceiptLong,
-            highlightBadgeText = if (result.taxSaved > 0) "Save ${CurrencyFormatter.formatCompactInr(result.taxSaved)}" else "FY 2025-26 Slabs",
-            primaryResultLabel = "Recommended Tax Payable (${if (result.newRegimeTax <= result.oldRegimeTax) "New Regime" else "Old Regime"})",
-            primaryResultValue = CurrencyFormatter.formatInr(bestTax),
-            primaryResultSubValue = "Net Take-Home Annual: ${CurrencyFormatter.formatInr(inHand)} (${CurrencyFormatter.formatInr(inHand / 12.0)}/mo)",
-            chartSlices = listOf(
-                ChartSlice("Net Take-Home", inHand, EmeraldPrimary),
-                ChartSlice("Tax Payable", bestTax.coerceAtLeast(1.0), Color(0xFFF43F5E)),
-                ChartSlice("Deductions/Exemptions", (deductions80C + health80D + hra).coerceAtLeast(1.0), Color(0xFF38BDF8))
-            ),
-            chartCenterTitle = CurrencyFormatter.formatCompactInr(bestTax),
-            breakdownItems = listOf(
-                ResultBreakdownItem("New Regime Tax (₹75k Standard Ded)", CurrencyFormatter.formatInr(result.newRegimeTax), if (result.newRegimeTax <= result.oldRegimeTax) EmeraldPrimary else TextSecondary, isPrimaryHighlight = result.newRegimeTax <= result.oldRegimeTax),
-                ResultBreakdownItem("Old Regime Tax (With 80C, 80D, HRA)", CurrencyFormatter.formatInr(result.oldRegimeTax), if (result.oldRegimeTax < result.newRegimeTax) EmeraldPrimary else TextSecondary, isPrimaryHighlight = result.oldRegimeTax < result.newRegimeTax),
-                ResultBreakdownItem("Tax Saved by Optimal Regime", CurrencyFormatter.formatInr(result.taxSaved), LimeAccent, isPrimaryHighlight = true),
-                ResultBreakdownItem("Recommendation", result.recommendation, SageGreen)
-            ),
-            metricChips = listOf(
-                ResultMetricChip("Gross CTC", CurrencyFormatter.formatInr(salary), Icons.Default.Payments),
-                ResultMetricChip("Std Deduction", "₹75,000", Icons.Default.Shield),
-                ResultMetricChip("80C Claimed", CurrencyFormatter.formatInr(deductions80C), Icons.Default.Savings),
-                ResultMetricChip("HRA Claimed", CurrencyFormatter.formatInr(hra), Icons.Default.Home)
-            ),
-            goalStatement = "Income Tax: Recommended ${result.recommendation} with ${CurrencyFormatter.formatInr(bestTax)} tax payable.",
-            planSummaryText = "CTC: ${CurrencyFormatter.formatInr(salary)}, New Regime Tax: ${CurrencyFormatter.formatInr(result.newRegimeTax)}, Old Regime Tax: ${CurrencyFormatter.formatInr(result.oldRegimeTax)}, Recommended: ${result.recommendation}, Tax Saved: ${CurrencyFormatter.formatInr(result.taxSaved)}.",
-            additionalNotes = listOf(
-                "New Regime offers standard deduction of ₹75,000 for salaried employees and zero tax up to ₹7.75 Lakhs under rebate.",
-                "Old Regime is advantageous if you claim significant HRA, Section 80C, 80D, and home loan interest."
-            ),
-            progressionHeaders = listOf("Component", "Old Regime", "New Regime", "Delta"),
-            progressionRows = listOf(
-                listOf("Standard Deduction", "₹50,000", "₹75,000", "+₹25,000"),
-                listOf("80C + 80D Deductions", CurrencyFormatter.formatCompactInr(deductions80C + health80D), "N/A", "Old Only"),
-                listOf("Total Tax Payable", CurrencyFormatter.formatCompactInr(result.oldRegimeTax), CurrencyFormatter.formatCompactInr(result.newRegimeTax), CurrencyFormatter.formatCompactInr(result.taxSaved))
-            )
-        )
-
-        StandardCalculatorResultCard(data = standardData)
-    }
-}
 
 // -------------------------------------------------------------
 // 4. NEW: HRA EXEMPTION CALCULATOR
@@ -1576,13 +1499,14 @@ fun HomeLoanEmiCalculatorView() {
         val context = LocalContext.current
         OutlinedButton(
             onClick = { showReminderDialog = true },
-            modifier = Modifier.fillMaxWidth().testTag("btn_set_emi_reminder_from_loan_calc"),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8)),
-            border = ButtonDefaults.outlinedButtonBorder.copy(
-                brush = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF38BDF8), Color(0xFF818CF8)))
-            )
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .testTag("btn_set_emi_reminder_from_loan_calc"),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f))
         ) {
-            Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = Color(0xFFFBBF24), modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text("Schedule Automated EMI Reminder (${CurrencyFormatter.formatInr(result.monthlyEmi)}/mo)", fontWeight = FontWeight.Bold, fontSize = 12.sp)
         }
@@ -1687,11 +1611,12 @@ fun FdCalculatorView(
     var selectedDepositTab by remember { mutableIntStateOf(initialTab) }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        val fdTabScheme = MaterialTheme.colorScheme
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0x1A10B981))
+                .background(fdTabScheme.surfaceVariant)
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -1701,14 +1626,14 @@ fun FdCalculatorView(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (isSelected) EmeraldPrimary else Color.Transparent)
+                        .background(if (isSelected) fdTabScheme.primary else Color.Transparent)
                         .clickable { selectedDepositTab = index }
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = title,
-                        color = if (isSelected) Color.Black else TextSecondary,
+                        color = if (isSelected) fdTabScheme.onPrimary else TextSecondary,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 12.5.sp
                     )
@@ -2183,14 +2108,21 @@ fun CalculatorSliderField(
     steps: Int = 0,
     onValueChange: (Float) -> Unit
 ) {
+    val sliderScheme = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = label, color = TextSecondary, fontSize = 13.sp)
-            Text(text = valueText, color = LimeAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(text = label, color = TextSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(
+                text = valueText,
+                color = sliderScheme.primary,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Bold,
+                style = FinancialFigureStyle
+            )
         }
         Slider(
             value = currentValue,
@@ -2198,9 +2130,9 @@ fun CalculatorSliderField(
             valueRange = valueRange,
             steps = steps,
             colors = SliderDefaults.colors(
-                thumbColor = EmeraldPrimary,
-                activeTrackColor = EmeraldPrimary,
-                inactiveTrackColor = Color(0x22FFFFFF)
+                thumbColor = sliderScheme.primary,
+                activeTrackColor = sliderScheme.primary,
+                inactiveTrackColor = sliderScheme.primary.copy(alpha = 0.22f)
             )
         )
     }
@@ -2285,19 +2217,20 @@ fun CrorepatiSipCalculatorView() {
                 )
                 presets.forEach { (amount, label) ->
                     val isSelected = targetCorpus == amount
+                    val chipScheme = MaterialTheme.colorScheme
                     Surface(
                         onClick = { targetCorpus = amount },
                         shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) EmeraldPrimary else DarkSurface,
+                        color = if (isSelected) chipScheme.primary else chipScheme.surfaceVariant,
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
-                            if (isSelected) LimeAccent else GlassBorderEmerald
+                            if (isSelected) chipScheme.primary else chipScheme.outlineVariant
                         )
                     ) {
                         Text(
                             text = label,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            color = if (isSelected) Color(0xFF032219) else TextSecondary,
+                            color = if (isSelected) chipScheme.onPrimary else TextSecondary,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                             fontSize = 12.sp
                         )
@@ -2391,22 +2324,23 @@ fun CrorepatiSipCalculatorView() {
         StandardCalculatorResultCard(data = standardData)
 
         // Step-Up Accelerator Card
+        val stepUpScheme = MaterialTheme.colorScheme
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3338BDF8))
+            border = androidx.compose.foundation.BorderStroke(1.dp, stepUpScheme.primary.copy(alpha = 0.35f))
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.FlashOn,
                         contentDescription = null,
-                        tint = Color(0xFF38BDF8),
+                        tint = stepUpScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "10% Annual Step-Up Accelerator",
-                        color = Color(0xFF38BDF8),
+                        color = stepUpScheme.primary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -2480,19 +2414,20 @@ fun SwpCalculatorView() {
                 )
                 presets.forEach { (amount, label) ->
                     val isSelected = initialCorpus == amount
+                    val swpScheme = MaterialTheme.colorScheme
                     Surface(
                         onClick = { initialCorpus = amount },
                         shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) EmeraldPrimary else DarkSurface,
+                        color = if (isSelected) swpScheme.primary else swpScheme.surfaceVariant,
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
-                            if (isSelected) LimeAccent else GlassBorderEmerald
+                            if (isSelected) swpScheme.primary else swpScheme.outlineVariant
                         )
                     ) {
                         Text(
                             text = label,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            color = if (isSelected) Color(0xFF032219) else TextSecondary,
+                            color = if (isSelected) swpScheme.onPrimary else TextSecondary,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                             fontSize = 12.sp
                         )
@@ -2539,10 +2474,17 @@ fun SwpCalculatorView() {
         )
 
         // Sustainability Alert Banner
-        val bannerBg = if (result.isDepleted) Color(0x33EF4444) else Color(0x2210B981)
-        val bannerBorder = if (result.isDepleted) Color(0x66EF4444) else Color(0x4410B981)
+        val isDarkSwp = LocalIsDarkTheme.current
+        val bannerBg = if (result.isDepleted) {
+            if (isDarkSwp) SemanticError.copy(alpha = 0.16f) else Color(0xFFFEF2F2)
+        } else {
+            if (isDarkSwp) EmeraldSecondaryLight.copy(alpha = 0.16f) else Color(0xFFE7F7EF)
+        }
+        val bannerBorder = if (result.isDepleted) SemanticError.copy(alpha = 0.42f) else EmeraldSecondaryLight.copy(alpha = 0.38f)
         val bannerIcon = if (result.isDepleted) Icons.Default.Warning else Icons.Default.CheckCircle
-        val bannerTint = if (result.isDepleted) Color(0xFFF87171) else SageGreen
+        val bannerTint = if (result.isDepleted) {
+            if (isDarkSwp) SemanticError else SemanticErrorLightInk
+        } else TextGreen
 
         Row(
             modifier = Modifier

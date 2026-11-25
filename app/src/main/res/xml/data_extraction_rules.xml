@@ -2,9 +2,15 @@
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">
         <exclude domain="sharedpref" path="nexzy_security_prefs.xml" />
+        <exclude domain="sharedpref" path="nexzy_secure_nexzy_security_prefs.xml" />
         <exclude domain="sharedpref" path="nexzy_ai_token_prefs.xml" />
+        <exclude domain="sharedpref" path="nexzy_secure_nexzy_ai_token_prefs.xml" />
         <exclude domain="sharedpref" path="nexzy_money_emi_reminders.xml" />
+        <exclude domain="sharedpref" path="nexzy_secure_nexzy_money_emi_reminders.xml" />
         <exclude domain="sharedpref" path="nexzy_money_savings_goals.xml" />
+        <exclude domain="sharedpref" path="nexzy_secure_nexzy_money_savings_goals.xml" />
+        <exclude domain="sharedpref" path="nexzy_secure_nexzy_money_favorites_prefs.xml" />
+        <exclude domain="sharedpref" path="nexzy_secure_nexzy_theme_preferences.xml" />
         <exclude domain="database" path="nexzymoney_offline.db" />
         <exclude domain="database" path="nexzymoney_offline.db-wal" />
         <exclude domain="database" path="nexzymoney_offline.db-shm" />
@@ -12,9 +18,15 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="nexzy_security_prefs.xml" />
+        <exclude domain="sharedpref" path="nexzy_secure_nexzy_security_prefs.xml" />
         <exclude domain="sharedpref" path="nexzy_ai_token_prefs.xml" />
+        <exclude domain="sharedpref" path="nexzy_secure_nexzy_ai_token_prefs.xml" />
         <exclude domain="sharedpref" path="nexzy_money_emi_reminders.xml" />
+        <exclude domain="sharedpref" path="nexzy_secure_nexzy_money_emi_reminders.xml" />
         <exclude domain="sharedpref" path="nexzy_money_savings_goals.xml" />
+        <exclude domain="sharedpref" path="nexzy_secure_nexzy_money_savings_goals.xml" />
+        <exclude domain="sharedpref" path="nexzy_secure_nexzy_money_favorites_prefs.xml" />
+        <exclude domain="sharedpref" path="nexzy_secure_nexzy_theme_preferences.xml" />
         <exclude domain="database" path="nexzymoney_offline.db" />
         <exclude domain="database" path="nexzymoney_offline.db-wal" />
         <exclude domain="database" path="nexzymoney_offline.db-shm" />

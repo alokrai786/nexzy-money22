@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import com.example.security.SecurePrefsProvider
 
 /**
  * Detects Chinese and OEM customized Android skins (Xiaomi/MIUI/HyperOS, Oppo/ColorOS,
@@ -42,12 +43,12 @@ object OemBatteryOptimizationHelper {
     }
 
     fun isGuideDismissed(context: Context): Boolean {
-        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val prefs = SecurePrefsProvider.getSharedPreferences(context, PREF_NAME)
         return prefs.getBoolean(KEY_DISMISSED, false)
     }
 
     fun setGuideDismissed(context: Context, dismissed: Boolean = true) {
-        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val prefs = SecurePrefsProvider.getSharedPreferences(context, PREF_NAME)
         prefs.edit().putBoolean(KEY_DISMISSED, dismissed).apply()
     }
 

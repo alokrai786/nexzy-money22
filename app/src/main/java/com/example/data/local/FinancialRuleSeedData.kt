@@ -11,6 +11,7 @@ import com.example.data.local.entity.FinancialRuleEntity
 object FinancialRuleSeedData {
 
     // Fixed authoritative verification epochs (UTC)
+    const val EPOCH_TAX_YEAR_2026_27_VERIFIED = 1795500000000L // 24 Nov 2026 (Income-tax Act, 2025 & Finance Act, 2026)
     const val EPOCH_BUDGET_2024_VERIFIED = 1729000000000L // 15 Oct 2024 (Finance Act 2024 Assent Aug 16, 2024)
     const val EPOCH_RBI_MPC_OCT_2024 = 1728475200000L     // 09 Oct 2024 (RBI MPC Resolution Oct 9, 2024)
     const val EPOCH_SMALL_SAVINGS_Q3 = 1727700000000L     // 30 Sep 2024 (DEA Notification F.No. 1/4/2019-NS)
@@ -19,73 +20,86 @@ object FinancialRuleSeedData {
 
     fun getInitialVerifiedRules(): List<FinancialRuleEntity> {
         return listOf(
-            // 1. Income Tax New Regime
+            // 1. Income Tax New Regime (FY 2026-27 / AY 2027-28)
             FinancialRuleEntity(
-                id = "rule_tax_new_regime_fy24_25",
+                id = "rule_tax_new_regime_fy26_27",
                 ruleKey = "TAX_INCOME_NEW_REGIME",
                 category = "TAX_SLAB",
-                title = "Income Tax Slabs — New Tax Regime",
-                version = 1,
-                effectiveDate = "2024-04-01",
-                effectiveUntil = "2025-03-31",
-                financialYear = "FY 2024-25",
-                assessmentYear = "AY 2025-26",
-                sourceUrl = "https://incometaxindia.gov.in/Pages/budget-and-bills.aspx",
-                sourceAuthority = "Income Tax Dept / Finance (No. 2) Act 2024 (Act No. 15 of 2024)",
+                title = "Income Tax Slabs — New Tax Regime (FY 2026-27)",
+                version = 2,
+                effectiveDate = "2026-04-01",
+                effectiveUntil = "2027-03-31",
+                financialYear = "FY 2026-27",
+                assessmentYear = "AY 2027-28",
+                sourceUrl = "https://incometaxindia.gov.in/",
+                sourceAuthority = "CBDT / Income-tax Act, 2025 & Finance Act, 2026",
                 verificationStatus = "ENACTED",
-                lastVerifiedEpochMs = EPOCH_BUDGET_2024_VERIFIED,
-                publishedDate = "2024-08-16",
-                lastSourceVerificationEpochMs = EPOCH_BUDGET_2024_VERIFIED,
+                lastVerifiedEpochMs = EPOCH_TAX_YEAR_2026_27_VERIFIED,
+                publishedDate = "2026-04-01",
+                lastSourceVerificationEpochMs = EPOCH_TAX_YEAR_2026_27_VERIFIED,
                 isStale = false,
                 isActive = true,
-                changeNotes = "Standard deduction increased to ₹75,000 for salaried employees; revised tax slabs: 0-3L Nil, 3-7L 5%, 7-10L 10%, 10-12L 15%, 12-15L 20%, >15L 30%; Section 87A rebate ₹25,000 gives zero tax up to ₹7.75 Lakhs.",
+                changeNotes = "Default New Regime FY 2026-27 (AY 2027-28): Standard deduction ₹75,000 for salaried employees; 7 slabs (0-4L 0%, 4-8L 5%, 8-12L 10%, 12-16L 15%, 16-20L 20%, 20-24L 25%, >24L 30%); Section 87A rebate up to ₹60,000 for Resident Individuals with normal taxable income up to ₹12,00,000 (zero tax up to ₹12.75L salary) plus marginal relief; surcharge capped at 25% (>₹2 Cr).",
                 contentPayload = """
                 {
                   "regime": "NEW",
+                  "financialYear": "2026-27",
+                  "assessmentYear": "2027-28",
                   "standardDeduction": 75000,
-                  "section87aThreshold": 700000,
-                  "section87aMaxRebate": 25000,
+                  "section87aThreshold": 1200000,
+                  "section87aMaxRebate": 60000,
+                  "section87aMarginalRelief": true,
+                  "surchargeMaxPercent": 25.0,
                   "cessPercent": 4.0,
                   "slabs": [
-                    {"from": 0, "to": 300000, "ratePercent": 0.0},
-                    {"from": 300001, "to": 700000, "ratePercent": 5.0},
-                    {"from": 700001, "to": 1000000, "ratePercent": 10.0},
-                    {"from": 1000001, "to": 1200000, "ratePercent": 15.0},
-                    {"from": 1200001, "to": 1500000, "ratePercent": 20.0},
-                    {"from": 1500001, "to": null, "ratePercent": 30.0}
+                    {"from": 0, "to": 400000, "ratePercent": 0.0},
+                    {"from": 400001, "to": 800000, "ratePercent": 5.0},
+                    {"from": 800001, "to": 1200000, "ratePercent": 10.0},
+                    {"from": 1200001, "to": 1600000, "ratePercent": 15.0},
+                    {"from": 1600001, "to": 2000000, "ratePercent": 20.0},
+                    {"from": 2000001, "to": 2400000, "ratePercent": 25.0},
+                    {"from": 2400001, "to": null, "ratePercent": 30.0}
                   ]
                 }
                 """.trimIndent()
             ),
 
-            // 2. Income Tax Old Regime
+            // 2. Income Tax Old Regime (FY 2026-27 / AY 2027-28)
             FinancialRuleEntity(
-                id = "rule_tax_old_regime_fy24_25",
+                id = "rule_tax_old_regime_fy26_27",
                 ruleKey = "TAX_INCOME_OLD_REGIME",
                 category = "TAX_SLAB",
-                title = "Income Tax Slabs — Old Tax Regime",
-                version = 1,
-                effectiveDate = "2024-04-01",
-                effectiveUntil = "2025-03-31",
-                financialYear = "FY 2024-25",
-                assessmentYear = "AY 2025-26",
-                sourceUrl = "https://incometaxindia.gov.in",
-                sourceAuthority = "CBDT / Income Tax Act 1961",
+                title = "Income Tax Slabs — Old Tax Regime (FY 2026-27)",
+                version = 2,
+                effectiveDate = "2026-04-01",
+                effectiveUntil = "2027-03-31",
+                financialYear = "FY 2026-27",
+                assessmentYear = "AY 2027-28",
+                sourceUrl = "https://incometaxindia.gov.in/",
+                sourceAuthority = "CBDT / Income-tax Act, 2025 & Finance Act, 2026",
                 verificationStatus = "ENACTED",
-                lastVerifiedEpochMs = EPOCH_BUDGET_2024_VERIFIED,
-                publishedDate = "2024-04-01",
-                lastSourceVerificationEpochMs = EPOCH_BUDGET_2024_VERIFIED,
+                lastVerifiedEpochMs = EPOCH_TAX_YEAR_2026_27_VERIFIED,
+                publishedDate = "2026-04-01",
+                lastSourceVerificationEpochMs = EPOCH_TAX_YEAR_2026_27_VERIFIED,
                 isStale = false,
                 isActive = true,
-                changeNotes = "Retains Chapter VI-A deductions (80C up to ₹1.5L, 80D up to ₹25k/₹50k), Section 24(b) Home loan interest up to ₹2 Lakhs, and HRA exemption under Section 10(13A).",
+                changeNotes = "Old Regime FY 2026-27 (AY 2027-28): Standard deduction ₹50,000; retains Chapter VI-A deductions (80C ₹1.5L, 80D ₹25k/₹50k, 80CCD(1B) ₹50k, 80TTA ₹10k / 80TTB ₹50k), Section 24(b) self-occupied interest up to ₹2L, HRA u/s 10(13A); Senior (60-79) 0-3L nil & Super Senior (80+) 0-5L nil; 87A rebate ₹12,500 up to ₹5L (no marginal relief); surcharge up to 37% above ₹5 Cr.",
                 contentPayload = """
                 {
                   "regime": "OLD",
+                  "financialYear": "2026-27",
+                  "assessmentYear": "2027-28",
                   "standardDeduction": 50000,
+                  "section87aThreshold": 500000,
+                  "section87aMaxRebate": 12500,
                   "section80cLimit": 150000,
                   "section80dLimit": 25000,
                   "section80dSeniorLimit": 50000,
+                  "section80ccd1bLimit": 50000,
                   "section24bHomeLoanInterestLimit": 200000,
+                  "section80ttaLimit": 10000,
+                  "section80ttbLimit": 50000,
+                  "surchargeMaxPercent": 37.0,
                   "cessPercent": 4.0,
                   "slabs": [
                     {"from": 0, "to": 250000, "ratePercent": 0.0},

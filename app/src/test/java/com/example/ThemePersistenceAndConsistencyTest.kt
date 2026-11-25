@@ -119,7 +119,7 @@ class ThemePersistenceAndConsistencyTest {
     }
 
     @Test
-    fun `NexzyMoneyTheme uses Light mode by default and applies Midnight Indigo primary, Emerald secondary, and Gold tertiary`() {
+    fun `NexzyMoneyTheme uses Light mode by default and applies Electric Blue primary, Emerald secondary, and Lime tertiary`() {
         var resolvedDark = true
         var resolvedMode: ThemeMode? = null
         var lightPrimary = Color.Unspecified
@@ -139,13 +139,13 @@ class ThemePersistenceAndConsistencyTest {
 
         assertFalse(resolvedDark)
         assertEquals(ThemeMode.LIGHT, resolvedMode)
-        assertEquals(Color(0xFF1E2A78), lightPrimary)
-        assertEquals(Color(0xFF0FA968), lightSecondary)
-        assertEquals(Color(0xFFF2B233), lightTertiary)
+        assertEquals(Color(0xFF1B5FD6), lightPrimary)
+        assertEquals(Color(0xFF0D945D), lightSecondary)
+        assertEquals(Color(0xFFB9F36A), lightTertiary)
     }
 
     @Test
-    fun `NexzyMoneyTheme applies Midnight Indigo primary, Emerald secondary, and Gold tertiary in Dark mode`() {
+    fun `NexzyMoneyTheme applies Electric Blue primary, Emerald secondary, and Lime tertiary in Dark mode`() {
         var resolvedDark = false
         var resolvedMode: ThemeMode? = null
         var darkPrimary = Color.Unspecified
@@ -165,9 +165,9 @@ class ThemePersistenceAndConsistencyTest {
 
         assertTrue(resolvedDark)
         assertEquals(ThemeMode.DARK, resolvedMode)
-        assertEquals(Color(0xFF8FA2FF), darkPrimary)
+        assertEquals(Color(0xFF7BB3FF), darkPrimary)
         assertEquals(Color(0xFF35D38F), darkSecondary)
-        assertEquals(Color(0xFFFFC857), darkTertiary)
+        assertEquals(Color(0xFFB9F36A), darkTertiary)
     }
 
     @Test

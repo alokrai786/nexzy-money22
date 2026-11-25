@@ -657,7 +657,8 @@ fun StockAverageCalculatorView(
         }
 
         // C. Standardized Result Card with Chart & Breakdown
-        val resultData = remember(result, purchaseLots, currentMarketPrice, autoExitChargeBreakdown, chargeConfig) {
+        val mutedTextColor = TextMuted
+        val resultData = remember(result, purchaseLots, currentMarketPrice, autoExitChargeBreakdown, chargeConfig, mutedTextColor) {
             val chartSlices = listOf(
                 ChartSlice("Total Invested", result.totalInvestedCapital, FiroziElectric),
                 if (result.unrealizedProfitLoss >= 0) {
@@ -673,14 +674,14 @@ fun StockAverageCalculatorView(
             val breakdownItems = listOf(
                 ResultBreakdownItem("Total Shares Accumulated", "${result.totalShares} Shares", FiroziElectric),
                 ResultBreakdownItem("Weighted Average Purchase Price", "₹${"%.2f".format(result.weightedAveragePurchasePrice)}", Color(0xFFE2E8F0)),
-                ResultBreakdownItem("Total Buy Statutory & Brokerage Charges", CurrencyFormatter.formatInr(result.totalCharges), TextMuted),
+                ResultBreakdownItem("Total Buy Statutory & Brokerage Charges", CurrencyFormatter.formatInr(result.totalCharges), mutedTextColor),
                 ResultBreakdownItem("Average Cost with Charges Basis", "₹${"%.2f".format(result.averageCostWithCharges)}", Color(0xFFFBBF24), isPrimaryHighlight = true),
                 ResultBreakdownItem("Total Capital Invested", CurrencyFormatter.formatInr(result.totalInvestedCapital), FiroziElectric),
                 ResultBreakdownItem("Current Holding Valuation (@ ₹${"%.2f".format(result.currentMarketPrice)})", CurrencyFormatter.formatInr(result.currentHoldingValue), Color(0xFFE2E8F0)),
                 ResultBreakdownItem(
                     "Est. Exit Charges (${chargeConfig.segment.label})",
                     "₹${"%.2f".format(effectiveSellingCharges)} (STT ₹${"%.2f".format(autoExitChargeBreakdown.stt)}, DP ₹${"%.2f".format(autoExitChargeBreakdown.dpCharge)}, GST ₹${"%.2f".format(autoExitChargeBreakdown.gst)})",
-                    TextMuted
+                    mutedTextColor
                 ),
                 ResultBreakdownItem("Break-even Exit Selling Price", "₹${"%.2f".format(result.breakEvenSellingPrice)}", Color(0xFF38BDF8)),
                 ResultBreakdownItem(

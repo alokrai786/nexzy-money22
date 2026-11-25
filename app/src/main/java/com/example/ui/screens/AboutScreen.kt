@@ -349,24 +349,25 @@ fun AboutScreen(
                                 }
                             },
                             enabled = !isSyncing,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = EmeraldLight),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald),
-                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("check_financial_updates_button")
                         ) {
                             if (isSyncing) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(16.dp),
                                     strokeWidth = 2.dp,
-                                    color = EmeraldLight
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.Default.Sync,
                                     contentDescription = "Sync",
-                                    tint = EmeraldLight,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -376,10 +377,11 @@ fun AboutScreen(
 
                         Button(
                             onClick = { showRulesDialog = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = Color(0xFF022C22)),
-                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = ElectricBlueButton, contentColor = Color.White),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("view_rules_registry_button")
                         ) {
                             Icon(
@@ -400,7 +402,7 @@ fun AboutScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "Open Source & Software Transparency",
-                        color = LimeAccent,
+                        color = MaterialTheme.colorScheme.primary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -412,8 +414,8 @@ fun AboutScreen(
                     )
                     OutlinedButton(
                         onClick = { showLicensesDialog = true },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = EmeraldLight),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -441,7 +443,7 @@ fun AboutScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "NexzyMoney provides calculators and educational tools for estimation and planning purposes only. Mutual fund investments are subject to market risks. Please consult a qualified SEBI-registered financial planner or chartered accountant before making real-world financial investments.",
+                        text = "NexzyMoney provides calculators, educational tools, and Nexzy CardMatch credit card comparison for informational and planning purposes only. CardMatch rankings reflect user-entered spending fit rather than guaranteed credit approval or credit scores, with no paid placements. Mutual fund investments are subject to market risks. Please consult a qualified SEBI-registered financial planner or chartered accountant before making real-world financial decisions.",
                         color = TextMuted,
                         fontSize = 11.sp,
                         lineHeight = 15.sp

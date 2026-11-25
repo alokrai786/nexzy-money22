@@ -2,6 +2,7 @@ package com.example.utils
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.security.SecurePrefsProvider
 
 object FavoritesManager {
     private const val PREFS_NAME = "nexzy_money_favorites_prefs"
@@ -15,7 +16,7 @@ object FavoritesManager {
     )
 
     private fun getPrefs(context: Context): SharedPreferences {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return SecurePrefsProvider.getSharedPreferences(context, PREFS_NAME)
     }
 
     fun getFavorites(context: Context): Set<String> {

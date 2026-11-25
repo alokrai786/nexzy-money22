@@ -224,11 +224,12 @@ fun BonusCalculatorView(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Mode Selector (Mode A vs Mode B)
+        val bonusTabScheme = MaterialTheme.colorScheme
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0x1A10B981))
+                .background(bonusTabScheme.surfaceVariant)
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -242,7 +243,7 @@ fun BonusCalculatorView(
                         .weight(1f)
                         .defaultMinSize(minHeight = 48.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (isSelected) EmeraldPrimary else Color.Transparent)
+                        .background(if (isSelected) bonusTabScheme.primary else Color.Transparent)
                         .clickable { activeMode = mode }
                         .padding(horizontal = 8.dp, vertical = 10.dp)
                         .testTag("bonus_mode_${mode.name.lowercase()}"),
@@ -250,7 +251,7 @@ fun BonusCalculatorView(
                 ) {
                     Text(
                         text = title,
-                        color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                        color = if (isSelected) bonusTabScheme.onPrimary else TextSecondary,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 12.5.sp
                     )
@@ -1193,7 +1194,7 @@ fun BonusCalculatorView(
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
                     .testTag("btn_save_statutory_bonus_scenario"),
-                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = Color(0xFF032219)),
+                colors = ButtonDefaults.buttonColors(containerColor = ElectricBlueButton, contentColor = Color.White),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Default.BookmarkBorder, contentDescription = "Save scenario", modifier = Modifier.size(16.dp))
@@ -1314,9 +1315,10 @@ fun BonusCalculatorView(
                             Text("Performance Rating Multiplier", color = TextSecondary, fontSize = 12.sp)
                             Text(
                                 text = "${String.format(Locale.US, "%.2f", compMultiplier)}x (${(compMultiplier * 100).roundToInt()}%)",
-                                color = LimeAccent,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                style = FinancialFigureStyle
                             )
                         }
                         Slider(
@@ -1360,7 +1362,8 @@ fun BonusCalculatorView(
                 }
             }
 
-            val companyStandardData = remember(companyResult, companyStructure, compEligibleMonths, compMultiplier) {
+            val mutedTextColor = TextMuted
+            val companyStandardData = remember(companyResult, companyStructure, compEligibleMonths, compMultiplier, mutedTextColor) {
                 val slices = listOf(
                     ChartSlice("Fixed Bonus", companyResult.fixedBonusComponent.toDouble(), Color(0xFF38BDF8)),
                     ChartSlice("Variable Bonus", companyResult.variableBonusComponent.toDouble(), EmeraldPrimary)
@@ -1421,7 +1424,7 @@ fun BonusCalculatorView(
                             ResultBreakdownItem(
                                 "Basic+DA + Bonus Subtotal (Full Fixed CTC Omitted)",
                                 CurrencyFormatter.formatInr(companyResult.basicPlusDaAndBonusSubtotal, showDecimals = true),
-                                TextMuted
+                                mutedTextColor
                             )
                         )
                     }
@@ -1477,7 +1480,7 @@ fun BonusCalculatorView(
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
                     .testTag("btn_save_company_bonus_scenario"),
-                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = Color(0xFF032219)),
+                colors = ButtonDefaults.buttonColors(containerColor = ElectricBlueButton, contentColor = Color.White),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Default.BookmarkBorder, contentDescription = "Save scenario", modifier = Modifier.size(16.dp))

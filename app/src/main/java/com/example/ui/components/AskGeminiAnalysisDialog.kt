@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import com.example.data.local.AppDatabase
 import com.example.data.repository.AIFeedbackRepository
 import com.example.service.ChatMessage
@@ -77,7 +78,10 @@ fun AskGeminiAnalysisDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            securePolicy = SecureFlagPolicy.SecureOn
+        )
     ) {
         Card(
             modifier = Modifier
@@ -470,13 +474,13 @@ fun AskGeminiAnalysisDialog(
                                             pendingRating = "LIKE"
                                             showFeedbackDialog = true
                                         },
-                                        modifier = Modifier.size(32.dp).testTag("ai_like_button")
+                                        modifier = Modifier.size(48.dp).testTag("ai_like_button")
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.ThumbUp,
                                             contentDescription = "Like response",
-                                            tint = LimeAccent,
-                                            modifier = Modifier.size(16.dp)
+                                            tint = TextLimeHighlight,
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
 
@@ -485,13 +489,13 @@ fun AskGeminiAnalysisDialog(
                                             pendingRating = "DISLIKE"
                                             showFeedbackDialog = true
                                         },
-                                        modifier = Modifier.size(32.dp).testTag("ai_dislike_button")
+                                        modifier = Modifier.size(48.dp).testTag("ai_dislike_button")
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.ThumbDown,
                                             contentDescription = "Dislike response",
-                                            tint = Color(0xFFF87171),
-                                            modifier = Modifier.size(16.dp)
+                                            tint = SemanticError,
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
                                 }
@@ -505,11 +509,14 @@ fun AskGeminiAnalysisDialog(
                                 Button(
                                     onClick = { showShareCardDialog = true },
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFFEC4899),
+                                        containerColor = ElectricBlueButton,
                                         contentColor = Color.White
                                     ),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.weight(1f).testTag("ai_create_share_card_btn")
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("ai_create_share_card_btn")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Share,
@@ -541,10 +548,13 @@ fun AskGeminiAnalysisDialog(
                                         )
                                         PdfReportGenerator.generateAndShareReport(context, reportData)
                                     },
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = LimeAccent),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderEmerald),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.weight(1f).testTag("ai_download_pdf_btn")
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("ai_download_pdf_btn")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.PictureAsPdf,
@@ -552,7 +562,7 @@ fun AskGeminiAnalysisDialog(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Download PDF", fontSize = 12.sp)
+                                    Text("Download PDF", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                             }

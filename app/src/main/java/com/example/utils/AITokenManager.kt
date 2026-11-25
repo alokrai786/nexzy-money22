@@ -2,6 +2,7 @@ package com.example.utils
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.security.SecurePrefsProvider
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -26,7 +27,7 @@ object AITokenManager {
     const val BONUS_SHARE_TOKENS = 3
 
     private fun getPrefs(context: Context): SharedPreferences {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return SecurePrefsProvider.getSharedPreferences(context, PREFS_NAME)
     }
 
     private fun getTodayDateString(): String {

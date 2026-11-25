@@ -78,7 +78,7 @@ class PlayStoreReadinessTest {
             tenureYears = 20
         )
         assertTrue(emi.monthlyEmi > 25_000.0)
-        assertEquals(44, CalculatorType.enabledCalculators.size)
+        assertEquals(45, CalculatorType.enabledCalculators.size)
     }
 
     @Test
@@ -154,6 +154,12 @@ class PlayStoreReadinessTest {
         val favoritesPrefs = context.getSharedPreferences("nexzy_money_favorites_prefs", Context.MODE_PRIVATE)
         assertTrue(favoritesPrefs.contains("favorite_calculator_ids"))
         val tempPdf = File(context.cacheDir, "test_export_delete_check.pdf").apply { writeText("pdf") }
+        val reportSubdirFile = File(File(context.cacheDir, "reports").apply { mkdirs() }, "report_check.pdf").apply {
+            writeText("pdf")
+        }
+        val shareCardSubdirFile = File(File(context.cacheDir, "share_cards").apply { mkdirs() }, "card_check.png").apply {
+            writeText("png")
+        }
 
         val report = AccountDeletionManager.deleteAllLocalData(context)
 
@@ -163,6 +169,8 @@ class PlayStoreReadinessTest {
         assertEquals(0, db.reminderDao().getAllReminders().size)
         assertEquals(0, db.savingsGoalDao().getGoalCount())
         assertFalse(tempPdf.exists())
+        assertFalse(reportSubdirFile.exists())
+        assertFalse(shareCardSubdirFile.exists())
         assertTrue(favoritesPrefs.all.isEmpty())
         assertFalse(favoritesPrefs.contains("favorite_calculator_ids"))
         assertEquals(

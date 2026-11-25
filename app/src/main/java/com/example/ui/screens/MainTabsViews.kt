@@ -87,12 +87,12 @@ fun FavoritesTabScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back to Home",
+                            contentDescription = "Back",
                             tint = TextPrimary
                         )
                     }
                     Text(
-                        text = "Back to Home",
+                        text = "Back",
                         color = TextSecondary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -119,7 +119,7 @@ fun FavoritesTabScreen(
                 OutlinedButton(
                     onClick = onBrowseAllCalculators,
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, GlassBorderEmerald),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
@@ -128,7 +128,7 @@ fun FavoritesTabScreen(
                     Icon(
                         imageVector = Icons.Default.Calculate,
                         contentDescription = null,
-                        tint = if (isDark) EmeraldLight else EmeraldDark,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -142,7 +142,7 @@ fun FavoritesTabScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
-                        tint = if (isDark) EmeraldLight else EmeraldDark,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -183,7 +183,7 @@ fun ProfileTabScreen(
     val coroutineScope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     val isDark = LocalIsDarkTheme.current
-    val brandPurple = if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
+    val brandAccent = MaterialTheme.colorScheme.primary
 
     // Live Firebase Google Authentication State (supports Guest Mode + Signed-In User)
     var currentUser by remember { mutableStateOf(GoogleAuthManager.currentUser) }
@@ -317,7 +317,7 @@ fun ProfileTabScreen(
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = DarkSurfaceElevated,
-                    border = BorderStroke(1.dp, brandPurple.copy(alpha = 0.4f)),
+                    border = BorderStroke(1.dp, brandAccent.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -342,7 +342,7 @@ fun ProfileTabScreen(
                                         if (currentUser != null) {
                                             EmeraldPrimary.copy(alpha = if (isDark) 0.22f else 0.14f)
                                         } else {
-                                            brandPurple.copy(alpha = if (isDark) 0.22f else 0.14f)
+                                            brandAccent.copy(alpha = if (isDark) 0.22f else 0.14f)
                                         }
                                     ),
                                 contentAlignment = Alignment.Center
@@ -350,7 +350,7 @@ fun ProfileTabScreen(
                                 if (currentUser != null) {
                                     Text(
                                         text = (currentUser?.displayName?.take(1) ?: currentUser?.email?.take(1) ?: "U").uppercase(),
-                                        color = EmeraldPrimary,
+                                        color = TextGreen,
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.Black
                                     )
@@ -358,7 +358,7 @@ fun ProfileTabScreen(
                                     Icon(
                                         imageVector = Icons.Default.Person,
                                         contentDescription = "Guest Profile",
-                                        tint = brandPurple,
+                                        tint = brandAccent,
                                         modifier = Modifier.size(22.dp)
                                     )
                                 }
@@ -385,12 +385,12 @@ fun ProfileTabScreen(
                                         color = if (currentUser != null) {
                                             EmeraldPrimary.copy(alpha = 0.18f)
                                         } else {
-                                            brandPurple.copy(alpha = 0.16f)
+                                            brandAccent.copy(alpha = 0.16f)
                                         }
                                     ) {
                                         Text(
                                             text = if (currentUser != null) "Google Synced" else "Local Mode",
-                                            color = if (currentUser != null) EmeraldPrimary else brandPurple,
+                                            color = if (currentUser != null) TextGreen else brandAccent,
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -409,7 +409,7 @@ fun ProfileTabScreen(
                             Icon(
                                 imageVector = Icons.Default.CloudSync,
                                 contentDescription = "Manage Cloud Sync",
-                                tint = EmeraldPrimary,
+                                tint = brandAccent,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -668,7 +668,7 @@ fun ProfileTabScreen(
                             HorizontalDivider(color = DividerColor)
                             ProfileSettingsRow(
                                 icon = Icons.Default.BatterySaver,
-                                iconTint = brandPurple,
+                                iconTint = brandAccent,
                                 title = "Background Delivery Settings (${oemBrand.displayName})",
                                 subtitle = "Allow auto-start & battery exemption so reminders fire on time",
                                 testTag = "profile_oem_battery_row",
@@ -699,7 +699,7 @@ fun ProfileTabScreen(
                     Column(modifier = Modifier.fillMaxWidth()) {
                         ProfileSettingsRow(
                             icon = Icons.Default.Security,
-                            iconTint = brandPurple,
+                            iconTint = brandAccent,
                             title = "App Security & Biometric Lock",
                             subtitle = if (biometricEnabled) {
                                 "Fingerprint/PIN lock active • Tap to configure"
@@ -707,7 +707,7 @@ fun ProfileTabScreen(
                                 "Configure biometric lock, auto-lock & backup PIN"
                             },
                             badgeText = if (biometricEnabled) "Locked" else "Off",
-                            badgeColor = if (biometricEnabled) EmeraldPrimary else TextMuted,
+                            badgeColor = if (biometricEnabled) TextGreen else TextMuted,
                             testTag = "profile_security_row",
                             onClick = onOpenSecuritySettings
                         )
@@ -816,7 +816,7 @@ fun ProfileTabScreen(
 
                         ProfileSettingsRow(
                             icon = Icons.Default.AutoAwesome,
-                            iconTint = brandPurple,
+                            iconTint = brandAccent,
                             title = "AI Financial Advisor",
                             subtitle = "Ask Gemini about wealth planning & tax strategies",
                             testTag = "profile_ai_advisor_row",

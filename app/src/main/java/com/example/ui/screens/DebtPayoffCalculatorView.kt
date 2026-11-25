@@ -153,11 +153,12 @@ fun DebtPayoffCalculatorView(
         ) {
             PayoffDisplayTab.entries.forEach { tab ->
                 val isSelected = selectedTab == tab
+                val debtTabScheme = MaterialTheme.colorScheme
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (isSelected) EmeraldPrimary else Color.Transparent)
+                        .background(if (isSelected) debtTabScheme.primary else Color.Transparent)
                         .clickable { selectedTab = tab }
                         .padding(vertical = 8.dp)
                         .testTag("tab_debt_${tab.name.lowercase()}"),
@@ -165,7 +166,7 @@ fun DebtPayoffCalculatorView(
                 ) {
                     Text(
                         text = tab.title,
-                        color = if (isSelected) Color(0xFF022C22) else TextSecondary,
+                        color = if (isSelected) debtTabScheme.onPrimary else TextSecondary,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 12.sp
                     )
@@ -295,21 +296,24 @@ fun DebtPayoffCalculatorView(
                         editingDebt = null
                         showAddDebtDialog = true
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ElectricBlueButton,
+                        contentColor = Color.White
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.testTag("btn_add_debt")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = null,
-                        tint = Color(0xFF022C22),
+                        tint = Color.White,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Add Debt",
-                        color = Color(0xFF022C22),
+                        color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
                     )
@@ -776,12 +780,12 @@ private fun StrategyDetailCard(
                                     modifier = Modifier
                                         .size(24.dp)
                                         .clip(CircleShape)
-                                        .background(EmeraldPrimary),
+                                        .background(MaterialTheme.colorScheme.primary),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = "${index + 1}",
-                                        color = Color(0xFF022C22),
+                                        color = MaterialTheme.colorScheme.onPrimary,
                                         fontWeight = FontWeight.Black,
                                         fontSize = 11.sp
                                     )
@@ -965,10 +969,13 @@ private fun DebtInputDialog(
                                 )
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ElectricBlueButton,
+                            contentColor = Color.White
+                        ),
                         modifier = Modifier.testTag("btn_save_debt")
                     ) {
-                        Text(text = "Save Debt", color = Color(0xFF022C22), fontWeight = FontWeight.Bold)
+                        Text(text = "Save Debt", color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1051,6 +1058,7 @@ fun DebtReductionTimelineChart(
                 }
             }
 
+            val chartGridColor = MaterialTheme.colorScheme.outlineVariant
             // Canvas Chart
             Box(
                 modifier = Modifier
@@ -1069,7 +1077,7 @@ fun DebtReductionTimelineChart(
                     for (i in 0..gridLevels) {
                         val y = (h * i) / gridLevels
                         drawLine(
-                            color = Color(0x1AFFFFFF),
+                            color = chartGridColor,
                             start = Offset(0f, y),
                             end = Offset(w, y),
                             strokeWidth = 1f

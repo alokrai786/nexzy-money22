@@ -189,7 +189,7 @@ fun RdCalculatorView(
                     }
                 }
 
-                HorizontalDivider(color = Color(0x1AFFFFFF))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 // Input 2: Interest Rate %
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -208,14 +208,15 @@ fun RdCalculatorView(
                             text = "${result.effectiveRatePercent}% p.a.",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF38BDF8)
+                            color = MaterialTheme.colorScheme.primary,
+                            style = FinancialFigureStyle
                         )
                     }
 
                     OutlinedTextField(
                         value = annualRateText,
                         onValueChange = { annualRateText = it },
-                        suffix = { Text("% p.a.", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold) },
+                        suffix = { Text("% p.a.", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) },
                         isError = rateError != null,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
@@ -244,7 +245,7 @@ fun RdCalculatorView(
                     }
                 }
 
-                HorizontalDivider(color = Color(0x1AFFFFFF))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 // Input 3: Tenure (Months / Years Toggle)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -327,7 +328,7 @@ fun RdCalculatorView(
                     }
                 }
 
-                HorizontalDivider(color = Color(0x1AFFFFFF))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 // Senior Citizen Toggle
                 Row(
@@ -428,8 +429,9 @@ fun RdCalculatorView(
             },
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
                 .testTag("btn_save_rd_scenario"),
-            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = Color(0xFF032219)),
+            colors = ButtonDefaults.buttonColors(containerColor = ElectricBlueButton, contentColor = Color.White),
             shape = RoundedCornerShape(12.dp)
         ) {
             Icon(Icons.Default.BookmarkBorder, contentDescription = null, modifier = Modifier.size(16.dp))

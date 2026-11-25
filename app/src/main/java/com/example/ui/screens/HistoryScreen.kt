@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import com.example.data.local.entity.HistoryEntryEntity
 import com.example.data.repository.HistoryRepository
 import com.example.model.CalculatorType
+import com.example.ui.components.NexzyStatusBanner
+import com.example.ui.components.NexzyStatusTone
 import com.example.ui.theme.*
 import com.example.utils.HistoryShareHelper
 import kotlinx.coroutines.launch
@@ -223,10 +225,11 @@ fun HistoryScreen(
         ) {
             // Privacy & Device Storage Disclaimer
             item {
+                val colorScheme = MaterialTheme.colorScheme
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0x1A00F2FE),
-                    border = BorderStroke(1.dp, Color(0x3300F2FE)),
+                    shape = RoundedCornerShape(14.dp),
+                    color = colorScheme.primaryContainer.copy(alpha = if (LocalIsDarkTheme.current) 0.45f else 0.55f),
+                    border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth().testTag("history_privacy_notice")
                 ) {
                     Row(
@@ -236,13 +239,13 @@ fun HistoryScreen(
                         Icon(
                             imageVector = Icons.Default.Lock,
                             contentDescription = null,
-                            tint = FiroziElectric,
+                            tint = colorScheme.primary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "History is stored privately only on this device unless you sign in and turn on cloud sync. It is excluded from system cloud backups.",
-                            color = TextSecondary,
+                            color = colorScheme.onSurface,
                             fontSize = 11.5.sp,
                             lineHeight = 16.sp
                         )
@@ -303,40 +306,15 @@ fun HistoryScreen(
             // Empty State
             if (filteredEntries.isEmpty()) {
                 item {
-                    Column(
+                    NexzyStatusBanner(
+                        tone = NexzyStatusTone.EMPTY,
+                        title = if (searchQuery.isNotBlank()) "No simulations match \"$searchQuery\"" else "No history records yet",
+                        message = "Simulations are recorded when you calculate, save plans, or export reports.",
+                        icon = Icons.Default.History,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 48.dp)
-                            .testTag("history_empty_state"),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(ChipUnselectedBg),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.History,
-                                contentDescription = null,
-                                tint = TextMuted,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
-                        Text(
-                            text = if (searchQuery.isNotBlank()) "No simulations match \"$searchQuery\"" else "No history records yet",
-                            color = TextPrimary,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Simulations are recorded when you calculate, save plans, or export reports.",
-                            color = TextSecondary,
-                            fontSize = 12.sp
-                        )
-                    }
+                            .padding(vertical = 20.dp)
+                            .testTag("history_empty_state")
+                    )
                 }
             } else {
                 // Chronologically grouped history list (Today, Yesterday, Earlier)
@@ -492,8 +470,8 @@ fun HistoryScreen(
                         pendingShareType = null
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = EmeraldPrimary,
-                        contentColor = Color(0xFF022C22)
+                        containerColor = ElectricBlueButton,
+                        contentColor = Color.White
                     )
                 ) {
                     Text("Proceed & Share", fontWeight = FontWeight.Bold)
@@ -602,19 +580,25 @@ private fun HistoryFilterChip(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Surface(
+        onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = if (isSelected) Color(0x3300F2FE) else DarkSurfaceElevated,
-        border = BorderStroke(1.dp, if (isSelected) FiroziElectric else GlassBorderSubtle),
-        modifier = Modifier.clickable { onClick() }
+        color = if (isSelected) colorScheme.primaryContainer else DarkSurfaceElevated,
+        border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) colorScheme.primary else GlassBorderSubtle),
+        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
     ) {
-        Text(
-            text = label,
-            color = if (isSelected) FiroziElectric else TextSecondary,
-            fontSize = 11.5.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = label,
+                color = if (isSelected) colorScheme.onPrimaryContainer else TextSecondary,
+                fontSize = 11.5.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+            )
+        }
     }
 }
 
@@ -698,16 +682,18 @@ private fun HistoryItemCard(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val colorScheme = MaterialTheme.colorScheme
+                    val isDark = LocalIsDarkTheme.current
                     Box(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
                             .background(
                                 when {
-                                    entry.calculatorId.contains("sip") -> EmeraldPrimary.copy(alpha = 0.2f)
-                                    entry.calculatorId.contains("loan") || entry.calculatorId.contains("emi") -> Color(0xFF38BDF8).copy(alpha = 0.2f)
-                                    entry.calculatorId.contains("fire") || entry.calculatorId.contains("retirement") -> Color(0xFFF59E0B).copy(alpha = 0.2f)
-                                    else -> Color(0x3300F2FE)
+                                    entry.calculatorId.contains("sip") -> EmeraldPrimary.copy(alpha = 0.18f)
+                                    entry.calculatorId.contains("loan") || entry.calculatorId.contains("emi") -> colorScheme.primary.copy(alpha = 0.16f)
+                                    entry.calculatorId.contains("fire") || entry.calculatorId.contains("retirement") -> AmberAccent.copy(alpha = 0.18f)
+                                    else -> colorScheme.primary.copy(alpha = 0.14f)
                                 }
                             ),
                         contentAlignment = Alignment.Center
@@ -716,10 +702,10 @@ private fun HistoryItemCard(
                             imageVector = resolvedCalc.icon,
                             contentDescription = resolvedCalc.title,
                             tint = when {
-                                entry.calculatorId.contains("sip") -> EmeraldPrimary
-                                entry.calculatorId.contains("loan") || entry.calculatorId.contains("emi") -> Color(0xFF38BDF8)
-                                entry.calculatorId.contains("fire") || entry.calculatorId.contains("retirement") -> Color(0xFFF59E0B)
-                                else -> FiroziElectric
+                                entry.calculatorId.contains("sip") -> TextGreen
+                                entry.calculatorId.contains("loan") || entry.calculatorId.contains("emi") -> colorScheme.primary
+                                entry.calculatorId.contains("fire") || entry.calculatorId.contains("retirement") -> TextGold
+                                else -> colorScheme.primary
                             },
                             modifier = Modifier.size(18.dp)
                         )
@@ -743,17 +729,17 @@ private fun HistoryItemCard(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(Color(0x3310B981))
+                                        .background(if (isDark) Color(0xFF133326) else Color(0xFFE7F7EF))
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
-                                    Text("Saved", color = EmeraldLight, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    Text("Saved", color = TextGreen, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
 
                         Text(
                             text = "${resolvedCalc.title} • ${resolvedCalc.category.title}",
-                            color = EmeraldLight,
+                            color = colorScheme.primary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -768,16 +754,18 @@ private fun HistoryItemCard(
                     }
                 }
 
-                // Quick Action Buttons
+                // Quick Action Buttons (48dp accessibility targets)
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val colorScheme = MaterialTheme.colorScheme
+                    val isDark = LocalIsDarkTheme.current
                     IconButton(
                         onClick = onToggleFavorite,
-                        modifier = Modifier.size(32.dp).testTag("fav_btn_${entry.id}")
+                        modifier = Modifier.size(48.dp).testTag("fav_btn_${entry.id}")
                     ) {
                         Icon(
                             imageVector = if (entry.isFavorite) Icons.Filled.Star else Icons.Outlined.Star,
                             contentDescription = "Favorite",
-                            tint = if (entry.isFavorite) AmberAccent else TextMuted,
+                            tint = if (entry.isFavorite) TextGold else TextMuted,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -785,7 +773,7 @@ private fun HistoryItemCard(
                     Box {
                         IconButton(
                             onClick = { showShareMenu = true },
-                            modifier = Modifier.size(32.dp).testTag("share_btn_${entry.id}")
+                            modifier = Modifier.size(48.dp).testTag("share_btn_${entry.id}")
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Share,
@@ -800,34 +788,37 @@ private fun HistoryItemCard(
                             onDismissRequest = { showShareMenu = false },
                             modifier = Modifier.background(DarkSurfaceElevated)
                         ) {
+                            val whatsappInk = if (isDark) Color(0xFF4ADE80) else EmeraldAccessibleLight
+                            val pdfInk = TextLimeHighlight
+                            val cardInk = colorScheme.primary
                             DropdownMenuItem(
-                                text = { Text("Share on WhatsApp", color = Color(0xFF25D366)) },
+                                text = { Text("Share on WhatsApp", color = whatsappInk) },
                                 onClick = {
                                     showShareMenu = false
                                     onShare(ShareMode.WHATSAPP)
                                 },
                                 leadingIcon = {
-                                    Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = Color(0xFF25D366))
+                                    Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = whatsappInk)
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Export On-Demand PDF", color = LimeAccent) },
+                                text = { Text("Export On-Demand PDF", color = pdfInk) },
                                 onClick = {
                                     showShareMenu = false
                                     onShare(ShareMode.PDF)
                                 },
                                 leadingIcon = {
-                                    Icon(imageVector = Icons.Default.PictureAsPdf, contentDescription = null, tint = LimeAccent)
+                                    Icon(imageVector = Icons.Default.PictureAsPdf, contentDescription = null, tint = pdfInk)
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Generate Social Image Card", color = Color(0xFFEC4899)) },
+                                text = { Text("Generate Social Image Card", color = cardInk) },
                                 onClick = {
                                     showShareMenu = false
                                     onShare(ShareMode.IMAGE_CARD)
                                 },
                                 leadingIcon = {
-                                    Icon(imageVector = Icons.Default.Image, contentDescription = null, tint = Color(0xFFEC4899))
+                                    Icon(imageVector = Icons.Default.Image, contentDescription = null, tint = cardInk)
                                 }
                             )
                             DropdownMenuItem(
@@ -845,7 +836,7 @@ private fun HistoryItemCard(
 
                     IconButton(
                         onClick = onDelete,
-                        modifier = Modifier.size(32.dp).testTag("delete_btn_${entry.id}")
+                        modifier = Modifier.size(48.dp).testTag("delete_btn_${entry.id}")
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.DeleteOutline,
@@ -896,9 +887,8 @@ private fun HistoryItemCard(
                                 )
                                 Text(
                                     text = value,
+                                    style = FinancialFigureStyle.copy(fontSize = 13.5.sp, fontWeight = FontWeight.Bold),
                                     color = TextPrimary,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -910,13 +900,13 @@ private fun HistoryItemCard(
                                 Icon(
                                     imageVector = Icons.Default.Share,
                                     contentDescription = null,
-                                    tint = FiroziElectric,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Spacer(modifier = Modifier.width(3.dp))
                                 Text(
                                     text = "${entry.shareCount} shares",
-                                    color = FiroziElectric,
+                                    color = MaterialTheme.colorScheme.primary,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -943,8 +933,8 @@ private fun HistoryItemCard(
             ) {
                 Text(
                     text = "Tap to reopen in calculator →",
-                    color = EmeraldLight,
-                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }

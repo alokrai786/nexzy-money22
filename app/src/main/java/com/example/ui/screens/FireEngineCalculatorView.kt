@@ -660,8 +660,8 @@ fun FireEngineCalculatorView(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("input_save_fire_plan_title"),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = EmeraldPrimary,
-                            unfocusedBorderColor = Color(0x33FFFFFF)
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                         )
                     )
                     OutlinedTextField(
@@ -670,8 +670,8 @@ fun FireEngineCalculatorView(
                         label = { Text("Notes (Optional)") },
                         modifier = Modifier.fillMaxWidth().testTag("input_save_fire_plan_notes"),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = EmeraldPrimary,
-                            unfocusedBorderColor = Color(0x33FFFFFF)
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                         )
                     )
                 }
@@ -695,7 +695,7 @@ fun FireEngineCalculatorView(
                             Toast.makeText(context, "FIRE Plan saved locally to Saved Plans!", Toast.LENGTH_SHORT).show()
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = Color(0xFF032219))
+                    colors = ButtonDefaults.buttonColors(containerColor = ElectricBlueButton, contentColor = Color.White)
                 ) {
                     Text("Save", fontWeight = FontWeight.Bold)
                 }
@@ -705,7 +705,7 @@ fun FireEngineCalculatorView(
                     Text("Cancel", color = TextSecondary)
                 }
             },
-            containerColor = DarkSurfaceElevated
+            containerColor = MaterialTheme.colorScheme.surface
         )
     }
 

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -72,6 +73,7 @@ fun RechartsAreaLineChart(
     }
     val isDark = LocalIsDarkTheme.current
     val axisLabelColor = TextSecondary
+    val mutedTextColor = TextMuted
     val centerDotColor = DarkSurfaceElevated
     val gridLineColor = if (isDark) Color(0x1FFFFFFF) else Color(0x1F0F172A)
     val cursorLineColor = if (isDark) Color(0x80FFFFFF) else Color(0x800F172A)
@@ -151,7 +153,7 @@ fun RechartsAreaLineChart(
                     textMeasurer = textMeasurer,
                     text = label,
                     style = TextStyle(
-                        color = TextMuted,
+                        color = mutedTextColor,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Medium
                     ),
@@ -348,6 +350,7 @@ fun RechartsBarChart(
     }
     val isDark = LocalIsDarkTheme.current
     val axisLabelColor = TextSecondary
+    val mutedTextColor = TextMuted
     val gridLineColor = if (isDark) Color(0x1FFFFFFF) else Color(0x1F0F172A)
     val selectionStrokeColor = if (isDark) Color.White else Color(0xFF0F172A)
 
@@ -424,7 +427,7 @@ fun RechartsBarChart(
                     textMeasurer = textMeasurer,
                     text = label,
                     style = TextStyle(
-                        color = TextMuted,
+                        color = mutedTextColor,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Medium
                     ),
@@ -548,6 +551,7 @@ fun RechartsLoanBalanceLineChart(
     val maxLoan = initialPrincipal.coerceAtLeast(1.0) * 1.1
     val isDark = LocalIsDarkTheme.current
     val axisLabelColor = TextSecondary
+    val mutedTextColor = TextMuted
     val gridLineColor = if (isDark) Color(0x1FFFFFFF) else Color(0x1F0F172A)
     val cursorLineColor = if (isDark) Color(0x80FFFFFF) else Color(0x800F172A)
     val activeDotCenterColor = if (isDark) Color.White else DarkSurface
@@ -609,7 +613,7 @@ fun RechartsLoanBalanceLineChart(
                 drawText(
                     textMeasurer = textMeasurer,
                     text = label,
-                    style = TextStyle(color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Medium),
+                    style = TextStyle(color = mutedTextColor, fontSize = 9.sp, fontWeight = FontWeight.Medium),
                     topLeft = Offset(2.dp.toPx(), y - 7.dp.toPx())
                 )
             }
@@ -822,9 +826,9 @@ fun SavingsGrowthVisualization(
             .testTag("savings_growth_recharts_card"),
         cornerRadius = 20.dp,
         borderBrush = Brush.linearGradient(
-            listOf(EmeraldPrimary.copy(alpha = 0.8f), GlassBorderEmerald)
+            listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), GlassBorderSubtle)
         ),
-        backgroundColor = if (isDark) Color(0xF00D1822) else DarkSurfaceElevated
+        backgroundColor = DarkSurfaceElevated
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -841,12 +845,12 @@ fun SavingsGrowthVisualization(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0x3310B981))
+                                .background(MaterialTheme.colorScheme.primaryContainer)
                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = "RECHARTS ENGINE",
-                                color = LimeAccent,
+                                text = "GROWTH VISUALIZER",
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.8.sp
@@ -878,15 +882,15 @@ fun SavingsGrowthVisualization(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(9.dp))
-                            .background(if (chartMode == GrowthChartMode.AREA_CURVE) EmeraldPrimary else Color.Transparent)
+                            .background(if (chartMode == GrowthChartMode.AREA_CURVE) ElectricBlueButton else Color.Transparent)
                             .clickable { chartMode = GrowthChartMode.AREA_CURVE }
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
                             .testTag("chart_mode_curve")
                     ) {
                         Icon(
                             imageVector = Icons.Default.ShowChart,
                             contentDescription = "Area Line",
-                            tint = if (chartMode == GrowthChartMode.AREA_CURVE) Color(0xFF022C22) else TextSecondary,
+                            tint = if (chartMode == GrowthChartMode.AREA_CURVE) Color.White else TextSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -894,15 +898,15 @@ fun SavingsGrowthVisualization(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(9.dp))
-                            .background(if (chartMode == GrowthChartMode.YEARLY_BARS) EmeraldPrimary else Color.Transparent)
+                            .background(if (chartMode == GrowthChartMode.YEARLY_BARS) ElectricBlueButton else Color.Transparent)
                             .clickable { chartMode = GrowthChartMode.YEARLY_BARS }
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
                             .testTag("chart_mode_bars")
                     ) {
                         Icon(
                             imageVector = Icons.Default.BarChart,
                             contentDescription = "Yearly Bars",
-                            tint = if (chartMode == GrowthChartMode.YEARLY_BARS) Color(0xFF022C22) else TextSecondary,
+                            tint = if (chartMode == GrowthChartMode.YEARLY_BARS) Color.White else TextSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -925,7 +929,7 @@ fun SavingsGrowthVisualization(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Total Wealth (Gains + Invested)",
-                        color = if (isDark) EmeraldLight else EmeraldDark,
+                        color = TextGreen,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -995,12 +999,12 @@ fun SavingsGrowthVisualization(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0x33A3E635))
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                            .background(if (isDark) Color(0xFF133326) else Color(0xFFE7F7EF))
+                            .padding(horizontal = 7.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = "Wealth Crossover: Year $crossoverYear",
-                            color = LimeAccent,
+                            color = TextLimeHighlight,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -1039,9 +1043,9 @@ fun LoanAmortizationVisualization(
             .testTag("loan_amortization_recharts_card"),
         cornerRadius = 20.dp,
         borderBrush = Brush.linearGradient(
-            listOf(EmeraldPrimary.copy(alpha = 0.7f), RoseExpense.copy(alpha = 0.4f))
+            listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), GlassBorderSubtle)
         ),
-        backgroundColor = if (isDark) Color(0xF00D1822) else DarkSurfaceElevated
+        backgroundColor = DarkSurfaceElevated
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -1058,12 +1062,12 @@ fun LoanAmortizationVisualization(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0x3310B981))
+                                .background(MaterialTheme.colorScheme.primaryContainer)
                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = "AMORTIZATION SCHEDULE",
-                                color = if (isDark) EmeraldLight else EmeraldDark,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.8.sp
@@ -1095,15 +1099,15 @@ fun LoanAmortizationVisualization(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(9.dp))
-                            .background(if (chartMode == AmortizationChartMode.STACKED_BARS) EmeraldPrimary else Color.Transparent)
+                            .background(if (chartMode == AmortizationChartMode.STACKED_BARS) ElectricBlueButton else Color.Transparent)
                             .clickable { chartMode = AmortizationChartMode.STACKED_BARS }
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
                             .testTag("amortization_mode_bars")
                     ) {
                         Icon(
                             imageVector = Icons.Default.BarChart,
                             contentDescription = "Yearly Payment Bars",
-                            tint = if (chartMode == AmortizationChartMode.STACKED_BARS) Color(0xFF022C22) else TextSecondary,
+                            tint = if (chartMode == AmortizationChartMode.STACKED_BARS) Color.White else TextSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -1111,15 +1115,15 @@ fun LoanAmortizationVisualization(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(9.dp))
-                            .background(if (chartMode == AmortizationChartMode.BALANCE_DECAY) EmeraldPrimary else Color.Transparent)
+                            .background(if (chartMode == AmortizationChartMode.BALANCE_DECAY) ElectricBlueButton else Color.Transparent)
                             .clickable { chartMode = AmortizationChartMode.BALANCE_DECAY }
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
                             .testTag("amortization_mode_decay")
                     ) {
                         Icon(
                             imageVector = Icons.Default.ShowChart,
                             contentDescription = "Balance Decay Curve",
-                            tint = if (chartMode == AmortizationChartMode.BALANCE_DECAY) Color(0xFF022C22) else TextSecondary,
+                            tint = if (chartMode == AmortizationChartMode.BALANCE_DECAY) Color.White else TextSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
