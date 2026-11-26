@@ -1,0 +1,114 @@
+name: Android External Robolectric QA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+jobs:
+  external-robolectric-qa:
+    name: SDK 36 Robolectric & Regression QA
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set Up Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set Up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK Platform 36.1 & Build Tools 36.0.0
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-36.1" "build-tools;36.0.0" "platform-tools"
+
+      - name: Set Up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Cache Robolectric Maven Artifacts
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.16.1-sdk36-${{ runner.os }}
+
+      - name: Verify Gradle Wrapper & Compile Kotlin Sources
+        id: compile
+        run: |
+          chmod +x ./gradlew ./run_qa_tests.sh
+          ./gradlew --version
+          ./gradlew :app:compileDebugKotlin :app:compileDebugUnitTestKotlin --console=plain
+
+      - name: Run 8 Blocked Robolectric Suites via run_qa_tests.sh
+        id: robolectric_8
+        if: steps.compile.outcome == 'success'
+        env:
+          GRADLE_CMD: ./gradlew
+          QA_LOG_DIR: qa-logs/robolectric-8
+        run: |
+          bash ./run_qa_tests.sh
+
+      - name: Rerun 4 Mandatory Regression Suites
+        id: regression_4
+        if: (success() || failure()) && steps.compile.outcome == 'success'
+        run: |
+          mkdir -p qa-logs/regression-4/xml qa-logs/regression-4/html
+          set +e
+          ./gradlew :app:testDebugUnitTest --rerun \
+            --tests "com.example.IncomeTaxEngineTest" \
+            --tests "com.example.FinalRegressionTest" \
+            --tests "com.example.WhatsAppShareHelperTest" \
+            --tests "com.example.FinancialCalculatorsTest" \
+            --console=plain 2>&1 | tee qa-logs/regression-4/regression.log
+          REGRESSION_EXIT="${PIPESTATUS[0]}"
+          set -e
+          echo "REGRESSION_EXIT_CODE=${REGRESSION_EXIT}" > qa-logs/regression-4/exit_code.txt
+          cp app/build/test-results/testDebugUnitTest/TEST-*.xml qa-logs/regression-4/xml/ 2>/dev/null || true
+          cp -r app/build/reports/tests/testDebugUnitTest/* qa-logs/regression-4/html/ 2>/dev/null || true
+          exit "${REGRESSION_EXIT}"
+
+      - name: Publish QA Summary to Job Summary
+        if: always()
+        run: |
+          {
+            echo "## NexzyMoney External Robolectric QA Summary"
+            echo ""
+            if [ -f "qa-logs/robolectric-8/summary.txt" ]; then
+              echo "### 8 Robolectric Suites (run_qa_tests.sh)"
+              echo '```text'
+              cat qa-logs/robolectric-8/summary.txt
+              echo '```'
+            else
+              echo "### 8 Robolectric Suites: summary.txt not generated"
+            fi
+            echo ""
+            if [ -f "qa-logs/regression-4/exit_code.txt" ]; then
+              echo "### 4 Regression Suites"
+              echo '```text'
+              cat qa-logs/regression-4/exit_code.txt
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload QA Logs, Exit Codes, and JUnit XML Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexzymoney-external-qa-evidence-${{ github.run_number }}
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            qa-logs/
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/tests/testDebugUnitTest/
