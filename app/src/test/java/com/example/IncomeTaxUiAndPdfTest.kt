@@ -1,7 +1,11 @@
 package com.example
 
 import android.content.Context
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -35,7 +39,7 @@ import java.math.BigDecimal
  * for the restored FY 2026-27 Income Tax Calculator.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], shadows = [com.example.shadows.ShadowPdfDocument::class])
 class IncomeTaxUiAndPdfTest {
 
     @get:Rule
@@ -56,7 +60,7 @@ class IncomeTaxUiAndPdfTest {
         composeTestRule.onNodeWithTag("calculator_unavailable_notice_${CalculatorType.INCOME_TAX.id}").assertDoesNotExist()
         composeTestRule.onNodeWithTag("income_tax_calculator_view").assertIsDisplayed()
         composeTestRule.onNodeWithTag("tax_year_authority_banner").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("standard_calculator_result_card").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("standard_calculator_result_card").performScrollTo().assertIsDisplayed()
         // Ask AI must remain disabled on Income Tax until server-side credit gateway exists
         composeTestRule.onNodeWithTag("ask_gemini_analysis_btn").assertDoesNotExist()
     }
@@ -97,16 +101,18 @@ class IncomeTaxUiAndPdfTest {
     fun `Validation error banner appears cleanly when HRA exceeds Gross Salary`() {
         composeTestRule.setContent {
             NexzyMoneyTheme(themeMode = ThemeMode.LIGHT) {
-                IncomeTaxCalculatorView()
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    IncomeTaxCalculatorView()
+                }
             }
         }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithTag("tax_input_gross_salary").performTextReplacement("400000")
-        composeTestRule.onNodeWithTag("tax_input_hra").performTextReplacement("500000")
+        composeTestRule.onNodeWithTag("tax_input_gross_salary").performScrollTo().performTextReplacement("400000")
+        composeTestRule.onNodeWithTag("tax_input_hra").performScrollTo().performTextReplacement("500000")
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithTag("income_tax_validation_error").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("income_tax_validation_error").performScrollTo().assertIsDisplayed()
     }
 
     @Test

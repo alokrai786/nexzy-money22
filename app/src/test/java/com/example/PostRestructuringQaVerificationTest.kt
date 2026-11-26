@@ -143,14 +143,26 @@ class PostRestructuringQaVerificationTest {
     }
 
     @Test
-    fun `deep links open Reminders, enabled calculators, and safely block disabled Income Tax`() {
+    fun `deep links open Reminders, enabled Income Tax calculator, and safely ignore unknown IDs`() {
         composeTestRule.setContent {
             NexzyMoneyTheme(themeMode = ThemeMode.LIGHT) {
                 NexzyMoneyApp(initialCalculatorId = "income_tax")
             }
         }
         composeTestRule.waitForIdle()
-        // Disabled Income Tax never opens via deep link; Home stays active
+        // Enabled Income Tax opens cleanly via deep link
+        composeTestRule.onNodeWithTag("calculator_detail_sheet_${CalculatorType.INCOME_TAX.id}").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("income_tax_calculator_view").assertExists()
+    }
+
+    @Test
+    fun `unknown deep link id safely falls back to Home without crashing`() {
+        composeTestRule.setContent {
+            NexzyMoneyTheme(themeMode = ThemeMode.LIGHT) {
+                NexzyMoneyApp(initialCalculatorId = "unknown_nonexistent_calc")
+            }
+        }
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("home_screen").assertIsDisplayed()
     }
 

@@ -406,10 +406,10 @@ object NexzyRemoteConfig {
         expectedFinancialYear: String
     ): TaxConfigLoadResult {
         return try {
-            val json = org.json.JSONObject(jsonStr)
+            val root = SimpleJsonParser(jsonStr).parseObject()
 
-            if (json.has("schema_version") && !json.isNull("schema_version")) {
-                val schemaVersion = json.optInt("schema_version", -1)
+            if (root.containsKey("schema_version") && root["schema_version"] != null) {
+                val schemaVersion = parseJsonInt(root["schema_version"]) ?: -1
                 if (schemaVersion != TaxSlabConfig.SUPPORTED_SCHEMA_VERSION) {
                     val msg = "Tax config schema_version=$schemaVersion != supported ${TaxSlabConfig.SUPPORTED_SCHEMA_VERSION}; reverted to statutory fallback."
                     safeLogW(TAG, msg)
@@ -417,8 +417,8 @@ object NexzyRemoteConfig {
                 }
             }
 
-            if (json.has("financial_year") && !json.isNull("financial_year")) {
-                val fy = json.optString("financial_year", "").trim()
+            if (root.containsKey("financial_year") && root["financial_year"] != null) {
+                val fy = (root["financial_year"] as? String)?.trim() ?: root["financial_year"].toString().trim()
                 if (fy != expectedFinancialYear) {
                     val msg = "Tax config financial_year='$fy' does not match active '$expectedFinancialYear'; reverted to statutory fallback."
                     safeLogW(TAG, msg)
@@ -426,66 +426,74 @@ object NexzyRemoteConfig {
                 }
             }
 
-            val configVersion = json.optString("config_version", fallback.configVersion).ifBlank { fallback.configVersion }
-            val assessmentYear = json.optString("assessment_year", fallback.assessmentYear).ifBlank { fallback.assessmentYear }
-            val effectiveFrom = json.optString("effective_from", fallback.effectiveFrom).ifBlank { fallback.effectiveFrom }
-            val effectiveUntil = json.optString("effective_until", fallback.effectiveUntil).ifBlank { fallback.effectiveUntil }
-            val sourceUrl = json.optString("source_url", fallback.sourceUrl).ifBlank { fallback.sourceUrl }
+            val configVersion = optJsonString(root, "config_version", fallback.configVersion)
+            val assessmentYear = optJsonString(root, "assessment_year", fallback.assessmentYear)
+            val effectiveFrom = optJsonString(root, "effective_from", fallback.effectiveFrom)
+            val effectiveUntil = optJsonString(root, "effective_until", fallback.effectiveUntil)
+            val sourceUrl = optJsonString(root, "source_url", fallback.sourceUrl)
 
-            val stdNew = parseJsonBigDecimal(json, "standard_deduction_new", fallback.standardDeductionNewRegime, BigDecimal.ZERO, BigDecimal("200000.00"))
+            val stdNew = parseJsonBigDecimal(root, "standard_deduction_new", fallback.standardDeductionNewRegime, BigDecimal.ZERO, BigDecimal("200000.00"))
                 ?: return fallbackResult(fallback, "Invalid standard_deduction_new in remote config.")
-            val stdOld = parseJsonBigDecimal(json, "standard_deduction_old", fallback.standardDeductionOldRegime, BigDecimal.ZERO, BigDecimal("200000.00"))
+            val stdOld = parseJsonBigDecimal(root, "standard_deduction_old", fallback.standardDeductionOldRegime, BigDecimal.ZERO, BigDecimal("200000.00"))
                 ?: return fallbackResult(fallback, "Invalid standard_deduction_old in remote config.")
 
-            val rebateNew = parseJsonBigDecimal(json, "rebate_limit_new", fallback.rebateLimitNewRegime87A, BigDecimal.ZERO, BigDecimal("3000000.00"))
+            val rebateNew = parseJsonBigDecimal(root, "rebate_limit_new", fallback.rebateLimitNewRegime87A, BigDecimal.ZERO, BigDecimal("3000000.00"))
                 ?: return fallbackResult(fallback, "Invalid rebate_limit_new in remote config.")
-            val rebateMaxNew = parseJsonBigDecimal(json, "rebate_max_amount_new", fallback.rebateMaxAmountNewRegime87A, BigDecimal.ZERO, BigDecimal("200000.00"))
+            val rebateMaxNew = parseJsonBigDecimal(root, "rebate_max_amount_new", fallback.rebateMaxAmountNewRegime87A, BigDecimal.ZERO, BigDecimal("200000.00"))
                 ?: return fallbackResult(fallback, "Invalid rebate_max_amount_new in remote config.")
-            val rebateMrNew = if (json.has("rebate_marginal_relief_new")) json.optBoolean("rebate_marginal_relief_new", fallback.rebateMarginalReliefNewRegime) else fallback.rebateMarginalReliefNewRegime
+            val rebateMrNew = optJsonBoolean(root, "rebate_marginal_relief_new", fallback.rebateMarginalReliefNewRegime)
 
-            val rebateOld = parseJsonBigDecimal(json, "rebate_limit_old", fallback.rebateLimitOldRegime87A, BigDecimal.ZERO, BigDecimal("1500000.00"))
+            val rebateOld = parseJsonBigDecimal(root, "rebate_limit_old", fallback.rebateLimitOldRegime87A, BigDecimal.ZERO, BigDecimal("1500000.00"))
                 ?: return fallbackResult(fallback, "Invalid rebate_limit_old in remote config.")
-            val rebateMaxOld = parseJsonBigDecimal(json, "rebate_max_amount_old", fallback.rebateMaxAmountOldRegime87A, BigDecimal.ZERO, BigDecimal("100000.00"))
+            val rebateMaxOld = parseJsonBigDecimal(root, "rebate_max_amount_old", fallback.rebateMaxAmountOldRegime87A, BigDecimal.ZERO, BigDecimal("100000.00"))
                 ?: return fallbackResult(fallback, "Invalid rebate_max_amount_old in remote config.")
-            val rebateMrOld = if (json.has("rebate_marginal_relief_old")) json.optBoolean("rebate_marginal_relief_old", fallback.rebateMarginalReliefOldRegime) else fallback.rebateMarginalReliefOldRegime
+            val rebateMrOld = optJsonBoolean(root, "rebate_marginal_relief_old", fallback.rebateMarginalReliefOldRegime)
 
-            val cess = parseJsonBigDecimal(json, "cess_rate", fallback.cessRatePercent, BigDecimal.ZERO, BigDecimal("15.0"))
+            val cess = parseJsonBigDecimal(root, "cess_rate", fallback.cessRatePercent, BigDecimal.ZERO, BigDecimal("15.0"))
                 ?: return fallbackResult(fallback, "Invalid cess_rate in remote config.")
 
-            val newSlabs = if (json.has("new_slabs")) {
-                parseValidatedSlabs(json.optJSONArray("new_slabs"), "New Slab")
+            val newSlabs = if (root.containsKey("new_slabs")) {
+                parseValidatedSlabs(root["new_slabs"] as? List<*>, "New Slab")
                     ?: return fallbackResult(fallback, "Malformed or non-monotonic new_slabs in remote config.")
             } else fallback.newRegimeSlabs
 
-            val oldSlabs = if (json.has("old_slabs")) {
-                parseValidatedSlabs(json.optJSONArray("old_slabs"), "Old Slab")
+            val oldSlabs = if (root.containsKey("old_slabs")) {
+                parseValidatedSlabs(root["old_slabs"] as? List<*>, "Old Slab")
                     ?: return fallbackResult(fallback, "Malformed or non-monotonic old_slabs in remote config.")
             } else fallback.oldRegimeSlabs
 
-            val oldSeniorSlabs = if (json.has("old_senior_slabs")) {
-                parseValidatedSlabs(json.optJSONArray("old_senior_slabs"), "Old Senior Slab")
+            val oldSeniorSlabs = if (root.containsKey("old_senior_slabs")) {
+                parseValidatedSlabs(root["old_senior_slabs"] as? List<*>, "Old Senior Slab")
                     ?: return fallbackResult(fallback, "Malformed or non-monotonic old_senior_slabs in remote config.")
             } else fallback.oldRegimeSeniorSlabs
 
-            val oldSuperSeniorSlabs = if (json.has("old_super_senior_slabs")) {
-                parseValidatedSlabs(json.optJSONArray("old_super_senior_slabs"), "Old Super Senior Slab")
+            val oldSuperSeniorSlabs = if (root.containsKey("old_super_senior_slabs")) {
+                parseValidatedSlabs(root["old_super_senior_slabs"] as? List<*>, "Old Super Senior Slab")
                     ?: return fallbackResult(fallback, "Malformed or non-monotonic old_super_senior_slabs in remote config.")
             } else fallback.oldRegimeSuperSeniorSlabs
 
-            val surchargeTiers = if (json.has("surcharge")) {
-                parseValidatedSurcharges(json.optJSONArray("surcharge"))
+            val surchargeTiers = if (root.containsKey("surcharge")) {
+                parseValidatedSurcharges(root["surcharge"] as? List<*>)
                     ?: return fallbackResult(fallback, "Malformed or non-monotonic surcharge tiers in remote config.")
             } else fallback.surchargeTiers
 
-            val oldSurchargeTiers = if (json.has("old_surcharge")) {
-                parseValidatedSurcharges(json.optJSONArray("old_surcharge"))
+            val oldSurchargeTiers = if (root.containsKey("old_surcharge")) {
+                parseValidatedSurcharges(root["old_surcharge"] as? List<*>)
                     ?: return fallbackResult(fallback, "Malformed or non-monotonic old_surcharge tiers in remote config.")
             } else fallback.oldRegimeSurchargeTiers
 
-            val deductionLimits = parseDeductionLimits(json.optJSONObject("deduction_limits"), fallback.deductionLimits)
+            val deductionLimitsObj = root["deduction_limits"]
+            if (root.containsKey("deduction_limits") && deductionLimitsObj != null && deductionLimitsObj !is Map<*, *>) {
+                return fallbackResult(fallback, "Invalid deduction_limits in remote config.")
+            }
+            val deductionLimits = parseDeductionLimits(deductionLimitsObj as? Map<*, *>, fallback.deductionLimits)
                 ?: return fallbackResult(fallback, "Invalid deduction_limits in remote config.")
 
-            val capitalGainsRates = parseCapitalGainsRates(json.optJSONObject("capital_gains_rates"), fallback.capitalGainsRates)
+            val cgRatesObj = root["capital_gains_rates"]
+            if (root.containsKey("capital_gains_rates") && cgRatesObj != null && cgRatesObj !is Map<*, *>) {
+                return fallbackResult(fallback, "Invalid capital_gains_rates in remote config.")
+            }
+            val capitalGainsRates = parseCapitalGainsRates(cgRatesObj as? Map<*, *>, fallback.capitalGainsRates)
                 ?: return fallbackResult(fallback, "Invalid capital_gains_rates in remote config.")
 
             val parsed = fallback.copy(
@@ -538,38 +546,77 @@ object NexzyRemoteConfig {
         )
     }
 
+    private fun optJsonString(obj: Map<*, *>, key: String, defaultVal: String): String {
+        val value = obj[key] ?: return defaultVal
+        val str = value.toString().trim()
+        return str.ifBlank { defaultVal }
+    }
+
+    private fun optJsonBoolean(obj: Map<*, *>, key: String, defaultVal: Boolean): Boolean {
+        val value = obj[key] ?: return defaultVal
+        return when (value) {
+            is Boolean -> value
+            is String -> value.trim().lowercase().let {
+                when (it) {
+                    "true" -> true
+                    "false" -> false
+                    else -> defaultVal
+                }
+            }
+            else -> defaultVal
+        }
+    }
+
+    private fun parseJsonInt(value: Any?): Int? {
+        return when (value) {
+            is JsonNumber -> value.raw.toBigDecimalOrNull()?.takeIf { it.stripTrailingZeros().scale() <= 0 }?.toInt()
+            is Number -> value.toInt()
+            is String -> value.trim().toIntOrNull()
+            else -> null
+        }
+    }
+
+    private fun valueToBigDecimalOrNull(value: Any?): BigDecimal? {
+        return when (value) {
+            null -> null
+            is JsonNumber -> value.raw.toBigDecimalOrNull()
+            is BigDecimal -> value
+            is Number -> value.toString().toBigDecimalOrNull()
+            is String -> value.trim().toBigDecimalOrNull()
+            else -> null
+        }
+    }
+
     private fun parseJsonBigDecimal(
-        obj: org.json.JSONObject,
+        obj: Map<*, *>,
         key: String,
         defaultVal: BigDecimal,
         min: BigDecimal,
         max: BigDecimal
     ): BigDecimal? {
-        if (!obj.has(key) || obj.isNull(key)) return defaultVal
-        val raw = obj.opt(key)?.toString()?.trim() ?: return null
-        val bd = raw.toBigDecimalOrNull() ?: return null
+        if (!obj.containsKey(key) || obj[key] == null) return defaultVal
+        val bd = valueToBigDecimalOrNull(obj[key]) ?: return null
         return if (bd in min..max) bd else null
     }
 
-    private fun parseValidatedSlabs(arr: org.json.JSONArray?, labelPrefix: String): List<TaxSlabEntry>? {
-        if (arr == null || arr.length() < 2) return null
+    private fun parseValidatedSlabs(arr: List<*>?, labelPrefix: String): List<TaxSlabEntry>? {
+        if (arr == null || arr.size < 2) return null
         val list = mutableListOf<TaxSlabEntry>()
         var previousCap = BigDecimal.ZERO
-        for (i in 0 until arr.length()) {
-            val item = arr.optJSONObject(i) ?: return null
-            val isLast = i == arr.length() - 1
-            val cap: BigDecimal? = if (item.isNull("cap")) {
+        for (i in arr.indices) {
+            val item = arr[i] as? Map<*, *> ?: return null
+            val isLast = i == arr.size - 1
+            val rawCapVal = item["cap"]
+            val cap: BigDecimal? = if (rawCapVal == null) {
                 null
             } else {
-                val rawCap = item.opt("cap")?.toString()?.trim() ?: return null
-                rawCap.toBigDecimalOrNull() ?: return null
+                valueToBigDecimalOrNull(rawCapVal) ?: return null
             }
             if (!isLast && (cap == null || cap <= previousCap)) return null
             if (isLast && cap != null) return null // Final slab must be unbounded
             if (cap != null) previousCap = cap
 
-            val rawRate = item.opt("rate")?.toString()?.trim() ?: return null
-            val rate = rawRate.toBigDecimalOrNull() ?: return null
+            val rate = valueToBigDecimalOrNull(item["rate"]) ?: return null
             if (rate < BigDecimal.ZERO || rate > BigDecimal("60.0")) return null
 
             list.add(TaxSlabEntry(cap, rate, "$labelPrefix ${i + 1} (${rate.stripTrailingZeros().toPlainString()}%)"))
@@ -577,14 +624,14 @@ object NexzyRemoteConfig {
         return list
     }
 
-    private fun parseValidatedSurcharges(arr: org.json.JSONArray?): List<SurchargeTier>? {
-        if (arr == null || arr.length() == 0) return null
+    private fun parseValidatedSurcharges(arr: List<*>?): List<SurchargeTier>? {
+        if (arr == null || arr.isEmpty()) return null
         val list = mutableListOf<SurchargeTier>()
         var previousThreshold = BigDecimal.ZERO
-        for (i in 0 until arr.length()) {
-            val item = arr.optJSONObject(i) ?: return null
-            val threshold = item.opt("threshold")?.toString()?.trim()?.toBigDecimalOrNull() ?: return null
-            val rate = item.opt("rate")?.toString()?.trim()?.toBigDecimalOrNull() ?: return null
+        for (i in arr.indices) {
+            val item = arr[i] as? Map<*, *> ?: return null
+            val threshold = valueToBigDecimalOrNull(item["threshold"]) ?: return null
+            val rate = valueToBigDecimalOrNull(item["rate"]) ?: return null
             if (threshold <= previousThreshold) return null
             if (rate < BigDecimal.ZERO || rate > BigDecimal("50.0")) return null
             previousThreshold = threshold
@@ -593,7 +640,7 @@ object NexzyRemoteConfig {
         return list
     }
 
-    private fun parseDeductionLimits(obj: org.json.JSONObject?, fallback: DeductionLimitsConfig): DeductionLimitsConfig? {
+    private fun parseDeductionLimits(obj: Map<*, *>?, fallback: DeductionLimitsConfig): DeductionLimitsConfig? {
         if (obj == null) return fallback
         val maxCap = BigDecimal("10000000.00")
         val max80C = parseJsonBigDecimal(obj, "max_80c", fallback.max80C, BigDecimal.ZERO, maxCap) ?: return null
@@ -626,7 +673,7 @@ object NexzyRemoteConfig {
         )
     }
 
-    private fun parseCapitalGainsRates(obj: org.json.JSONObject?, fallback: CapitalGainsSpecialRatesConfig): CapitalGainsSpecialRatesConfig? {
+    private fun parseCapitalGainsRates(obj: Map<*, *>?, fallback: CapitalGainsSpecialRatesConfig): CapitalGainsSpecialRatesConfig? {
         if (obj == null) return fallback
         val stcg = parseJsonBigDecimal(obj, "equity_stcg_pct", fallback.equityStcgRatePercent, BigDecimal.ZERO, BigDecimal("50.0")) ?: return null
         val ltcg = parseJsonBigDecimal(obj, "equity_ltcg_pct", fallback.equityLtcgRatePercent, BigDecimal.ZERO, BigDecimal("50.0")) ?: return null
@@ -638,6 +685,174 @@ object NexzyRemoteConfig {
             equityLtcgAnnualExemption = exempt,
             specialCapitalGainsSurchargeCapPercent = surchargeCap
         )
+    }
+
+    private data class JsonNumber(val raw: String) {
+        override fun toString(): String = raw
+    }
+
+    private class SimpleJsonParser(private val src: String) {
+        private var pos = 0
+
+        fun parseObject(): Map<String, Any?> {
+            skipWhitespace()
+            val obj = readObject()
+            skipWhitespace()
+            if (pos != src.length) {
+                throw IllegalArgumentException("Unexpected trailing JSON content at index $pos")
+            }
+            return obj
+        }
+
+        fun parseArray(): List<Any?> {
+            skipWhitespace()
+            val arr = readArray()
+            skipWhitespace()
+            if (pos != src.length) {
+                throw IllegalArgumentException("Unexpected trailing JSON content at index $pos")
+            }
+            return arr
+        }
+
+        private fun readValue(): Any? {
+            skipWhitespace()
+            if (pos >= src.length) throw IllegalArgumentException("Unexpected end of JSON")
+            return when (val c = src[pos]) {
+                '{' -> readObject()
+                '[' -> readArray()
+                '"' -> readString()
+                't' -> readLiteral("true", true)
+                'f' -> readLiteral("false", false)
+                'n' -> readLiteral("null", null)
+                '-', in '0'..'9' -> readNumber()
+                else -> throw IllegalArgumentException("Unexpected character '$c' at index $pos")
+            }
+        }
+
+        private fun readObject(): Map<String, Any?> {
+            expect('{')
+            val map = linkedMapOf<String, Any?>()
+            skipWhitespace()
+            if (peek('}')) {
+                pos++
+                return map
+            }
+            while (true) {
+                skipWhitespace()
+                if (pos >= src.length || src[pos] != '"') {
+                    throw IllegalArgumentException("Expected JSON object key string at index $pos")
+                }
+                val key = readString()
+                skipWhitespace()
+                expect(':')
+                val value = readValue()
+                map[key] = value
+                skipWhitespace()
+                if (peek('}')) {
+                    pos++
+                    return map
+                }
+                expect(',')
+            }
+        }
+
+        private fun readArray(): List<Any?> {
+            expect('[')
+            val list = mutableListOf<Any?>()
+            skipWhitespace()
+            if (peek(']')) {
+                pos++
+                return list
+            }
+            while (true) {
+                list.add(readValue())
+                skipWhitespace()
+                if (peek(']')) {
+                    pos++
+                    return list
+                }
+                expect(',')
+            }
+        }
+
+        private fun readString(): String {
+            expect('"')
+            val sb = StringBuilder()
+            while (pos < src.length) {
+                val ch = src[pos++]
+                when (ch) {
+                    '"' -> return sb.toString()
+                    '\\' -> {
+                        if (pos >= src.length) throw IllegalArgumentException("Unterminated escape sequence")
+                        when (val esc = src[pos++]) {
+                            '"' -> sb.append('"')
+                            '\\' -> sb.append('\\')
+                            '/' -> sb.append('/')
+                            'b' -> sb.append('\b')
+                            'f' -> sb.append('\u000C')
+                            'n' -> sb.append('\n')
+                            'r' -> sb.append('\r')
+                            't' -> sb.append('\t')
+                            'u' -> {
+                                if (pos + 4 > src.length) throw IllegalArgumentException("Invalid unicode escape")
+                                val hex = src.substring(pos, pos + 4)
+                                sb.append(hex.toInt(16).toChar())
+                                pos += 4
+                            }
+                            else -> throw IllegalArgumentException("Invalid JSON escape '\\$esc'")
+                        }
+                    }
+                    else -> sb.append(ch)
+                }
+            }
+            throw IllegalArgumentException("Unterminated JSON string")
+        }
+
+        private fun readNumber(): JsonNumber {
+            val start = pos
+            if (src[pos] == '-') pos++
+            if (pos >= src.length || !src[pos].isDigit()) {
+                throw IllegalArgumentException("Invalid JSON number at index $start")
+            }
+            while (pos < src.length && src[pos].isDigit()) pos++
+            if (pos < src.length && src[pos] == '.') {
+                pos++
+                if (pos >= src.length || !src[pos].isDigit()) {
+                    throw IllegalArgumentException("Invalid JSON fractional number at index $start")
+                }
+                while (pos < src.length && src[pos].isDigit()) pos++
+            }
+            if (pos < src.length && (src[pos] == 'e' || src[pos] == 'E')) {
+                pos++
+                if (pos < src.length && (src[pos] == '+' || src[pos] == '-')) pos++
+                if (pos >= src.length || !src[pos].isDigit()) {
+                    throw IllegalArgumentException("Invalid JSON exponent at index $start")
+                }
+                while (pos < src.length && src[pos].isDigit()) pos++
+            }
+            return JsonNumber(src.substring(start, pos))
+        }
+
+        private fun readLiteral(expected: String, result: Any?): Any? {
+            if (!src.startsWith(expected, pos)) {
+                throw IllegalArgumentException("Invalid JSON literal at index $pos")
+            }
+            pos += expected.length
+            return result
+        }
+
+        private fun skipWhitespace() {
+            while (pos < src.length && src[pos].isWhitespace()) pos++
+        }
+
+        private fun peek(expected: Char): Boolean = pos < src.length && src[pos] == expected
+
+        private fun expect(expected: Char) {
+            if (pos >= src.length || src[pos] != expected) {
+                throw IllegalArgumentException("Expected '$expected' at index $pos")
+            }
+            pos++
+        }
     }
 
     val defaultGstSchedule: List<GstScheduleEntry> = listOf(
@@ -657,17 +872,14 @@ object NexzyRemoteConfig {
         if (jsonStr == DEFAULTS[KEY_GST_RATE_SCHEDULE]) return defaultGstSchedule
 
         return try {
-            val jsonArray = org.json.JSONArray(jsonStr)
+            val jsonArray = SimpleJsonParser(jsonStr).parseArray()
             val list = mutableListOf<GstScheduleEntry>()
-            for (i in 0 until jsonArray.length()) {
-                val obj = jsonArray.getJSONObject(i)
-                val from = obj.getString("effective_from")
-                val to = if (obj.has("effective_to") && !obj.isNull("effective_to")) obj.getString("effective_to") else null
-                val ratesArray = obj.getJSONArray("rates")
-                val ratesList = mutableListOf<Double>()
-                for (j in 0 until ratesArray.length()) {
-                    ratesList.add(ratesArray.getDouble(j))
-                }
+            for (entry in jsonArray) {
+                val obj = entry as? Map<*, *> ?: continue
+                val from = obj["effective_from"]?.toString()?.takeIf { it.isNotBlank() } ?: continue
+                val to = obj["effective_to"]?.toString()?.takeIf { it.isNotBlank() }
+                val ratesArray = obj["rates"] as? List<*> ?: continue
+                val ratesList = ratesArray.mapNotNull { valueToBigDecimalOrNull(it)?.toDouble() }
                 list.add(GstScheduleEntry(effectiveFrom = from, effectiveTo = to, rates = ratesList))
             }
             if (list.isNotEmpty()) list else defaultGstSchedule

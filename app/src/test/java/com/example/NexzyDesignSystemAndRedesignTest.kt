@@ -126,7 +126,7 @@ class NexzyDesignSystemAndRedesignTest {
     }
 
     @Test
-    fun `home screen popular calculators renders 5 active tools, excludes Income Tax, and omits home_card_match_entry`() {
+    fun `home screen popular calculators renders 5 active quick-picks and omits home_card_match_entry`() {
         var selectedCalc: CalculatorType? = null
 
         composeTestRule.setContent {
@@ -148,12 +148,12 @@ class NexzyDesignSystemAndRedesignTest {
         composeTestRule.onNodeWithTag("home_featured_tile_fire_engine").assertExists()
         composeTestRule.onNodeWithTag("home_featured_tile_debt_snowball").assertExists()
 
-        // Expand search overlay to reveal the 5 active popular calculators
+        // Expand search overlay to reveal the 5 active popular quick-picks
         composeTestRule.onNodeWithTag("home_search_icon_button").performClick()
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag("home_search_popular_section").assertIsDisplayed()
-        // Disabled Income Tax must never be surfaced
+        // Popular quick-picks list renders the 5 designated tools (Income Tax is searchable by query, not in the 5 popular quick-picks)
         composeTestRule.onNodeWithTag("home_search_result_${CalculatorType.INCOME_TAX.id}").assertDoesNotExist()
 
         // Verify all 5 enabled popular calculators exist and remain clickable
