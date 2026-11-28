@@ -59,6 +59,31 @@ jobs:
         run: |
           bash ./run_qa_tests.sh
 
+      - name: Run Home Redesign Navigation & Category Mapping Tests (Prompt 8D)
+        id: home_redesign_qa
+        if: (success() || failure()) && steps.compile.outcome == 'success'
+        run: |
+          mkdir -p qa-logs/home-redesign/xml qa-logs/home-redesign/html
+          set +e
+          ./gradlew :app:testDebugUnitTest --rerun \
+            --tests "com.example.HomeRedesignNavigationUiTest" \
+            --tests "com.example.HomeSixCategoryMappingTest" \
+            --console=plain 2>&1 | tee qa-logs/home-redesign/home-redesign.log
+          HOME_EXIT="${PIPESTATUS[0]}"
+          set -e
+          cp app/build/test-results/testDebugUnitTest/TEST-com.example.HomeRedesignNavigationUiTest.xml qa-logs/home-redesign/xml/ 2>/dev/null || true
+          cp app/build/test-results/testDebugUnitTest/TEST-com.example.HomeSixCategoryMappingTest.xml qa-logs/home-redesign/xml/ 2>/dev/null || true
+          cp -r app/build/reports/tests/testDebugUnitTest/* qa-logs/home-redesign/html/ 2>/dev/null || true
+          if [ "${HOME_EXIT}" -eq 0 ]; then
+            echo "HOME_REDESIGN_STATUS=PASS" > qa-logs/home-redesign/exit_code.txt
+          elif grep -qE "MavenArtifactFetcher|HTTP response code: 429|Could not GET|Could not resolve" qa-logs/home-redesign/home-redesign.log; then
+            echo "HOME_REDESIGN_STATUS=BLOCKED" > qa-logs/home-redesign/exit_code.txt
+          else
+            echo "HOME_REDESIGN_STATUS=FAIL" > qa-logs/home-redesign/exit_code.txt
+          fi
+          echo "HOME_REDESIGN_EXIT_CODE=${HOME_EXIT}" >> qa-logs/home-redesign/exit_code.txt
+          exit "${HOME_EXIT}"
+
       - name: Rerun 4 Mandatory Regression Suites
         id: regression_4
         if: (success() || failure()) && steps.compile.outcome == 'success'
@@ -91,6 +116,15 @@ jobs:
               echo '```'
             else
               echo "### 8 Robolectric Suites: summary.txt not generated"
+            fi
+            echo ""
+            if [ -f "qa-logs/home-redesign/exit_code.txt" ]; then
+              echo "### Home Redesign Tests (Prompt 8D)"
+              echo '```text'
+              cat qa-logs/home-redesign/exit_code.txt
+              echo '```'
+            else
+              echo "### Home Redesign Tests: exit_code.txt not generated"
             fi
             echo ""
             if [ -f "qa-logs/regression-4/exit_code.txt" ]; then

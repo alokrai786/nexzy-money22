@@ -351,7 +351,7 @@ fun LumpsumCalculatorView(
                             color = TextPrimary
                         )
                         Text(
-                            text = "Budget 2024: 12.5% tax on gains above ₹1.25 Lakh + 4% cess",
+                            text = "Current Rules: 12.5% tax on gains above ₹1.25 Lakh + 4% cess",
                             fontSize = 11.sp,
                             color = TextSecondary
                         )

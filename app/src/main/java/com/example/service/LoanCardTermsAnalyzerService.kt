@@ -497,6 +497,27 @@ $schemaBlock
                     message = "Please upload smaller images or fewer pages (up to 3 files), or paste the agreement text instead."
                 )
             }
+            raw.contains("429") ||
+                raw.contains("RESOURCE_EXHAUSTED", ignoreCase = true) ||
+                raw.contains("quota", ignoreCase = true) -> {
+                TermsAnalysisOutcome.Error(
+                    code = TermsAnalysisErrorCode.SERVICE_ERROR,
+                    title = "AI service busy",
+                    message = "The AI service is temporarily handling too many requests. Please wait a moment and try again."
+                )
+            }
+            raw.contains("404") ||
+                raw.contains("NOT_FOUND", ignoreCase = true) ||
+                (raw.contains("model", ignoreCase = true) &&
+                    (raw.contains("unsupported", ignoreCase = true) ||
+                        raw.contains("not available", ignoreCase = true) ||
+                        raw.contains("not found", ignoreCase = true))) -> {
+                TermsAnalysisOutcome.Error(
+                    code = TermsAnalysisErrorCode.SERVICE_ERROR,
+                    title = "AI model unavailable",
+                    message = "The document explanation model is temporarily unavailable. Please try again later."
+                )
+            }
             raw.contains("App Check", ignoreCase = true) || raw.contains("403") -> {
                 TermsAnalysisOutcome.Error(
                     code = TermsAnalysisErrorCode.SERVICE_ERROR,

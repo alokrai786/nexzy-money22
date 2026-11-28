@@ -113,7 +113,7 @@ enum class CampaignPack(
     TAX_AND_WEALTH(
         id = "tax_wealth",
         title = "Tax & Wealth Optimization",
-        headline = "Budget 2024 Regimes, Capital Gains & High Alpha",
+        headline = "FY 2026-27 Regimes, Capital Gains & High Alpha",
         culturalHook = "📊 CBIC Compliant & Capital Preservation",
         promotionalChannels = "Tax season guides, CA forums & salaried investor groups",
         audienceTarget = "Taxpayers optimizing 80C/10(13A), equity investors & business owners",

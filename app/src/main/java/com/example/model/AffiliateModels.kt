@@ -22,12 +22,24 @@ data class AffiliatePartnerOffer(
     val description: String,
     val keyPerks: List<String>,
     val ctaText: String,
-    val promoCode: String = "NEXZYFREE",
+    val promoCode: String = "",
+    val partnerUrl: String? = null,
+    val isIntegrationActive: Boolean = false,
     val accentColor: Color = Color(0xFF10B981),
     val disclaimerText: String = "SEBI / RBI Regulated Partner • Zero fee charged by NexzyMoney"
-)
+) {
+    val hasVerifiedDestination: Boolean
+        get() = isIntegrationActive &&
+            !partnerUrl.isNullOrBlank() &&
+            partnerUrl.startsWith("https://", ignoreCase = true)
+}
 
 object AffiliateRepository {
+    /**
+     * Global release gate for affiliate partner placements.
+     * Kept false until contracted partner URLs and regulatory disclosures are verified.
+     */
+    const val isAffiliateEnabled: Boolean = false
     val featuredOffers = listOf(
         AffiliatePartnerOffer(
             id = "zerodha_coin_direct_sip",
@@ -120,6 +132,14 @@ object AffiliateRepository {
             accentColor = Color(0xFF38BDF8)
         )
     )
+
+    val activeOffers: List<AffiliatePartnerOffer>
+        get() = if (isAffiliateEnabled) featuredOffers.filter { it.hasVerifiedDestination } else emptyList()
+
+    fun getActiveOfferForCalculator(calculatorType: CalculatorType): AffiliatePartnerOffer? {
+        if (!isAffiliateEnabled) return null
+        return getOfferForCalculator(calculatorType).takeIf { it.hasVerifiedDestination }
+    }
 
     fun getOfferForCalculator(calculatorType: CalculatorType): AffiliatePartnerOffer {
         return when (calculatorType) {

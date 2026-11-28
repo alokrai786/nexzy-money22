@@ -94,7 +94,9 @@ fun CurrencyConverterView(
 
     // Affiliate Sheet
     var showAffiliateSheet by remember { mutableStateOf(false) }
-    val affiliateOffer = remember { AffiliateRepository.featuredOffers[4] } // Zero Forex Card offer
+    val affiliateOffer = remember {
+        AffiliateRepository.getActiveOfferForCalculator(com.example.model.CalculatorType.CURRENCY_CONVERTER)
+    }
 
     // Dialog for PDF Export
     var showPdfReportDialog by remember { mutableStateOf(false) }
@@ -369,47 +371,49 @@ fun CurrencyConverterView(
                             }
                         }
 
-                        // Forex Markup Card Alert (Affiliate hook)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0x1F38BDF8))
-                                .border(1.dp, Color(0x3338BDF8), RoundedCornerShape(10.dp))
-                                .clickable { showAffiliateSheet = true }
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.CreditCard,
-                                        contentDescription = null,
-                                        tint = Color(0xFF38BDF8),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
+                        // Forex Markup Card Alert (Affiliate hook — rendered only when partner destination is verified)
+                        if (affiliateOffer != null) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0x1F38BDF8))
+                                    .border(1.dp, Color(0x3338BDF8), RoundedCornerShape(10.dp))
+                                    .clickable { showAffiliateSheet = true }
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Default.CreditCard,
+                                            contentDescription = null,
+                                            tint = Color(0xFF38BDF8),
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "Forex Card Fee Comparison",
+                                            color = Color(0xFF38BDF8),
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "Forex Card Fee Comparison",
-                                        color = Color(0xFF38BDF8),
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp
+                                        text = "Standard bank card markup (3.5% + GST): ₹${decimalFormat.format(standardBankCharges)}.",
+                                        color = TextSecondary,
+                                        fontSize = 11.sp
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "Standard bank card markup (3.5% + GST): ₹${decimalFormat.format(standardBankCharges)}. Save this 100% with a Zero-Forex Card!",
-                                    color = TextSecondary,
-                                    fontSize = 11.sp
+                                Icon(
+                                    imageVector = Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = Color(0xFF38BDF8),
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = Color(0xFF38BDF8),
-                                modifier = Modifier.size(18.dp)
-                            )
                         }
                     }
                 }
@@ -1014,10 +1018,12 @@ fun CurrencyConverterView(
         }
 
         // Strategic Partner Offer Banner (Zero Forex Card)
-        AffiliateContextualCard(
-            offer = affiliateOffer,
-            customTitle = "✈️ Save 3.5% + GST on Overseas Spends with Zero-Forex Card"
-        )
+        if (affiliateOffer != null) {
+            AffiliateContextualCard(
+                offer = affiliateOffer,
+                customTitle = affiliateOffer.title
+            )
+        }
     }
 
     // Custom Exchange Rate Dialog
@@ -1097,7 +1103,7 @@ fun CurrencyConverterView(
     }
 
     // Affiliate Sheet
-    if (showAffiliateSheet) {
+    if (showAffiliateSheet && affiliateOffer != null) {
         AffiliateOfferDetailSheet(
             offer = affiliateOffer,
             onDismiss = { showAffiliateSheet = false }

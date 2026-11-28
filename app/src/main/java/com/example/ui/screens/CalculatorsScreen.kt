@@ -29,8 +29,10 @@ import com.example.data.repository.HistoryRepository
 import com.example.model.CalculatorCategory
 import com.example.model.CalculatorType
 import com.example.model.CampaignPack
+import com.example.model.ExploreCategory
 import com.example.model.ToolsGroupCategory
 import com.example.ui.components.CalculatorCardItem
+import com.example.ui.components.CalculatorsFaqSection
 import com.example.ui.components.GlassCard
 import com.example.ui.components.NexzyStatusBanner
 import com.example.ui.components.NexzyStatusTone
@@ -45,12 +47,14 @@ fun CalculatorsScreen(
     initialCampaign: CampaignPack? = null,
     initialCategory: CalculatorCategory? = null,
     initialToolsGroup: ToolsGroupCategory? = null,
+    initialSixCategory: ExploreCategory? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember(initialCategory) { mutableStateOf<CalculatorCategory?>(initialCategory) }
     var selectedToolsGroup by remember(initialToolsGroup) { mutableStateOf<ToolsGroupCategory?>(initialToolsGroup) }
+    var selectedSixCategory by remember(initialSixCategory) { mutableStateOf<ExploreCategory?>(initialSixCategory) }
     var selectedCampaign by remember(initialCampaign) { mutableStateOf(initialCampaign) }
     var showComparisonSheet by remember { mutableStateOf(false) }
     val isDark = LocalIsDarkTheme.current
@@ -65,12 +69,29 @@ fun CalculatorsScreen(
             .distinct()
             .take(4)
     }
-    val groupedTools = remember { CalculatorType.groupedForTools(includeDisabled = false) }
+    val sixCategoryGroups = remember { CalculatorType.groupedForSixCategories(includeDisabled = false) }
 
-    val filteredList = remember(searchQuery, selectedCategory, selectedToolsGroup, selectedCampaign, favoriteIds) {
-        CalculatorType.enabledCalculators.filter { calc ->
+    val filteredList = remember(
+        searchQuery,
+        selectedCategory,
+        selectedToolsGroup,
+        selectedSixCategory,
+        selectedCampaign,
+        favoriteIds
+    ) {
+        val baseList = if (selectedSixCategory != null &&
+            selectedCampaign == null &&
+            selectedToolsGroup == null &&
+            selectedCategory == null
+        ) {
+            CalculatorType.orderedForExploreCategory(selectedSixCategory!!, includeDisabled = false)
+        } else {
+            CalculatorType.enabledCalculators
+        }
+        baseList.filter { calc ->
             val matchesCampaign = selectedCampaign == null || selectedCampaign!!.activeCalculators.contains(calc)
             val matchesToolsGroup = selectedToolsGroup == null || calc.toolsGroup == selectedToolsGroup
+            val matchesSixCategory = selectedSixCategory == null || calc.exploreCategory == selectedSixCategory
             val matchesCategory = when {
                 selectedCategory == null -> true
                 selectedCategory == CalculatorCategory.ALL -> true
@@ -82,15 +103,23 @@ fun CalculatorsScreen(
                 calc.shortName.contains(searchQuery, ignoreCase = true) ||
                 calc.shortDesc.contains(searchQuery, ignoreCase = true) ||
                 calc.category.title.contains(searchQuery, ignoreCase = true) ||
+                calc.exploreCategory.title.contains(searchQuery, ignoreCase = true) ||
                 calc.toolsGroup.title.contains(searchQuery, ignoreCase = true) ||
                 calc.id.contains(searchQuery, ignoreCase = true)
-            matchesCampaign && matchesToolsGroup && matchesCategory && matchesSearch
+            matchesCampaign && matchesToolsGroup && matchesSixCategory && matchesCategory && matchesSearch
         }
     }
-    val isGroupedDefaultMode = remember(searchQuery, selectedCategory, selectedToolsGroup, selectedCampaign) {
+    val isGroupedDefaultMode = remember(
+        searchQuery,
+        selectedCategory,
+        selectedToolsGroup,
+        selectedSixCategory,
+        selectedCampaign
+    ) {
         searchQuery.isBlank() &&
             (selectedCategory == null || selectedCategory == CalculatorCategory.ALL) &&
             selectedToolsGroup == null &&
+            selectedSixCategory == null &&
             selectedCampaign == null
     }
     val visibleFavoriteCount = remember(favoriteIds) {
@@ -113,7 +142,8 @@ fun CalculatorsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = horizontalPadding),
+                .padding(horizontal = horizontalPadding)
+                .testTag("calculators_lazy_column"),
             contentPadding = PaddingValues(top = 16.dp, bottom = 80.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -126,7 +156,7 @@ fun CalculatorsScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "TOOLS • CALCULATE. COMPARE. OPTIMIZE. GROW.",
+                        text = "CALCULATORS • CALCULATE. COMPARE. OPTIMIZE. GROW.",
                         color = TextLimeHighlight,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -135,19 +165,22 @@ fun CalculatorsScreen(
                     Text(
                         text = when {
                             selectedCampaign != null -> selectedCampaign!!.title
+                            selectedSixCategory != null -> selectedSixCategory!!.title
                             selectedToolsGroup != null -> selectedToolsGroup!!.title
                             selectedCategory != null && selectedCategory != CalculatorCategory.ALL -> selectedCategory!!.title
-                            else -> "Financial Tools (${CalculatorType.enabledCalculators.size})"
+                            else -> "Financial Calculators (${CalculatorType.enabledCalculators.size})"
                         },
                         color = colorScheme.onBackground,
                         fontSize = 24.sp,
-                        fontWeight = FontWeight.Black
+                        fontWeight = FontWeight.Black,
+                        modifier = Modifier.testTag("calculators_screen_title")
                     )
                     Text(
                         text = when {
                             selectedCampaign != null -> selectedCampaign!!.headline
+                            selectedSixCategory != null -> selectedSixCategory!!.subtitle
                             selectedToolsGroup != null -> selectedToolsGroup!!.subtitle
-                            else -> "Organized into 5 intuitive categories across investments, loans, salary & tax, retirement, and gold."
+                            else -> "Organized into 6 intuitive categories across GenZ finance, loans & EMI, SIP & mutual funds, tax & salary, retirement, and business."
                         },
                         color = colorScheme.onSurfaceVariant,
                         fontSize = 13.sp
@@ -246,7 +279,7 @@ fun CalculatorsScreen(
                 }
             }
 
-            // 5-Category Tools Discovery Filter Chips
+            // 6-Category Discovery Filter Chips (unified with Home Explore Calculators)
             item {
                 Column(
                     modifier = Modifier
@@ -255,7 +288,7 @@ fun CalculatorsScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "BROWSE BY GOAL",
+                        text = "BROWSE BY CATEGORY",
                         color = colorScheme.onSurfaceVariant,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -268,7 +301,10 @@ fun CalculatorsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val isAllToolsSelected = selectedToolsGroup == null && selectedCategory == null && selectedCampaign == null
+                        val isAllToolsSelected = selectedSixCategory == null &&
+                            selectedToolsGroup == null &&
+                            selectedCategory == null &&
+                            selectedCampaign == null
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = if (isAllToolsSelected) colorScheme.primaryContainer else colorScheme.surface,
@@ -277,7 +313,9 @@ fun CalculatorsScreen(
                                 color = if (isAllToolsSelected) colorScheme.primary else colorScheme.outlineVariant
                             ),
                             modifier = Modifier
+                                .defaultMinSize(minHeight = 40.dp)
                                 .clickable {
+                                    selectedSixCategory = null
                                     selectedToolsGroup = null
                                     selectedCategory = null
                                     selectedCampaign = null
@@ -289,13 +327,13 @@ fun CalculatorsScreen(
                                 color = if (isAllToolsSelected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
                                 fontSize = 12.sp,
                                 fontWeight = if (isAllToolsSelected) FontWeight.Bold else FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
                             )
                         }
 
-                        ToolsGroupCategory.entries.sortedBy { it.sortOrder }.forEach { group ->
-                            val isSelected = selectedToolsGroup == group
-                            val groupCount = CalculatorType.enabledCalculators.count { it.toolsGroup == group }
+                        ExploreCategory.entries.sortedBy { it.sortOrder }.forEach { category ->
+                            val isSelected = selectedSixCategory == category
+                            val groupCount = CalculatorType.enabledCalculators.count { it.exploreCategory == category }
                             Surface(
                                 shape = RoundedCornerShape(18.dp),
                                 color = if (isSelected) colorScheme.primaryContainer else colorScheme.surface,
@@ -304,66 +342,51 @@ fun CalculatorsScreen(
                                     color = if (isSelected) colorScheme.primary else colorScheme.outlineVariant
                                 ),
                                 modifier = Modifier
+                                    .defaultMinSize(minHeight = 40.dp)
                                     .clickable {
-                                        selectedToolsGroup = if (isSelected) null else group
+                                        selectedSixCategory = if (isSelected) null else category
+                                        selectedToolsGroup = null
                                         selectedCategory = null
                                         selectedCampaign = null
                                     }
-                                    .testTag("tools_group_chip_${group.name.lowercase()}")
+                                    .testTag("explore_category_chip_${category.id}")
                             ) {
                                 Text(
-                                    text = "${group.title} ($groupCount)",
+                                    text = "${category.title} ($groupCount)",
                                     color = if (isSelected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
                                     fontSize = 12.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
                                 )
                             }
                         }
-                    }
-                }
-            }
 
-            // Category Filter Chips (compatibility preserved)
-            item {
-                Row(
-                    modifier = Modifier
-                        .widthIn(max = 840.dp)
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val categoryOptions = listOf(
-                        CalculatorCategory.ALL,
-                        CalculatorCategory.INVESTING,
-                        CalculatorCategory.LOANS_TAX,
-                        CalculatorCategory.GOLD,
-                        CalculatorCategory.CAREER_GOALS
-                    )
-                    categoryOptions.forEach { cat ->
-                        val isCatSelected = (selectedCategory == cat) || (cat == CalculatorCategory.ALL && selectedCategory == null && selectedToolsGroup == null && selectedCampaign == null)
+                        // Favorites Pill
+                        val isFavSelected = selectedCategory == CalculatorCategory.FAVORITES
+                        val favAccent = TextGold
                         Surface(
                             shape = RoundedCornerShape(18.dp),
-                            color = if (isCatSelected) colorScheme.secondaryContainer else colorScheme.surface,
+                            color = if (isFavSelected) favAccent.copy(alpha = 0.18f) else colorScheme.surface,
                             border = androidx.compose.foundation.BorderStroke(
-                                width = if (isCatSelected) 1.5.dp else 1.dp,
-                                color = if (isCatSelected) colorScheme.primary else colorScheme.outlineVariant
+                                width = if (isFavSelected) 1.5.dp else 1.dp,
+                                color = if (isFavSelected) favAccent else colorScheme.outlineVariant
                             ),
                             modifier = Modifier
+                                .defaultMinSize(minHeight = 40.dp)
                                 .clickable {
+                                    selectedCategory = CalculatorCategory.FAVORITES
                                     selectedCampaign = null
                                     selectedToolsGroup = null
-                                    selectedCategory = if (cat == CalculatorCategory.ALL) null else cat
+                                    selectedSixCategory = null
                                 }
-                                .testTag("category_chip_${cat.name.lowercase()}")
+                                .testTag("campaign_chip_favorites")
                         ) {
                             Text(
-                                text = cat.title,
-                                color = if (isCatSelected) colorScheme.onSecondaryContainer else colorScheme.onSurfaceVariant,
+                                text = "★ Favorites ($visibleFavoriteCount)",
+                                color = if (isFavSelected) favAccent else colorScheme.onSurfaceVariant,
                                 fontSize = 12.sp,
-                                fontWeight = if (isCatSelected) FontWeight.Bold else FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                fontWeight = if (isFavSelected) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
                             )
                         }
                     }
@@ -393,7 +416,10 @@ fun CalculatorsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val isAllSelected = selectedCampaign == null && selectedCategory == null && selectedToolsGroup == null
+                        val isAllSelected = selectedCampaign == null &&
+                            selectedCategory == null &&
+                            selectedToolsGroup == null &&
+                            selectedSixCategory == null
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = if (isAllSelected) colorScheme.primaryContainer else colorScheme.surface,
@@ -406,6 +432,7 @@ fun CalculatorsScreen(
                                     selectedCampaign = null
                                     selectedCategory = null
                                     selectedToolsGroup = null
+                                    selectedSixCategory = null
                                 }
                                 .testTag("campaign_chip_all")
                         ) {
@@ -438,6 +465,7 @@ fun CalculatorsScreen(
                                         selectedCampaign = pack
                                         selectedCategory = null
                                         selectedToolsGroup = null
+                                        selectedSixCategory = null
                                     }
                                     .testTag("campaign_chip_${pack.id}")
                             ) {
@@ -460,33 +488,6 @@ fun CalculatorsScreen(
                                     )
                                 }
                             }
-                        }
-
-                        // Favorites Pill
-                        val isFavSelected = selectedCategory == CalculatorCategory.FAVORITES
-                        val favAccent = TextGold
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = if (isFavSelected) favAccent.copy(alpha = 0.18f) else colorScheme.surface,
-                            border = androidx.compose.foundation.BorderStroke(
-                                width = if (isFavSelected) 1.5.dp else 1.dp,
-                                color = if (isFavSelected) favAccent else colorScheme.outlineVariant
-                            ),
-                            modifier = Modifier
-                                .clickable {
-                                    selectedCategory = CalculatorCategory.FAVORITES
-                                    selectedCampaign = null
-                                    selectedToolsGroup = null
-                                }
-                                .testTag("campaign_chip_favorites")
-                        ) {
-                            Text(
-                                text = "★ Favorites ($visibleFavoriteCount)",
-                                color = if (isFavSelected) favAccent else colorScheme.onSurfaceVariant,
-                                fontSize = 12.sp,
-                                fontWeight = if (isFavSelected) FontWeight.Bold else FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                            )
                         }
                     }
                 }
@@ -681,16 +682,16 @@ fun CalculatorsScreen(
                 }
             }
 
-            // Responsive 4-Column Calculators Grid (Grouped by 5 ToolsGroupCategory sections when unfiltered)
+            // Responsive 4-Column Calculators Grid (Grouped by 6 ExploreCategory sections when unfiltered)
             if (isGroupedDefaultMode) {
-                groupedTools.forEach { (group, groupCalculators) ->
-                    item(key = "tools_group_header_${group.name}") {
+                sixCategoryGroups.forEach { (group, groupCalculators) ->
+                    item(key = "explore_group_header_${group.id}") {
                         Column(
                             modifier = Modifier
                                 .widthIn(max = 840.dp)
                                 .fillMaxWidth()
                                 .padding(top = 6.dp)
-                                .testTag("tools_group_section_${group.name}"),
+                                .testTag("explore_group_section_${group.id}"),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Row(
@@ -722,7 +723,7 @@ fun CalculatorsScreen(
                     val groupRows = groupCalculators.chunked(columns)
                     items(
                         items = groupRows,
-                        key = { row -> "tools_${group.name}_${row.joinToString("_") { it.id }}" }
+                        key = { row -> "explore_${group.id}_${row.joinToString("_") { it.id }}" }
                     ) { rowItems ->
                         Row(
                             modifier = Modifier
@@ -803,8 +804,21 @@ fun CalculatorsScreen(
                             searchQuery = ""
                             selectedCategory = null
                             selectedToolsGroup = null
+                            selectedSixCategory = null
                             selectedCampaign = null
                         },
+                        modifier = Modifier
+                            .widthIn(max = 840.dp)
+                            .fillMaxWidth()
+                    )
+                }
+            }
+
+            if (searchQuery.isBlank()) {
+                item(key = "calculators_faq_section") {
+                    CalculatorsFaqSection(
+                        onOpenCalculator = onSelectCalculator,
+                        activeCategory = selectedSixCategory,
                         modifier = Modifier
                             .widthIn(max = 840.dp)
                             .fillMaxWidth()

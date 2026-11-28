@@ -37,7 +37,7 @@
     <string name="label_pf_ceiling">Cap PF on ₹15,000 wage ceiling</string>
     <string name="label_gratuity_deduction">Deduct Gratuity (4.81% of Basic)</string>
     <string name="label_tax_regime">Tax Regime</string>
-    <string name="label_regime_new">New Regime (FY 2024-25)</string>
+    <string name="label_regime_new">New Regime (FY 2026-27)</string>
     <string name="label_regime_old">Old Regime</string>
     <string name="label_pt_state">Professional Tax (State)</string>
     <string name="label_monthly_rent">Monthly Rent Paid (Old Regime HRA)</string>
@@ -106,7 +106,7 @@
     <string name="title_hra">HRA</string>
     <string name="sub_hra">Section 10(13A) tax relief</string>
     <string name="title_cap_gains">Cap Gains</string>
-    <string name="sub_cap_gains">Budget 2024 LTCG &amp; STCG</string>
+    <string name="sub_cap_gains">LTCG 12.5% &amp; STCG 20% Rules</string>
     <string name="title_crypto_tax">Crypto Tax</string>
     <string name="sub_crypto_tax" formatted="false">Flat 30% tax &amp; 1% TDS</string>
     <string name="title_retire">Retire</string>

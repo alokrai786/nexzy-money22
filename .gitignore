@@ -24,3 +24,4 @@ debug.keystore
 secrets.properties
 keystore.properties
 *-debug.log
+qa-logs/

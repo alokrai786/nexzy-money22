@@ -47,9 +47,9 @@ enum class AppNavTab(val title: String) {
     SIP_CALC("SIP Calculator"),
     FIRE_CALC("FIRE Calculator"),
     LOAN_EMI("Loan EMI"),
-    LOAN_CARD_EXPLAINER("Loan & Card Terms"),
-    CARD_MATCH("CardMatch"),
-    CALCULATORS("Tools"),
+    LOAN_CARD_EXPLAINER("Loan Explainer"),
+    CARD_MATCH("Card Compare"),
+    CALCULATORS("Calculators"),
     FAVORITES("Favorites"),
     SAVED("Saved"),
     PROFILE("Profile"),
@@ -337,7 +337,7 @@ fun TopNavBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val visibleTabs = listOf(
-                AppNavTab.LOAN_CARD_EXPLAINER,
+                AppNavTab.MY_MONEY,
                 AppNavTab.REMINDERS,
                 AppNavTab.SIP_CALC,
                 AppNavTab.FIRE_CALC,

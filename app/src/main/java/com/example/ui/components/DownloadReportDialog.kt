@@ -27,7 +27,10 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import com.example.ui.theme.*
 import com.example.utils.PdfReportData
 import com.example.utils.PdfReportGenerator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun DownloadReportDialog(
@@ -205,38 +208,44 @@ fun DownloadReportDialog(
                                 isValid = false
                             }
 
-                            if (isValid) {
+                            if (isValid && !isGenerating) {
                                 isGenerating = true
                                 val reportData = buildReportData(email.trim(), mobile.trim())
-                                val result = PdfReportGenerator.generateAndShareReport(context, reportData)
-                                isGenerating = false
-
-                                result.onSuccess {
-                                    // Record to history on explicit PDF export action
-                                    coroutineScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                                        try {
-                                            val historyRepo = com.example.data.repository.HistoryRepository.getInstance(context)
-                                            val summaryJson = org.json.JSONObject().apply {
-                                                reportData.summaryMetrics.forEach { metric ->
-                                                    put(metric.label, metric.value)
+                                coroutineScope.launch {
+                                    try {
+                                        val result = PdfReportGenerator.generateAndShareReportAsync(context, reportData)
+                                        result.onSuccess {
+                                            // Record to history on explicit PDF export action
+                                            withContext(Dispatchers.IO) {
+                                                try {
+                                                    val historyRepo = com.example.data.repository.HistoryRepository.getInstance(context)
+                                                    val summaryJson = org.json.JSONObject().apply {
+                                                        reportData.summaryMetrics.forEach { metric ->
+                                                            put(metric.label, metric.value)
+                                                        }
+                                                    }.toString()
+                                                    historyRepo.recordCalculation(
+                                                        calculatorId = calculatorTitle.lowercase().replace(" ", "_"),
+                                                        mode = "PDF_EXPORT",
+                                                        title = calculatorTitle,
+                                                        inputsJson = summaryJson,
+                                                        resultSummaryJson = summaryJson,
+                                                        isSaved = false
+                                                    )
+                                                } catch (_: Exception) {
+                                                    // Non-blocking
                                                 }
-                                            }.toString()
-                                            historyRepo.recordCalculation(
-                                                calculatorId = calculatorTitle.lowercase().replace(" ", "_"),
-                                                mode = "PDF_EXPORT",
-                                                title = calculatorTitle,
-                                                inputsJson = summaryJson,
-                                                resultSummaryJson = summaryJson,
-                                                isSaved = false
-                                            )
-                                        } catch (e: Exception) {
-                                            // Non-blocking
+                                            }
+                                            Toast.makeText(context, "Dark Theme PDF Report generated successfully!", Toast.LENGTH_SHORT).show()
+                                            onDismiss()
+                                        }.onFailure { err ->
+                                            Toast.makeText(context, "Failed to create PDF: ${err.localizedMessage}", Toast.LENGTH_LONG).show()
                                         }
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } finally {
+                                        isGenerating = false
                                     }
-                                    Toast.makeText(context, "Dark Theme PDF Report generated successfully!", Toast.LENGTH_SHORT).show()
-                                    onDismiss()
-                                }.onFailure { err ->
-                                    Toast.makeText(context, "Failed to create PDF: ${err.localizedMessage}", Toast.LENGTH_LONG).show()
                                 }
                             }
                         },

@@ -98,7 +98,7 @@ fun GeminiChatScreen(
                 messages.add(
                     ChatMessage(
                         sender = ChatSender.AI,
-                        text = "⏳ **Daily AI Limit Reached**\n\nYou have used your daily AI quota. All 44 financial calculators remain 100% free and available offline, and your AI quota resets at midnight."
+                        text = "⏳ **Daily AI Limit Reached**\n\nYou have used your daily AI quota. All ${com.example.model.CalculatorType.enabledCalculators.size} financial calculators remain 100% free and available offline, and your AI quota resets at midnight."
                     )
                 )
                 listState.animateScrollToItem(messages.size - 1)
@@ -253,7 +253,7 @@ fun GeminiChatScreen(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Verified Rules Active: Budget 2024 Slabs, Repo (6.5%), PPF (7.1%) • $formattedLastVerified",
+                    text = "Verified Rules Active: FY 2026-27 Tax Slabs, Repo (6.5%), PPF (7.1%) • $formattedLastVerified",
                     color = TextGreen,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,

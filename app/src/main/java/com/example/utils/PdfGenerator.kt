@@ -20,6 +20,9 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Item in the summary breakdown table.
@@ -597,6 +600,39 @@ object PdfGenerator {
                 sharePdf(context, file, data.calculatorTitle)
             } catch (e: Exception) {
                 return Result.success(file)
+            }
+        }
+        return result
+    }
+
+    /**
+     * Generates a PDF file asynchronously on [ioDispatcher] without blocking the main UI thread.
+     */
+    suspend fun generatePdfAsync(
+        context: Context,
+        reportData: PdfReportData,
+        ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    ): Result<File> = withContext(ioDispatcher) {
+        generatePdf(context, reportData)
+    }
+
+    /**
+     * Generates the report PDF on [ioDispatcher] and launches the share sheet on the Main thread.
+     */
+    suspend fun generateAndShareAsync(
+        context: Context,
+        reportData: PdfReportData,
+        ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    ): Result<File> {
+        val result = withContext(ioDispatcher) {
+            generatePdf(context, reportData)
+        }
+        if (result.isSuccess) {
+            val file = result.getOrThrow()
+            withContext(Dispatchers.Main.immediate) {
+                runCatching {
+                    sharePdf(context, file, reportData.calculatorTitle)
+                }
             }
         }
         return result

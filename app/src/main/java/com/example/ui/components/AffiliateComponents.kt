@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,6 +40,9 @@ fun AffiliateContextualCard(
     modifier: Modifier = Modifier,
     customTitle: String? = null
 ) {
+    if (!AffiliateRepository.isAffiliateEnabled || !offer.hasVerifiedDestination) {
+        return
+    }
     var showDetailSheet by remember { mutableStateOf(false) }
 
     GlassCard(
@@ -189,6 +194,10 @@ fun AffiliateContextualCard(
 fun AffiliatePartnerShowcaseSection(
     modifier: Modifier = Modifier
 ) {
+    val activeOffers = AffiliateRepository.activeOffers
+    if (activeOffers.isEmpty()) {
+        return
+    }
     var selectedOffer by remember { mutableStateOf<AffiliatePartnerOffer?>(null) }
 
     Column(
@@ -253,7 +262,7 @@ fun AffiliatePartnerShowcaseSection(
 
         // Cards list
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AffiliateRepository.featuredOffers.forEach { offer ->
+            activeOffers.forEach { offer ->
                 AffiliateContextualCard(
                     offer = offer,
                     modifier = Modifier.fillMaxWidth()
@@ -430,46 +439,57 @@ fun AffiliateOfferDetailSheet(
                 }
             }
 
-            // Promo code box
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0x1AFFFFFF))
-                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(text = "Nexzy Partner Promo Code", color = TextMuted, fontSize = 10.sp)
-                    Text(text = offer.promoCode, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        clipboardManager.setText(AnnotatedString(offer.promoCode))
-                        Toast.makeText(context, "Promo code '${offer.promoCode}' copied to clipboard!", Toast.LENGTH_SHORT).show()
-                    },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(8.dp)
+            // Promo code box (only when an active verified partner integration provides a code)
+            if (offer.hasVerifiedDestination && offer.promoCode.isNotBlank()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x1AFFFFFF))
+                        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(imageVector = Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(12.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(text = "Copy", fontSize = 11.sp)
+                    Column {
+                        Text(text = "Partner Promo Code", color = TextMuted, fontSize = 10.sp)
+                        Text(text = offer.promoCode, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            clipboardManager.setText(AnnotatedString(offer.promoCode))
+                            Toast.makeText(context, "Promo code '${offer.promoCode}' copied to clipboard!", Toast.LENGTH_SHORT).show()
+                        },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Icon(imageVector = Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(12.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = "Copy", fontSize = 11.sp)
+                    }
                 }
             }
 
-            // Action Button
+            // Action Button (only enabled when a verified HTTPS partner destination exists)
+            val canLaunchPartner = AffiliateRepository.isAffiliateEnabled && offer.hasVerifiedDestination
             Button(
                 onClick = {
-                    Toast.makeText(
-                        context,
-                        "Redirecting to ${offer.partnerName} with exclusive discount code ${offer.promoCode}!",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    val targetUrl = offer.partnerUrl
+                    if (canLaunchPartner && !targetUrl.isNullOrBlank()) {
+                        val launched = runCatching {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            context.startActivity(intent)
+                        }.isSuccess
+                        if (!launched) {
+                            Toast.makeText(context, "Unable to open partner link on this device.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                     onDismiss()
                 },
+                enabled = canLaunchPartner,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = offer.accentColor,
                     contentColor = Color(0xFF032219)
@@ -481,7 +501,7 @@ fun AffiliateOfferDetailSheet(
                     .testTag("claim_partner_deal_button")
             ) {
                 Text(
-                    text = "${offer.ctaText} (100% Free)",
+                    text = if (canLaunchPartner) offer.ctaText else "Partner Link Unavailable",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )

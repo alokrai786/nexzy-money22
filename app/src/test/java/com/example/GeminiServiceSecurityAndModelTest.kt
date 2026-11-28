@@ -1,9 +1,15 @@
 package com.example
 
+import com.example.model.ExplainerLanguage
+import com.example.model.TermsAnalysisErrorCode
+import com.example.model.TermsAnalysisOutcome
+import com.example.model.TermsDocumentType
 import com.example.service.AiInferenceGateway
 import com.example.service.ChatMessage
 import com.example.service.ChatSender
 import com.example.service.GeminiChatService
+import com.example.service.LoanCardTermsAnalyzerService
+import com.example.service.LoanCardTermsGateway
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -17,6 +23,7 @@ class GeminiServiceSecurityAndModelTest {
     @After
     fun tearDown() {
         GeminiChatService.resetGateway()
+        LoanCardTermsAnalyzerService.resetGateway()
     }
 
     @Test
@@ -57,6 +64,7 @@ class GeminiServiceSecurityAndModelTest {
     fun `central model configuration uses supported Gemini 3x models and rejects legacy ids`() {
         assertEquals("gemini-3.8-flash", GeminiChatService.DEFAULT_MODEL_ID)
         assertEquals("gemini-3.5-flash-lite", GeminiChatService.LITE_MODEL_ID)
+        assertEquals("gemini-3.8-flash", LoanCardTermsAnalyzerService.MODEL_ID)
 
         val modelIds = GeminiChatService.supportedModels.map { it.modelId }
         assertFalse(modelIds.contains("gemini-2.5-flash"))
@@ -105,6 +113,65 @@ class GeminiServiceSecurityAndModelTest {
         val message = result.exceptionOrNull()?.message.orEmpty()
         assertTrue(message.contains("attestation failed", ignoreCase = true))
         assertFalse(message.contains("10% Step-Up Rule"))
+    }
+
+    @Test
+    fun `sendMessage returns friendly error on 429 quota and 404 unsupported model`() = runBlocking {
+        GeminiChatService.aiGateway = AiInferenceGateway { _, _, _, _ ->
+            throw IllegalStateException("HTTP 429 RESOURCE_EXHAUSTED: quota exceeded")
+        }
+        val quotaResult = GeminiChatService.sendMessage(
+            history = emptyList(),
+            userMessage = "Check quota handling"
+        )
+        assertTrue(quotaResult.isFailure)
+        val quotaMsg = quotaResult.exceptionOrNull()?.message.orEmpty()
+        assertTrue(quotaMsg.contains("busy", ignoreCase = true) || quotaMsg.contains("quota", ignoreCase = true))
+        assertFalse(quotaMsg.contains("RESOURCE_EXHAUSTED"))
+
+        GeminiChatService.aiGateway = AiInferenceGateway { _, _, _, _ ->
+            throw IllegalStateException("HTTP 404 NOT_FOUND: model gemini-3.8-flash is not available")
+        }
+        val modelErrorResult = GeminiChatService.sendMessage(
+            history = emptyList(),
+            userMessage = "Check unsupported model handling"
+        )
+        assertTrue(modelErrorResult.isFailure)
+        val modelMsg = modelErrorResult.exceptionOrNull()?.message.orEmpty()
+        assertTrue(modelMsg.contains("model", ignoreCase = true))
+        assertTrue(modelMsg.contains("unavailable", ignoreCase = true))
+        assertFalse(modelMsg.contains("404 NOT_FOUND"))
+    }
+
+    @Test
+    fun `LoanCardTermsAnalyzerService maps 429 quota and 404 model errors to friendly Errors`() = runBlocking {
+        LoanCardTermsAnalyzerService.gateway = LoanCardTermsGateway { _, _, _, _ ->
+            throw IllegalStateException("429 RESOURCE_EXHAUSTED")
+        }
+        val quotaOutcome = LoanCardTermsAnalyzerService.analyzeTerms(
+            documentType = TermsDocumentType.LOAN,
+            language = ExplainerLanguage.ENGLISH,
+            attachments = emptyList(),
+            pastedText = "Interest rate 9.5% p.a. floating."
+        )
+        assertTrue(quotaOutcome is TermsAnalysisOutcome.Error)
+        quotaOutcome as TermsAnalysisOutcome.Error
+        assertEquals(TermsAnalysisErrorCode.SERVICE_ERROR, quotaOutcome.code)
+        assertEquals("AI service busy", quotaOutcome.title)
+
+        LoanCardTermsAnalyzerService.gateway = LoanCardTermsGateway { _, _, _, _ ->
+            throw IllegalStateException("404 NOT_FOUND model unsupported")
+        }
+        val modelOutcome = LoanCardTermsAnalyzerService.analyzeTerms(
+            documentType = TermsDocumentType.CREDIT_CARD,
+            language = ExplainerLanguage.ENGLISH,
+            attachments = emptyList(),
+            pastedText = "Annual fee Rs 500 plus GST."
+        )
+        assertTrue(modelOutcome is TermsAnalysisOutcome.Error)
+        modelOutcome as TermsAnalysisOutcome.Error
+        assertEquals(TermsAnalysisErrorCode.SERVICE_ERROR, modelOutcome.code)
+        assertEquals("AI model unavailable", modelOutcome.title)
     }
 
     @Test

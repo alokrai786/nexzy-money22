@@ -63,15 +63,11 @@ import com.example.data.repository.SavingsGoalRepository
 import com.example.model.CalculatorCategory
 import com.example.model.CalculatorType
 import com.example.model.CampaignPack
+import com.example.model.ExploreCategory
 import com.example.model.FinancialDashboardState
-import com.example.model.HomeCalculatorCategory
-import com.example.model.HomeCategoryAccent
 import com.example.security.GoogleAuthManager
 import com.example.ui.components.DailyFinancialInsights
-import com.example.ui.components.GroupCard
-import com.example.ui.components.HomeGroupGridTile
-import com.example.ui.components.QuickAccessCalculatorsSection
-import com.example.ui.components.resolveCategoryAccentColors
+import com.example.ui.components.HomeExploreCalculatorsSection
 import com.example.ui.theme.*
 import com.example.utils.CurrencyFormatter
 import com.google.firebase.auth.FirebaseAuth
@@ -168,6 +164,7 @@ fun HomeScreen(
     onToggleFavorite: (String) -> Unit = {},
     onExploreCampaign: (CampaignPack) -> Unit = {},
     onViewAllCategory: (CalculatorCategory?) -> Unit = { onViewAllCalculators() },
+    onOpenCategory: (ExploreCategory) -> Unit = { onViewAllCalculators() },
     onOpenFavorites: () -> Unit = {},
     onOpenRecent: () -> Unit = {},
     onOpenSaved: () -> Unit = {},
@@ -280,6 +277,7 @@ fun HomeScreen(
                     calc.homeDisplayTitle().contains(q, ignoreCase = true) ||
                     calc.shortDesc.contains(q, ignoreCase = true) ||
                     calc.category.title.contains(q, ignoreCase = true) ||
+                    calc.exploreCategory.title.contains(q, ignoreCase = true) ||
                     calc.toolsGroup.title.contains(q, ignoreCase = true) ||
                     calc.id.contains(q, ignoreCase = true)
             }
@@ -288,11 +286,8 @@ fun HomeScreen(
     val visibleFavoriteCount = remember(favoriteIds) {
         CalculatorType.enabledCalculators.count { favoriteIds.contains(it.id) }
     }
-    val homeCategoryGroups = remember {
-        CalculatorType.groupedForHome(includeDisabled = false)
-    }
-    val expandedCategories = remember {
-        mutableStateMapOf<HomeCalculatorCategory, Boolean>()
+    val sixCategoryGroups = remember {
+        CalculatorType.groupedForSixCategories(includeDisabled = false)
     }
 
     fun collapseSearch() {
@@ -597,7 +592,7 @@ fun HomeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // ==============================================================
-                    // 1.5 SEAMLESS COMPACT MIDNIGHT NAVY HERO HEADER
+                    // 1.5 SEAMLESS COMPACT MIDNIGHT NAVY HERO & DAILY INSIGHT BANNER
                     // ==============================================================
                     item(key = "home_hero_card") {
                         HomeCompactHeroBanner(
@@ -612,52 +607,20 @@ fun HomeScreen(
                     }
 
                     // ==============================================================
-                    // 2. QUICK ACCESS (FAVORITES, RECENT, EXPLAIN TERMS, REMINDERS)
+                    // 2. EXPLORE CALCULATORS — APPROVED 6 CATEGORIES (2x3 GRID)
                     // ==============================================================
-                    item(key = "home_quick_access") {
-                        Box(
-                            modifier = Modifier
-                                .widthIn(max = 720.dp)
-                                .fillMaxWidth()
-                        ) {
-                            QuickAccessCalculatorsSection(
-                                onOpenFavorites = onOpenFavorites,
-                                onOpenRecent = onOpenRecent,
-                                onOpenSaved = onOpenSaved,
-                                onOpenReminders = onOpenReminders,
-                                onViewAllClick = { onViewAllCategory(null) },
-                                favoritesCount = visibleFavoriteCount,
-                                onOpenExplainTerms = onOpenLoanCardExplainer
-                            )
-                        }
-                    }
-
-                    // ==============================================================
-                    // 3. FIRST GROUP CARD — FEATURED TOOLS (INCLUDES CARDMATCH SHORTCUT)
-                    // ==============================================================
-                    item(key = "home_group_featured_tools") {
-                        FeaturedToolsGroupCard(
-                            favoriteIds = favoriteIds,
-                            onOpenLoanCardExplainer = onOpenLoanCardExplainer,
-                            onOpenCardMatch = onOpenCardMatch,
-                            onOpenCalculator = onOpenCalculator,
-                            onToggleFavorite = onToggleFavorite,
+                    item(key = "home_explore_calculators_section") {
+                        HomeExploreCalculatorsSection(
+                            categoryGroups = sixCategoryGroups,
+                            onCategoryClick = onOpenCategory,
+                            onViewAllToolsClick = onViewAllCalculators,
                             isDark = isDark
                         )
                     }
 
                     // ==============================================================
-                    // 3.6 RECENTLY USED CALCULATORS & GOALS/PLANS SNAPSHOT (REAL DATA)
+                    // 3. SAVED GOALS & PLANS SNAPSHOT (REAL PERSISTED DATA)
                     // ==============================================================
-                    item(key = "home_recent_calculators_section") {
-                        HomeRecentAndPopularStrip(
-                            recentCalculators = recentUsedCalculators,
-                            popularCalculators = popularCalculators,
-                            onOpenCalculator = onOpenCalculator,
-                            onOpenHistory = onOpenRecent
-                        )
-                    }
-
                     item(key = "home_goals_plans_snapshot") {
                         HomeGoalsAndPlansSnapshotCard(
                             savedPlansCount = savedPlans.size,
@@ -671,34 +634,44 @@ fun HomeScreen(
                     }
 
                     // ==============================================================
-                    // 4. REGISTRY-DRIVEN CALCULATOR CATEGORY GROUP CARDS
+                    // 4. RECENTLY USED CALCULATORS & QUICK UTILITY SHORTCUTS
                     // ==============================================================
-                    items(
-                        items = homeCategoryGroups,
-                        key = { (category, _) -> "home_group_${category.name}" }
-                    ) { (category, calculators) ->
-                        val isExpanded = expandedCategories[category] == true
-                        GroupCard(
-                            title = category.title,
-                            calculators = calculators,
-                            subtitle = category.subtitle,
-                            accent = category.accent,
-                            isExpanded = isExpanded,
-                            onToggleExpand = {
-                                expandedCategories[category] = !isExpanded
-                            },
-                            favoriteIds = favoriteIds,
-                            onCalculatorClick = onOpenCalculator,
-                            onToggleFavorite = onToggleFavorite,
-                            cardTestTag = "home_group_card_${category.name}",
-                            expandTestTag = "home_group_expand_${category.name}",
-                            isDark = isDark
+                    item(key = "home_recent_calculators_section") {
+                        HomeRecentAndPopularStrip(
+                            recentCalculators = recentUsedCalculators,
+                            popularCalculators = popularCalculators,
+                            onOpenCalculator = onOpenCalculator,
+                            onOpenHistory = onOpenRecent
                         )
                     }
 
-                    // ==============================================================
-                    // 5. COMPACT RESOURCES & MINIMAL FOOTER (GUIDES, AI ADVISOR, ABOUT)
-                    // ==============================================================
+                    item(key = "home_quick_shortcuts") {
+                        Row(
+                            modifier = Modifier
+                                .widthIn(max = 720.dp)
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            HomeUtilityChip(
+                                label = if (visibleFavoriteCount > 0) "Favorites ($visibleFavoriteCount)" else "Favorites",
+                                icon = Icons.Default.Star,
+                                tint = TextGold,
+                                testTag = "home_favorites_shortcut",
+                                onClick = onOpenFavorites,
+                                modifier = Modifier.weight(1f)
+                            )
+                            HomeUtilityChip(
+                                label = if (activeRemindersCount > 0) "Reminders ($activeRemindersCount)" else "Reminders",
+                                icon = Icons.Default.Notifications,
+                                tint = primaryAccent,
+                                testTag = "home_reminders_shortcut",
+                                onClick = onOpenReminders,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
                     item(key = "home_utility_chips") {
                         Row(
                             modifier = Modifier
@@ -1067,127 +1040,6 @@ private fun HomeUtilityChip(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-        }
-    }
-}
-
-private data class FeaturedToolTileSpec(
-    val id: String,
-    val label: String,
-    val icon: ImageVector,
-    val accent: HomeCategoryAccent,
-    val badgeText: String? = null,
-    val isFavorite: Boolean = false,
-    val testTag: String,
-    val onClick: () -> Unit,
-    val onLongClick: (() -> Unit)? = null
-)
-
-@Composable
-private fun FeaturedToolsGroupCard(
-    favoriteIds: Set<String>,
-    onOpenLoanCardExplainer: () -> Unit,
-    onOpenCardMatch: () -> Unit,
-    onOpenCalculator: (CalculatorType) -> Unit,
-    onToggleFavorite: (String) -> Unit,
-    isDark: Boolean
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    val featuredTiles = listOf(
-        FeaturedToolTileSpec(
-            id = "explain_loan_card_terms",
-            label = "Explain Loan / Card Terms",
-            icon = Icons.Default.FindInPage,
-            accent = HomeCategoryAccent.PRIMARY,
-            badgeText = "NEW",
-            testTag = "home_featured_tile_explain_terms",
-            onClick = onOpenLoanCardExplainer
-        ),
-        FeaturedToolTileSpec(
-            id = "nexzy_card_match",
-            label = "CardMatch",
-            icon = Icons.Default.CreditCard,
-            accent = HomeCategoryAccent.PRIMARY,
-            badgeText = "NEW",
-            testTag = "home_featured_tile_card_match",
-            onClick = onOpenCardMatch
-        ),
-        FeaturedToolTileSpec(
-            id = CalculatorType.FIRE_ENGINE.id,
-            label = "FIRE Number",
-            icon = CalculatorType.FIRE_ENGINE.icon,
-            accent = HomeCategoryAccent.SECONDARY,
-            isFavorite = favoriteIds.contains(CalculatorType.FIRE_ENGINE.id),
-            testTag = "home_featured_tile_fire_engine",
-            onClick = { onOpenCalculator(CalculatorType.FIRE_ENGINE) },
-            onLongClick = { onToggleFavorite(CalculatorType.FIRE_ENGINE.id) }
-        ),
-        FeaturedToolTileSpec(
-            id = CalculatorType.DEBT_AVALANCHE_SNOWBALL.id,
-            label = "Debt Snowball",
-            icon = CalculatorType.DEBT_AVALANCHE_SNOWBALL.icon,
-            accent = HomeCategoryAccent.TERTIARY,
-            isFavorite = favoriteIds.contains(CalculatorType.DEBT_AVALANCHE_SNOWBALL.id),
-            testTag = "home_featured_tile_debt_snowball",
-            onClick = { onOpenCalculator(CalculatorType.DEBT_AVALANCHE_SNOWBALL) },
-            onLongClick = { onToggleFavorite(CalculatorType.DEBT_AVALANCHE_SNOWBALL.id) }
-        )
-    )
-
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = colorScheme.surface,
-        shadowElevation = 2.dp,
-        tonalElevation = if (isDark) 1.dp else 0.dp,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
-        modifier = Modifier
-            .widthIn(max = 720.dp)
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .testTag("home_group_card_featured_tools")
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "Featured Tools",
-                    color = colorScheme.onSurface,
-                    fontSize = 15.5.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Credit card finder, terms explainer & planning shortcuts",
-                    color = colorScheme.onSurfaceVariant,
-                    fontSize = 11.5.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                featuredTiles.forEach { tile ->
-                    val (iconTint, containerBg) = resolveCategoryAccentColors(tile.accent, isDark)
-                    HomeGroupGridTile(
-                        label = tile.label,
-                        icon = tile.icon,
-                        iconTint = iconTint,
-                        containerBg = containerBg,
-                        badgeText = tile.badgeText,
-                        isFavorite = tile.isFavorite,
-                        testTag = tile.testTag,
-                        onClick = tile.onClick,
-                        onLongClick = tile.onLongClick,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
         }
     }
 }

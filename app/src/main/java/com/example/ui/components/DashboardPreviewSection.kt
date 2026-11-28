@@ -795,32 +795,34 @@ fun SpotlightCrorepatiAndSwpCard(
                         Icon(imageVector = Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(14.dp))
                     }
 
-                    // Affiliate Snippet Banner
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0x1410B981))
-                            .border(1.dp, Color(0x3310B981), RoundedCornerShape(8.dp))
-                            .clickable {
-                                selectedOffer = AffiliateRepository.featuredOffers[0]
-                                showAffiliateDetail = true
+                    val sipOffer = AffiliateRepository.getActiveOfferForCalculator(CalculatorType.SIP)
+                    if (sipOffer != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0x1410B981))
+                                .border(1.dp, Color(0x3310B981), RoundedCornerShape(8.dp))
+                                .clickable {
+                                    selectedOffer = sipOffer
+                                    showAffiliateDetail = true
+                                }
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Icon(imageVector = Icons.Default.Verified, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(14.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = sipOffer.title,
+                                    color = SageGreen,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Verified, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Start with 0% Direct Mutual Funds (Zerodha/Groww) • Save ₹8.5L in fees",
-                                color = SageGreen,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = SageGreen, modifier = Modifier.size(14.dp))
                         }
-                        Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = SageGreen, modifier = Modifier.size(14.dp))
                     }
                 }
             } else {
@@ -958,39 +960,41 @@ fun SpotlightCrorepatiAndSwpCard(
                         Icon(imageVector = Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(14.dp))
                     }
 
-                    // Affiliate Snippet Banner for SWP
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0x14A3E635))
-                            .border(1.dp, Color(0x33A3E635), RoundedCornerShape(8.dp))
-                            .clickable {
-                                selectedOffer = AffiliateRepository.featuredOffers[1]
-                                showAffiliateDetail = true
+                    val swpOffer = AffiliateRepository.getActiveOfferForCalculator(CalculatorType.SWP)
+                    if (swpOffer != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0x14A3E635))
+                                .border(1.dp, Color(0x33A3E635), RoundedCornerShape(8.dp))
+                                .clickable {
+                                    selectedOffer = swpOffer
+                                    showAffiliateDetail = true
+                                }
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Icon(imageVector = Icons.Default.Verified, contentDescription = null, tint = LimeAccent, modifier = Modifier.size(14.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = swpOffer.title,
+                                    color = LimeAccent,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Verified, contentDescription = null, tint = LimeAccent, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Stable Money: Earn up to 9.1% p.a. for predictable monthly SWP",
-                                color = LimeAccent,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = LimeAccent, modifier = Modifier.size(14.dp))
                         }
-                        Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = LimeAccent, modifier = Modifier.size(14.dp))
                     }
                 }
             }
         }
     }
 
-    if (showAffiliateDetail) {
+    if (showAffiliateDetail && AffiliateRepository.isAffiliateEnabled && selectedOffer.hasVerifiedDestination) {
         AffiliateOfferDetailSheet(
             offer = selectedOffer,
             onDismiss = { showAffiliateDetail = false }

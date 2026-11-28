@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
@@ -27,6 +28,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -39,6 +41,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.model.CalculatorCategory
 import com.example.model.CalculatorType
 import com.example.model.CampaignPack
+import com.example.model.ExploreCategory
 import com.example.model.FinancialDashboardState
 import com.example.model.LoanTermsCalculatorPrefill
 import com.example.security.BiometricAuthManager
@@ -249,6 +252,7 @@ fun NexzyMoneyApp(
     var selectedGuideId by remember { mutableStateOf<String?>(null) }
     var activeCampaign by remember { mutableStateOf<CampaignPack?>(null) }
     var activeCategoryFilter by remember { mutableStateOf<CalculatorCategory?>(null) }
+    var activeExploreCategory by remember { mutableStateOf<ExploreCategory?>(null) }
 
     val toggleFavorite: (String) -> Unit = { id ->
         favoriteIds = FavoritesManager.toggleFavorite(context, id)
@@ -283,7 +287,7 @@ fun NexzyMoneyApp(
     }
 
     val primaryTabs = remember {
-        setOf(AppNavTab.HOME, AppNavTab.CALCULATORS, AppNavTab.CARD_MATCH, AppNavTab.MY_MONEY)
+        setOf(AppNavTab.HOME, AppNavTab.CALCULATORS, AppNavTab.CARD_MATCH, AppNavTab.LOAN_CARD_EXPLAINER)
     }
 
     val openCalculatorRoute: (CalculatorType) -> Unit = { calc ->
@@ -311,7 +315,9 @@ fun NexzyMoneyApp(
     val openMyMoney: (MyMoneySection) -> Unit = { section ->
         activeCalculator = null
         myMoneySection = section
-        parentPrimaryTab = AppNavTab.MY_MONEY
+        if (selectedTab in primaryTabs) {
+            parentPrimaryTab = selectedTab
+        }
         selectedTab = AppNavTab.MY_MONEY
     }
 
@@ -342,6 +348,7 @@ fun NexzyMoneyApp(
         if (tab != AppNavTab.CALCULATORS) {
             activeCampaign = null
             activeCategoryFilter = null
+            activeExploreCategory = null
         }
         if (tab != AppNavTab.LOAN_EMI) {
             pendingLoanEmiPrefill = null
@@ -370,15 +377,11 @@ fun NexzyMoneyApp(
     ) {
         val useNavigationRail = maxWidth >= 840.dp
 
-        val isMyMoneySelected = selectedTab == AppNavTab.MY_MONEY ||
-            selectedTab == AppNavTab.SAVED ||
-            selectedTab == AppNavTab.HISTORY ||
-            selectedTab == AppNavTab.PROFILE
-
-        val openToolsTab = {
+        val openCalculatorsTab = {
             activeCalculator = null
             activeCampaign = null
             activeCategoryFilter = null
+            activeExploreCategory = null
             selectedTab = AppNavTab.CALCULATORS
         }
 
@@ -411,7 +414,7 @@ fun NexzyMoneyApp(
                     )
                     NavigationRailItem(
                         selected = selectedTab == AppNavTab.CALCULATORS,
-                        onClick = openToolsTab,
+                        onClick = openCalculatorsTab,
                         icon = {
                             BadgedBox(
                                 badge = {
@@ -427,28 +430,28 @@ fun NexzyMoneyApp(
                                     }
                                 }
                             ) {
-                                Icon(Icons.Default.Calculate, contentDescription = "Tools")
+                                Icon(Icons.Default.Calculate, contentDescription = "Calculators")
                             }
                         },
-                        label = { Text("Tools", fontSize = 11.sp, maxLines = 1) },
+                        label = { Text("Calculators", fontSize = 11.sp, maxLines = 1) },
                         colors = railColors,
-                        modifier = Modifier.testTag("nav_item_tools")
+                        modifier = Modifier.testTag("nav_item_calculators")
                     )
                     NavigationRailItem(
                         selected = selectedTab == AppNavTab.CARD_MATCH,
                         onClick = { navigateToTab(AppNavTab.CARD_MATCH) },
-                        icon = { Icon(Icons.Default.CreditCard, contentDescription = "CardMatch") },
-                        label = { Text("CardMatch", fontSize = 11.sp, maxLines = 1) },
+                        icon = { Icon(Icons.Default.CreditCard, contentDescription = "Card Compare") },
+                        label = { Text("Card Compare", fontSize = 11.sp, maxLines = 1) },
                         colors = railColors,
-                        modifier = Modifier.testTag("nav_item_card_match")
+                        modifier = Modifier.testTag("nav_item_card_compare")
                     )
                     NavigationRailItem(
-                        selected = isMyMoneySelected,
-                        onClick = { openMyMoney(MyMoneySection.OVERVIEW) },
-                        icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = "My Money") },
-                        label = { Text("My Money", fontSize = 11.sp, maxLines = 1) },
+                        selected = selectedTab == AppNavTab.LOAN_CARD_EXPLAINER,
+                        onClick = { navigateToTab(AppNavTab.LOAN_CARD_EXPLAINER) },
+                        icon = { Icon(Icons.Default.FindInPage, contentDescription = "Loan Explainer") },
+                        label = { Text("Loan Explainer", fontSize = 11.sp, maxLines = 1) },
                         colors = railColors,
-                        modifier = Modifier.testTag("nav_item_my_money")
+                        modifier = Modifier.testTag("nav_item_loan_explainer")
                     )
                 }
                 VerticalDivider(color = appColorScheme.outlineVariant, thickness = 1.dp)
@@ -471,7 +474,7 @@ fun NexzyMoneyApp(
                         TopNavBar(
                             selectedTab = selectedTab,
                             onTabSelected = navigateToTab,
-                            onExploreCalculatorsClick = openToolsTab,
+                            onExploreCalculatorsClick = openCalculatorsTab,
                             onOpenCalculator = openCalculatorRoute,
                             onOpenSecuritySettings = {
                                 showSecurityDialog = true
@@ -521,14 +524,23 @@ fun NexzyMoneyApp(
                                     selected = selectedTab == AppNavTab.HOME,
                                     onClick = { navigateToTab(AppNavTab.HOME) },
                                     icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-                                    label = { Text("Home", fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    label = {
+                                        Text(
+                                            text = "Home",
+                                            fontSize = 10.sp,
+                                            lineHeight = 12.sp,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
                                     colors = navColors,
                                     modifier = Modifier.testTag("nav_item_home")
                                 )
 
                                 NavigationBarItem(
                                     selected = selectedTab == AppNavTab.CALCULATORS,
-                                    onClick = openToolsTab,
+                                    onClick = openCalculatorsTab,
                                     icon = {
                                         BadgedBox(
                                             badge = {
@@ -544,30 +556,57 @@ fun NexzyMoneyApp(
                                                 }
                                             }
                                         ) {
-                                            Icon(Icons.Default.Calculate, contentDescription = "Tools")
+                                            Icon(Icons.Default.Calculate, contentDescription = "Calculators")
                                         }
                                     },
-                                    label = { Text("Tools", fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    label = {
+                                        Text(
+                                            text = "Calculators",
+                                            fontSize = 10.sp,
+                                            lineHeight = 12.sp,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
                                     colors = navColors,
-                                    modifier = Modifier.testTag("nav_item_tools")
+                                    modifier = Modifier.testTag("nav_item_calculators")
                                 )
 
                                 NavigationBarItem(
                                     selected = selectedTab == AppNavTab.CARD_MATCH,
                                     onClick = { navigateToTab(AppNavTab.CARD_MATCH) },
-                                    icon = { Icon(Icons.Default.CreditCard, contentDescription = "CardMatch") },
-                                    label = { Text("CardMatch", fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    icon = { Icon(Icons.Default.CreditCard, contentDescription = "Card Compare") },
+                                    label = {
+                                        Text(
+                                            text = "Card Compare",
+                                            fontSize = 10.sp,
+                                            lineHeight = 12.sp,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
                                     colors = navColors,
-                                    modifier = Modifier.testTag("nav_item_card_match")
+                                    modifier = Modifier.testTag("nav_item_card_compare")
                                 )
 
                                 NavigationBarItem(
-                                    selected = isMyMoneySelected,
-                                    onClick = { openMyMoney(MyMoneySection.OVERVIEW) },
-                                    icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = "My Money") },
-                                    label = { Text("My Money", fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    selected = selectedTab == AppNavTab.LOAN_CARD_EXPLAINER,
+                                    onClick = { navigateToTab(AppNavTab.LOAN_CARD_EXPLAINER) },
+                                    icon = { Icon(Icons.Default.FindInPage, contentDescription = "Loan Explainer") },
+                                    label = {
+                                        Text(
+                                            text = "Loan Explainer",
+                                            fontSize = 10.sp,
+                                            lineHeight = 12.sp,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
                                     colors = navColors,
-                                    modifier = Modifier.testTag("nav_item_my_money")
+                                    modifier = Modifier.testTag("nav_item_loan_explainer")
                                 )
                             }
                         }
@@ -589,11 +628,19 @@ fun NexzyMoneyApp(
                         onViewAllCalculators = {
                             activeCampaign = null
                             activeCategoryFilter = null
+                            activeExploreCategory = null
                             selectedTab = AppNavTab.CALCULATORS
                         },
                         onViewAllCategory = { category ->
                             activeCampaign = null
                             activeCategoryFilter = category
+                            activeExploreCategory = null
+                            selectedTab = AppNavTab.CALCULATORS
+                        },
+                        onOpenCategory = { exploreCategory ->
+                            activeCampaign = null
+                            activeCategoryFilter = null
+                            activeExploreCategory = exploreCategory
                             selectedTab = AppNavTab.CALCULATORS
                         },
                         onOpenGuides = { guideId ->
@@ -605,6 +652,7 @@ fun NexzyMoneyApp(
                         onExploreCampaign = { campaign ->
                             activeCampaign = campaign
                             activeCategoryFilter = null
+                            activeExploreCategory = null
                             selectedTab = AppNavTab.CALCULATORS
                         },
                         onOpenFavorites = { navigateToTab(AppNavTab.FAVORITES) },
@@ -724,7 +772,8 @@ fun NexzyMoneyApp(
                         favoriteIds = favoriteIds,
                         onToggleFavorite = toggleFavorite,
                         initialCampaign = activeCampaign,
-                        initialCategory = activeCategoryFilter
+                        initialCategory = activeCategoryFilter,
+                        initialSixCategory = activeExploreCategory
                     )
                 }
                 AppNavTab.AI_ADVISOR -> {

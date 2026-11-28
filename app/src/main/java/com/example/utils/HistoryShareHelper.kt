@@ -16,6 +16,9 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Helper to share calculation history records via Android share sheet and FileProvider:
@@ -102,6 +105,15 @@ object HistoryShareHelper {
      * Generates a high-resolution branded shareable image card on-demand and triggers share sheet.
      */
     fun generateAndShareImageCard(context: Context, entry: HistoryEntryEntity): Result<File> {
+        val fileResult = generateImageCardFile(context, entry)
+        if (fileResult.isSuccess) {
+            val imageFile = fileResult.getOrThrow()
+            shareImageCardFile(context, entry, imageFile)
+        }
+        return fileResult
+    }
+
+    internal fun generateImageCardFile(context: Context, entry: HistoryEntryEntity): Result<File> {
         return try {
             val width = 1080
             val height = 1350 // 4:5 portrait social format
@@ -208,33 +220,56 @@ object HistoryShareHelper {
             FileOutputStream(imageFile).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
             }
-
-            val uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                imageFile
-            )
-
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "NexzyMoney Calculation: ${entry.title}")
-                putExtra(
-                    Intent.EXTRA_TEXT,
-                    "Check out my calculation for *${entry.title}* on NexzyMoney!\n$PLAY_STORE_URL"
-                )
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-
-            val chooser = Intent.createChooser(shareIntent, "Share Image Card").apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(chooser)
-
             Result.success(imageFile)
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    private fun shareImageCardFile(context: Context, entry: HistoryEntryEntity, imageFile: File) {
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            imageFile
+        )
+
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, "NexzyMoney Calculation: ${entry.title}")
+            putExtra(
+                Intent.EXTRA_TEXT,
+                "Check out my calculation for *${entry.title}* on NexzyMoney!\n$PLAY_STORE_URL"
+            )
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        val chooser = Intent.createChooser(shareIntent, "Share Image Card").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(chooser)
+    }
+
+    /**
+     * Generates a high-resolution shareable image card on [ioDispatcher] and shares it on Main thread.
+     */
+    suspend fun generateAndShareImageCardAsync(
+        context: Context,
+        entry: HistoryEntryEntity,
+        ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    ): Result<File> {
+        val fileResult = withContext(ioDispatcher) {
+            generateImageCardFile(context, entry)
+        }
+        if (fileResult.isSuccess) {
+            val imageFile = fileResult.getOrThrow()
+            withContext(Dispatchers.Main.immediate) {
+                runCatching {
+                    shareImageCardFile(context, entry, imageFile)
+                }
+            }
+        }
+        return fileResult
     }
 
     /**
@@ -242,44 +277,59 @@ object HistoryShareHelper {
      */
     fun generateAndSharePdfOnDemand(context: Context, entry: HistoryEntryEntity): Result<File> {
         return try {
-            val reportItems = mutableListOf<PdfReportItem>()
-            try {
-                val json = JSONObject(entry.resultSummaryJson)
-                val keys = json.keys()
-                var first = true
-                while (keys.hasNext()) {
-                    val key = keys.next()
-                    val value = json.optString(key, "")
-                    if (value.isNotBlank()) {
-                        reportItems.add(
-                            PdfReportItem(
-                                label = formatKey(key),
-                                value = value,
-                                isHighlight = first
-                            )
-                        )
-                        first = false
-                    }
-                }
-            } catch (e: Exception) {
-                reportItems.add(PdfReportItem("Details", entry.resultSummaryJson, true))
-            }
-
-            val reportData = PdfReportData(
-                calculatorTitle = entry.title,
-                category = "NexzyMoney Simulation History",
-                summaryMetrics = reportItems,
-                additionalNotes = listOf(
-                    "This report was reconstructed on-demand from your saved NexzyMoney history.",
-                    "Date Created: ${SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.ENGLISH).format(Date(entry.createdAt))}",
-                    "Store link: $PLAY_STORE_URL"
-                )
-            )
-
+            val reportData = buildHistoryPdfReportData(entry)
             PdfGenerator.generateAndShare(context, reportData)
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    /**
+     * Generates a PDF on-demand on [ioDispatcher] and opens the Android share sheet on Main thread.
+     */
+    suspend fun generateAndSharePdfOnDemandAsync(
+        context: Context,
+        entry: HistoryEntryEntity,
+        ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    ): Result<File> {
+        val reportData = buildHistoryPdfReportData(entry)
+        return PdfGenerator.generateAndShareAsync(context, reportData, ioDispatcher)
+    }
+
+    private fun buildHistoryPdfReportData(entry: HistoryEntryEntity): PdfReportData {
+        val reportItems = mutableListOf<PdfReportItem>()
+        try {
+            val json = JSONObject(entry.resultSummaryJson)
+            val keys = json.keys()
+            var first = true
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val value = json.optString(key, "")
+                if (value.isNotBlank()) {
+                    reportItems.add(
+                        PdfReportItem(
+                            label = formatKey(key),
+                            value = value,
+                            isHighlight = first
+                        )
+                    )
+                    first = false
+                }
+            }
+        } catch (_: Exception) {
+            reportItems.add(PdfReportItem("Details", entry.resultSummaryJson, true))
+        }
+
+        return PdfReportData(
+            calculatorTitle = entry.title,
+            category = "NexzyMoney Simulation History",
+            summaryMetrics = reportItems,
+            additionalNotes = listOf(
+                "This report was reconstructed on-demand from your saved NexzyMoney history.",
+                "Date Created: ${SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.ENGLISH).format(Date(entry.createdAt))}",
+                "Store link: $PLAY_STORE_URL"
+            )
+        )
     }
 
     private fun formatKey(key: String): String {

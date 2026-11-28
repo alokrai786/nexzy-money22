@@ -31,6 +31,7 @@ import com.example.service.GeminiChatService
 import com.example.ui.theme.*
 import com.example.utils.*
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -73,8 +74,9 @@ fun AskGeminiAnalysisDialog(
     var pendingRating by remember { mutableStateOf("LIKE") }
     var feedbackSubmitted by remember { mutableStateOf(false) }
 
-    // Share Card dialog state
+    // Share Card & PDF export state
     var showShareCardDialog by remember { mutableStateOf(false) }
+    var isGeneratingPdf by remember { mutableStateOf(false) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -529,6 +531,8 @@ fun AskGeminiAnalysisDialog(
 
                                 OutlinedButton(
                                     onClick = {
+                                        if (isGeneratingPdf) return@OutlinedButton
+                                        isGeneratingPdf = true
                                         val signedInEmail = runCatching {
                                             FirebaseAuth.getInstance().currentUser?.email.orEmpty()
                                         }.getOrDefault("")
@@ -546,8 +550,24 @@ fun AskGeminiAnalysisDialog(
                                                 "MANDATORY AI DISCLAIMER: Generated for informational purposes only. Not financial advice."
                                             )
                                         )
-                                        PdfReportGenerator.generateAndShareReport(context, reportData)
+                                        coroutineScope.launch {
+                                            try {
+                                                val result = PdfReportGenerator.generateAndShareReportAsync(context, reportData)
+                                                result.onFailure { err ->
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Failed to create PDF: ${err.localizedMessage ?: "Please try again"}",
+                                                        Toast.LENGTH_LONG
+                                                    ).show()
+                                                }
+                                            } catch (e: CancellationException) {
+                                                throw e
+                                            } finally {
+                                                isGeneratingPdf = false
+                                            }
+                                        }
                                     },
+                                    enabled = !isGeneratingPdf,
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                                     shape = RoundedCornerShape(12.dp),
@@ -556,13 +576,23 @@ fun AskGeminiAnalysisDialog(
                                         .defaultMinSize(minHeight = 48.dp)
                                         .testTag("ai_download_pdf_btn")
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.PictureAsPdf,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Download PDF", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    if (isGeneratingPdf) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Generating...", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Default.PictureAsPdf,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Download PDF", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                             }

@@ -164,7 +164,7 @@ fun AboutScreen(
                     PrincipleItem(
                         icon = Icons.Default.CheckCircle,
                         title = "Real Indian Tax & Banking Math",
-                        description = "Accurate calculations reflecting Union Budget 2024 New Regime slabs (₹75k standard deduction), 87A rebate, and RBI loan guidelines."
+                        description = "Accurate calculations reflecting FY 2026-27 (AY 2027-28) New Regime slabs (₹75k standard deduction, ₹12L 87A rebate) and RBI loan guidelines."
                     )
 
                     PrincipleItem(

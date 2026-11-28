@@ -219,7 +219,7 @@ fun HeroSection(
                 )
 
                 Text(
-                    text = "FY 2024-25 / 25-26 Tax Slabs",
+                    text = "FY 2026-27 Tax Slabs",
                     color = TextMuted,
                     fontSize = 11.sp
                 )

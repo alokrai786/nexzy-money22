@@ -213,11 +213,24 @@ object GeminiChatService {
         }
     }
 
-    private fun formatUserFacingError(error: Exception): String {
+    internal fun formatUserFacingError(error: Exception): String {
         val raw = error.localizedMessage.orEmpty()
         return when {
             raw.contains("App Check", ignoreCase = true) || raw.contains("403") ->
                 "AI service attestation failed. Please update or install NexzyMoney from an official release channel and check connectivity."
+            raw.contains("429") ||
+                raw.contains("RESOURCE_EXHAUSTED", ignoreCase = true) ||
+                raw.contains("quota", ignoreCase = true) ||
+                raw.contains("rate limit", ignoreCase = true) ->
+                "AI service capacity or quota was temporarily reached. Please wait a moment and try again."
+            raw.contains("404") ||
+                raw.contains("NOT_FOUND", ignoreCase = true) ||
+                raw.contains("not found for API version", ignoreCase = true) ||
+                (raw.contains("model", ignoreCase = true) &&
+                    (raw.contains("unsupported", ignoreCase = true) ||
+                        raw.contains("not available", ignoreCase = true) ||
+                        raw.contains("not found", ignoreCase = true))) ->
+                "The selected Gemini model is currently unavailable on Firebase AI Logic. Please switch models or try again later."
             raw.contains("network", ignoreCase = true) ||
                 raw.contains("Unable to resolve host", ignoreCase = true) ||
                 raw.contains("timeout", ignoreCase = true) ->

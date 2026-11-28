@@ -121,6 +121,68 @@ enum class ToolsGroupCategory(
     )
 }
 
+/**
+ * Approved Prompt 8C/8D 6-category Home & Calculators taxonomy organizing all 45 calculators
+ * in exact product order without altering calculator IDs, formulas, or visibility gates.
+ */
+enum class ExploreCategory(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val icon: ImageVector,
+    val accent: HomeCategoryAccent,
+    val sortOrder: Int
+) {
+    GENZ_FINANCE(
+        id = "genz_finance",
+        title = "GenZ Finance",
+        subtitle = "₹1 Cr goal, money score, forex & plans",
+        icon = Icons.Default.AutoAwesome,
+        accent = HomeCategoryAccent.PRIMARY,
+        sortOrder = 1
+    ),
+    LOANS_EMI(
+        id = "loans_emi",
+        title = "Loans & EMI",
+        subtitle = "Home, car, personal EMI, prepay & debt",
+        icon = Icons.Default.AccountBalance,
+        accent = HomeCategoryAccent.SECONDARY,
+        sortOrder = 2
+    ),
+    SIP_MUTUAL_FUNDS(
+        id = "sip_mutual_funds",
+        title = "SIP & Mutual Funds",
+        subtitle = "SIP, SWP, lumpsum, deposits & stocks",
+        icon = Icons.Default.TrendingUp,
+        accent = HomeCategoryAccent.PRIMARY,
+        sortOrder = 3
+    ),
+    TAX_SALARY(
+        id = "tax_salary",
+        title = "Tax & Salary",
+        subtitle = "Income tax, HRA, CTC, bonus & gratuity",
+        icon = Icons.Default.ReceiptLong,
+        accent = HomeCategoryAccent.TERTIARY,
+        sortOrder = 4
+    ),
+    RETIREMENT_INSURANCE(
+        id = "retirement_insurance",
+        title = "Retirement & Insurance",
+        subtitle = "Retirement, FIRE, NPS, EPF, PPF & SSY",
+        icon = Icons.Default.Security,
+        accent = HomeCategoryAccent.SECONDARY,
+        sortOrder = 5
+    ),
+    BUSINESS_GST(
+        id = "business_gst",
+        title = "Business & GST",
+        subtitle = "GST billing, brokerage & jewellery",
+        icon = Icons.Default.Receipt,
+        accent = HomeCategoryAccent.TERTIARY,
+        sortOrder = 6
+    )
+}
+
 enum class CalculatorType(
     val id: String,
     val title: String,
@@ -208,10 +270,10 @@ enum class CalculatorType(
     CAPITAL_GAINS(
         id = "capital_gains",
         title = "Cap Gains",
-        shortDesc = "Budget 2024 LTCG & STCG for stocks, property & crypto.",
+        shortDesc = "FY 2026-27 LTCG & STCG for stocks, property & crypto.",
         category = CalculatorCategory.LOANS_TAX,
         icon = Icons.Default.CurrencyExchange,
-        badge = "Budget 2024",
+        badge = "LTCG / STCG",
         isGridCalculator = true,
         homeCategory = HomeCalculatorCategory.TAX_GST_SALARY,
         shortName = "Cap Gains"
@@ -656,6 +718,34 @@ enum class CalculatorType(
                 ToolsGroupCategory.GOLD_OTHER
         }
 
+    /**
+     * Maps every calculator in the registry to one of the 6 approved Prompt 8C/8D categories.
+     */
+    val exploreCategory: ExploreCategory
+        get() = when (this) {
+            ONE_CRORE_GOAL, CROREPATI_SIP, SAVINGS_GOAL_TRACKER, HEALTH_SCORE,
+            RULE_OF_72_114, CURRENCY_CONVERTER, RENT_VS_BUY, SAVED_PLANS ->
+                ExploreCategory.GENZ_FINANCE
+
+            HOME_LOAN_EMI, PERSONAL_LOAN, CAR_LOAN, LOAN_PREPAYMENT,
+            LOAN_SWITCH, DEBT_AVALANCHE_SNOWBALL, GOLD_LOAN, EMI_REMINDER ->
+                ExploreCategory.LOANS_EMI
+
+            SIP, STEP_UP_SIP, SWP, LUMPSUM, CAGR, FD, RD,
+            STOCK_AVERAGE, STOCK_PROFIT_LOSS, DIVIDEND_INCOME ->
+                ExploreCategory.SIP_MUTUAL_FUNDS
+
+            INCOME_TAX, HRA, CAPITAL_GAINS, CRYPTO_TAX, CTC_INHAND,
+            SALARY_HIKE, JOB_OFFER_COMPARE, GRATUITY, BONUS ->
+                ExploreCategory.TAX_SALARY
+
+            RETIREMENT, FIRE_ENGINE, NPS, NPS_VATSALYA, EPF, PPF, SSY ->
+                ExploreCategory.RETIREMENT_INSURANCE
+
+            GST, GOLD_JEWELLERY, STOCK_BROKERAGE ->
+                ExploreCategory.BUSINESS_GST
+        }
+
     companion object {
         fun mapToConsolidated(type: CalculatorType): Pair<CalculatorType, String?> {
             return when (type) {
@@ -713,6 +803,92 @@ enum class CalculatorType(
                 .mapNotNull { group ->
                     val items = source.filter { it.toolsGroup == group }
                     if (items.isEmpty()) null else group to items
+                }
+        }
+
+        private val sixCategoryOrderedCalculators: Map<ExploreCategory, List<CalculatorType>> = mapOf(
+            ExploreCategory.GENZ_FINANCE to listOf(
+                ONE_CRORE_GOAL,
+                CROREPATI_SIP,
+                SAVINGS_GOAL_TRACKER,
+                HEALTH_SCORE,
+                RULE_OF_72_114,
+                CURRENCY_CONVERTER,
+                RENT_VS_BUY,
+                SAVED_PLANS
+            ),
+            ExploreCategory.LOANS_EMI to listOf(
+                HOME_LOAN_EMI,
+                PERSONAL_LOAN,
+                CAR_LOAN,
+                LOAN_PREPAYMENT,
+                LOAN_SWITCH,
+                DEBT_AVALANCHE_SNOWBALL,
+                GOLD_LOAN,
+                EMI_REMINDER
+            ),
+            ExploreCategory.SIP_MUTUAL_FUNDS to listOf(
+                SIP,
+                STEP_UP_SIP,
+                SWP,
+                LUMPSUM,
+                CAGR,
+                FD,
+                RD,
+                STOCK_AVERAGE,
+                STOCK_PROFIT_LOSS,
+                DIVIDEND_INCOME
+            ),
+            ExploreCategory.TAX_SALARY to listOf(
+                INCOME_TAX,
+                HRA,
+                CAPITAL_GAINS,
+                CRYPTO_TAX,
+                CTC_INHAND,
+                SALARY_HIKE,
+                JOB_OFFER_COMPARE,
+                GRATUITY,
+                BONUS
+            ),
+            ExploreCategory.RETIREMENT_INSURANCE to listOf(
+                RETIREMENT,
+                FIRE_ENGINE,
+                NPS,
+                NPS_VATSALYA,
+                EPF,
+                PPF,
+                SSY
+            ),
+            ExploreCategory.BUSINESS_GST to listOf(
+                GST,
+                GOLD_JEWELLERY,
+                STOCK_BROKERAGE
+            )
+        )
+
+        /**
+         * Returns calculators belonging to [category] in the exact Prompt 8C/8D order.
+         */
+        fun orderedForExploreCategory(
+            category: ExploreCategory,
+            includeDisabled: Boolean = false
+        ): List<CalculatorType> {
+            val ordered = sixCategoryOrderedCalculators[category].orEmpty()
+            return if (includeDisabled) ordered else ordered.filter { it.isReleaseEnabled }
+        }
+
+        /**
+         * Groups all registered calculators into the 6 approved [ExploreCategory] buckets
+         * sorted by [ExploreCategory.sortOrder].
+         */
+        fun groupedForSixCategories(
+            includeDisabled: Boolean = false
+        ): List<Pair<ExploreCategory, List<CalculatorType>>> {
+            return ExploreCategory.entries
+                .sortedBy { it.sortOrder }
+                .mapNotNull { category ->
+                    val items = orderedForExploreCategory(category, includeDisabled = includeDisabled)
+                    if (items.isEmpty()) null else category to items
                 }
         }
 

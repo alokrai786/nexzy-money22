@@ -37,7 +37,7 @@
     <string name="label_pf_ceiling">₹15,000 वेतन सीमा पर पीएफ सीमित करें</string>
     <string name="label_gratuity_deduction">ग्रेच्युटी कटौती (मूल वेतन का 4.81%)</string>
     <string name="label_tax_regime">कर व्यवस्था (Tax Regime)</string>
-    <string name="label_regime_new">नई कर व्यवस्था (वित्तीय वर्ष 2024-25)</string>
+    <string name="label_regime_new">नई कर व्यवस्था (वित्तीय वर्ष 2026-27)</string>
     <string name="label_regime_old">पुरानी कर व्यवस्था</string>
     <string name="label_pt_state">व्यावसायिक कर (राज्य)</string>
     <string name="label_monthly_rent">मासिक किराया भुगतान (एचआरए छूट हेतु)</string>
@@ -106,7 +106,7 @@
     <string name="title_hra">एचआरए छूट</string>
     <string name="sub_hra">धारा 10(13A) टैक्स छूट</string>
     <string name="title_cap_gains">पूंजीगत लाभ</string>
-    <string name="sub_cap_gains">बजट 2024 कैपिटल गेन</string>
+    <string name="sub_cap_gains">एलटीसीजी 12.5% व एसटीसीजी 20%</string>
     <string name="title_crypto_tax">क्रिप्टो टैक्स</string>
     <string name="sub_crypto_tax" formatted="false">फ्लैट 30% टैक्स व 1% टीडीएस</string>
     <string name="title_retire">रिटायरमेंट</string>

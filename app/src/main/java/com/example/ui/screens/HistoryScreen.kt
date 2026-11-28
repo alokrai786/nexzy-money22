@@ -443,31 +443,33 @@ fun HistoryScreen(
                 Button(
                     onClick = {
                         showShareWarningDialog = false
-                        coroutineScope.launch {
-                            repository.incrementShareCount(entry.id)
-                        }
-                        when (mode) {
-                            ShareMode.WHATSAPP -> {
-                                HistoryShareHelper.shareWhatsAppText(context, entry, isWhatsAppOnly = true)
-                            }
-                            ShareMode.TEXT -> {
-                                HistoryShareHelper.shareWhatsAppText(context, entry, isWhatsAppOnly = false)
-                            }
-                            ShareMode.IMAGE_CARD -> {
-                                val result = HistoryShareHelper.generateAndShareImageCard(context, entry)
-                                if (result.isFailure) {
-                                    Toast.makeText(context, "Failed to generate image card", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                            ShareMode.PDF -> {
-                                val result = HistoryShareHelper.generateAndSharePdfOnDemand(context, entry)
-                                if (result.isFailure) {
-                                    Toast.makeText(context, "Failed to generate report PDF", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        }
+                        val targetEntry = entry
+                        val targetMode = mode
                         pendingShareEntry = null
                         pendingShareType = null
+                        coroutineScope.launch {
+                            repository.incrementShareCount(targetEntry.id)
+                            when (targetMode) {
+                                ShareMode.WHATSAPP -> {
+                                    HistoryShareHelper.shareWhatsAppText(context, targetEntry, isWhatsAppOnly = true)
+                                }
+                                ShareMode.TEXT -> {
+                                    HistoryShareHelper.shareWhatsAppText(context, targetEntry, isWhatsAppOnly = false)
+                                }
+                                ShareMode.IMAGE_CARD -> {
+                                    val result = HistoryShareHelper.generateAndShareImageCardAsync(context, targetEntry)
+                                    if (result.isFailure) {
+                                        Toast.makeText(context, "Failed to generate image card", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                                ShareMode.PDF -> {
+                                    val result = HistoryShareHelper.generateAndSharePdfOnDemandAsync(context, targetEntry)
+                                    if (result.isFailure) {
+                                        Toast.makeText(context, "Failed to generate report PDF", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
+                        }
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ElectricBlueButton,
