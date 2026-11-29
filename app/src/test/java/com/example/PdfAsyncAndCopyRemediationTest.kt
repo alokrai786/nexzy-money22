@@ -106,7 +106,8 @@ class PdfAsyncAndCopyRemediationTest {
     fun `tax year and calculator count copy reflect FY 2026-27 and 45 calculators`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertEquals(45, CalculatorType.enabledCalculators.size)
-        assertEquals("FY 2026-27", context.getString(R.string.label_regime_new))
+        assertEquals("New Regime (FY 2026-27)", context.getString(R.string.label_regime_new))
+        assertTrue(context.getString(R.string.sub_cap_gains).contains("LTCG 12.5%"))
         assertTrue(CalculatorType.CAPITAL_GAINS.shortDesc.contains("FY 2026-27"))
         assertFalse(CalculatorType.CAPITAL_GAINS.shortDesc.contains("Budget 2024"))
         assertTrue(CampaignPack.TAX_AND_WEALTH.headline.contains("FY 2026-27"))

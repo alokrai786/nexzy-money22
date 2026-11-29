@@ -98,10 +98,48 @@ jobs:
             --console=plain 2>&1 | tee qa-logs/regression-4/regression.log
           REGRESSION_EXIT="${PIPESTATUS[0]}"
           set -e
-          echo "REGRESSION_EXIT_CODE=${REGRESSION_EXIT}" > qa-logs/regression-4/exit_code.txt
-          cp app/build/test-results/testDebugUnitTest/TEST-*.xml qa-logs/regression-4/xml/ 2>/dev/null || true
+          for suite in IncomeTaxEngineTest FinalRegressionTest WhatsAppShareHelperTest FinancialCalculatorsTest; do
+            cp "app/build/test-results/testDebugUnitTest/TEST-com.example.${suite}.xml" qa-logs/regression-4/xml/ 2>/dev/null || true
+          done
           cp -r app/build/reports/tests/testDebugUnitTest/* qa-logs/regression-4/html/ 2>/dev/null || true
+          if [ "${REGRESSION_EXIT}" -eq 0 ]; then
+            echo "REGRESSION_STATUS=PASS" > qa-logs/regression-4/exit_code.txt
+          elif grep -qE "MavenArtifactFetcher|HTTP response code: 429|Could not GET|Could not resolve" qa-logs/regression-4/regression.log; then
+            echo "REGRESSION_STATUS=BLOCKED" > qa-logs/regression-4/exit_code.txt
+          else
+            echo "REGRESSION_STATUS=FAIL" > qa-logs/regression-4/exit_code.txt
+          fi
+          echo "REGRESSION_EXIT_CODE=${REGRESSION_EXIT}" >> qa-logs/regression-4/exit_code.txt
           exit "${REGRESSION_EXIT}"
+
+      - name: Run Prompt 8N Remediation Verification Suites
+        id: remediation_8n
+        if: (success() || failure()) && steps.compile.outcome == 'success'
+        run: |
+          mkdir -p qa-logs/remediation-8n/xml qa-logs/remediation-8n/html
+          set +e
+          ./gradlew :app:testDebugUnitTest --rerun \
+            --tests "com.example.CalculatorsFaqUiTest" \
+            --tests "com.example.CalculatorsFaqCatalogTest" \
+            --tests "com.example.AffiliateCtaRemediationTest" \
+            --tests "com.example.GeminiServiceSecurityAndModelTest" \
+            --tests "com.example.PdfAsyncAndCopyRemediationTest" \
+            --console=plain 2>&1 | tee qa-logs/remediation-8n/remediation.log
+          REMEDIATION_EXIT="${PIPESTATUS[0]}"
+          set -e
+          for suite in CalculatorsFaqUiTest CalculatorsFaqCatalogTest AffiliateCtaRemediationTest GeminiServiceSecurityAndModelTest PdfAsyncAndCopyRemediationTest; do
+            cp "app/build/test-results/testDebugUnitTest/TEST-com.example.${suite}.xml" qa-logs/remediation-8n/xml/ 2>/dev/null || true
+          done
+          cp -r app/build/reports/tests/testDebugUnitTest/* qa-logs/remediation-8n/html/ 2>/dev/null || true
+          if [ "${REMEDIATION_EXIT}" -eq 0 ]; then
+            echo "REMEDIATION_STATUS=PASS" > qa-logs/remediation-8n/exit_code.txt
+          elif grep -qE "MavenArtifactFetcher|HTTP response code: 429|Could not GET|Could not resolve" qa-logs/remediation-8n/remediation.log; then
+            echo "REMEDIATION_STATUS=BLOCKED" > qa-logs/remediation-8n/exit_code.txt
+          else
+            echo "REMEDIATION_STATUS=FAIL" > qa-logs/remediation-8n/exit_code.txt
+          fi
+          echo "REMEDIATION_EXIT_CODE=${REMEDIATION_EXIT}" >> qa-logs/remediation-8n/exit_code.txt
+          exit "${REMEDIATION_EXIT}"
 
       - name: Publish QA Summary to Job Summary
         if: always()
@@ -132,6 +170,17 @@ jobs:
               echo '```text'
               cat qa-logs/regression-4/exit_code.txt
               echo '```'
+            else
+              echo "### 4 Regression Suites: exit_code.txt not generated"
+            fi
+            echo ""
+            if [ -f "qa-logs/remediation-8n/exit_code.txt" ]; then
+              echo "### Prompt 8N Remediation Suites"
+              echo '```text'
+              cat qa-logs/remediation-8n/exit_code.txt
+              echo '```'
+            else
+              echo "### Prompt 8N Remediation Suites: exit_code.txt not generated"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
