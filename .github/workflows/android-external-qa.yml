@@ -65,83 +65,124 @@ jobs:
         id: home_redesign_qa
         if: (success() || failure()) && steps.compile.outcome == 'success'
         run: |
-          mkdir -p qa-logs/home-redesign/xml qa-logs/home-redesign/html
           set +e
-          ./gradlew :app:testDebugUnitTest --rerun \
-            --tests "com.example.HomeRedesignNavigationUiTest" \
-            --tests "com.example.HomeSixCategoryMappingTest" \
-            --console=plain 2>&1 | tee qa-logs/home-redesign/home-redesign.log
-          HOME_EXIT="${PIPESTATUS[0]}"
-          set -e
-          cp app/build/test-results/testDebugUnitTest/TEST-com.example.HomeRedesignNavigationUiTest.xml qa-logs/home-redesign/xml/ 2>/dev/null || true
-          cp app/build/test-results/testDebugUnitTest/TEST-com.example.HomeSixCategoryMappingTest.xml qa-logs/home-redesign/xml/ 2>/dev/null || true
+          mkdir -p qa-logs/home-redesign/xml qa-logs/home-redesign/html
+          : > qa-logs/home-redesign/home-redesign.log
+          : > qa-logs/home-redesign/exit_code.txt
+          GROUP_FAILED=0
+          GROUP_BLOCKED=0
+          for suite in HomeRedesignNavigationUiTest HomeSixCategoryMappingTest; do
+            SUITE_LOG="qa-logs/home-redesign/${suite}.log"
+            SUITE_EXIT=0
+            ./gradlew :app:testDebugUnitTest --rerun \
+              --tests "com.example.${suite}" \
+              --console=plain > "${SUITE_LOG}" 2>&1 || SUITE_EXIT=$?
+            cat "${SUITE_LOG}"
+            cat "${SUITE_LOG}" >> qa-logs/home-redesign/home-redesign.log
+            cp "app/build/test-results/testDebugUnitTest/TEST-com.example.${suite}.xml" qa-logs/home-redesign/xml/ 2>/dev/null || true
+            if [ "${SUITE_EXIT}" -eq 0 ]; then
+              echo "[PASS] ${suite} (exit=${SUITE_EXIT})" >> qa-logs/home-redesign/exit_code.txt
+            elif grep -qE "MavenArtifactFetcher|HTTP response code: 429|Could not GET|Could not resolve" "${SUITE_LOG}"; then
+              GROUP_FAILED=1
+              GROUP_BLOCKED=1
+              echo "[BLOCKED] ${suite} (exit=${SUITE_EXIT})" >> qa-logs/home-redesign/exit_code.txt
+            else
+              GROUP_FAILED=1
+              echo "[FAIL] ${suite} (exit=${SUITE_EXIT})" >> qa-logs/home-redesign/exit_code.txt
+            fi
+          done
           cp -r app/build/reports/tests/testDebugUnitTest/* qa-logs/home-redesign/html/ 2>/dev/null || true
-          if [ "${HOME_EXIT}" -eq 0 ]; then
-            echo "HOME_REDESIGN_STATUS=PASS" > qa-logs/home-redesign/exit_code.txt
-          elif grep -qE "MavenArtifactFetcher|HTTP response code: 429|Could not GET|Could not resolve" qa-logs/home-redesign/home-redesign.log; then
-            echo "HOME_REDESIGN_STATUS=BLOCKED" > qa-logs/home-redesign/exit_code.txt
+          if [ "${GROUP_FAILED}" -eq 0 ]; then
+            echo "HOME_REDESIGN_STATUS=PASS" >> qa-logs/home-redesign/exit_code.txt
+          elif [ "${GROUP_BLOCKED}" -eq 1 ]; then
+            echo "HOME_REDESIGN_STATUS=BLOCKED" >> qa-logs/home-redesign/exit_code.txt
           else
-            echo "HOME_REDESIGN_STATUS=FAIL" > qa-logs/home-redesign/exit_code.txt
+            echo "HOME_REDESIGN_STATUS=FAIL" >> qa-logs/home-redesign/exit_code.txt
           fi
-          echo "HOME_REDESIGN_EXIT_CODE=${HOME_EXIT}" >> qa-logs/home-redesign/exit_code.txt
-          exit "${HOME_EXIT}"
+          echo "HOME_REDESIGN_EXIT_CODE=${GROUP_FAILED}" >> qa-logs/home-redesign/exit_code.txt
+          exit "${GROUP_FAILED}"
 
       - name: Rerun 4 Mandatory Regression Suites
         id: regression_4
         if: (success() || failure()) && steps.compile.outcome == 'success'
         run: |
-          mkdir -p qa-logs/regression-4/xml qa-logs/regression-4/html
           set +e
-          ./gradlew :app:testDebugUnitTest --rerun \
-            --tests "com.example.IncomeTaxEngineTest" \
-            --tests "com.example.FinalRegressionTest" \
-            --tests "com.example.WhatsAppShareHelperTest" \
-            --tests "com.example.FinancialCalculatorsTest" \
-            --console=plain 2>&1 | tee qa-logs/regression-4/regression.log
-          REGRESSION_EXIT="${PIPESTATUS[0]}"
-          set -e
+          mkdir -p qa-logs/regression-4/xml qa-logs/regression-4/html
+          : > qa-logs/regression-4/regression.log
+          : > qa-logs/regression-4/exit_code.txt
+          GROUP_FAILED=0
+          GROUP_BLOCKED=0
           for suite in IncomeTaxEngineTest FinalRegressionTest WhatsAppShareHelperTest FinancialCalculatorsTest; do
+            SUITE_LOG="qa-logs/regression-4/${suite}.log"
+            SUITE_EXIT=0
+            ./gradlew :app:testDebugUnitTest --rerun \
+              --tests "com.example.${suite}" \
+              --console=plain > "${SUITE_LOG}" 2>&1 || SUITE_EXIT=$?
+            cat "${SUITE_LOG}"
+            cat "${SUITE_LOG}" >> qa-logs/regression-4/regression.log
             cp "app/build/test-results/testDebugUnitTest/TEST-com.example.${suite}.xml" qa-logs/regression-4/xml/ 2>/dev/null || true
+            if [ "${SUITE_EXIT}" -eq 0 ]; then
+              echo "[PASS] ${suite} (exit=${SUITE_EXIT})" >> qa-logs/regression-4/exit_code.txt
+            elif grep -qE "MavenArtifactFetcher|HTTP response code: 429|Could not GET|Could not resolve" "${SUITE_LOG}"; then
+              GROUP_FAILED=1
+              GROUP_BLOCKED=1
+              echo "[BLOCKED] ${suite} (exit=${SUITE_EXIT})" >> qa-logs/regression-4/exit_code.txt
+            else
+              GROUP_FAILED=1
+              echo "[FAIL] ${suite} (exit=${SUITE_EXIT})" >> qa-logs/regression-4/exit_code.txt
+            fi
           done
           cp -r app/build/reports/tests/testDebugUnitTest/* qa-logs/regression-4/html/ 2>/dev/null || true
-          if [ "${REGRESSION_EXIT}" -eq 0 ]; then
-            echo "REGRESSION_STATUS=PASS" > qa-logs/regression-4/exit_code.txt
-          elif grep -qE "MavenArtifactFetcher|HTTP response code: 429|Could not GET|Could not resolve" qa-logs/regression-4/regression.log; then
-            echo "REGRESSION_STATUS=BLOCKED" > qa-logs/regression-4/exit_code.txt
+          if [ "${GROUP_FAILED}" -eq 0 ]; then
+            echo "REGRESSION_STATUS=PASS" >> qa-logs/regression-4/exit_code.txt
+          elif [ "${GROUP_BLOCKED}" -eq 1 ]; then
+            echo "REGRESSION_STATUS=BLOCKED" >> qa-logs/regression-4/exit_code.txt
           else
-            echo "REGRESSION_STATUS=FAIL" > qa-logs/regression-4/exit_code.txt
+            echo "REGRESSION_STATUS=FAIL" >> qa-logs/regression-4/exit_code.txt
           fi
-          echo "REGRESSION_EXIT_CODE=${REGRESSION_EXIT}" >> qa-logs/regression-4/exit_code.txt
-          exit "${REGRESSION_EXIT}"
+          echo "REGRESSION_EXIT_CODE=${GROUP_FAILED}" >> qa-logs/regression-4/exit_code.txt
+          exit "${GROUP_FAILED}"
 
       - name: Run Prompt 8N Remediation Verification Suites
         id: remediation_8n
         if: (success() || failure()) && steps.compile.outcome == 'success'
         run: |
-          mkdir -p qa-logs/remediation-8n/xml qa-logs/remediation-8n/html
           set +e
-          ./gradlew :app:testDebugUnitTest --rerun \
-            --tests "com.example.CalculatorsFaqUiTest" \
-            --tests "com.example.CalculatorsFaqCatalogTest" \
-            --tests "com.example.AffiliateCtaRemediationTest" \
-            --tests "com.example.GeminiServiceSecurityAndModelTest" \
-            --tests "com.example.PdfAsyncAndCopyRemediationTest" \
-            --console=plain 2>&1 | tee qa-logs/remediation-8n/remediation.log
-          REMEDIATION_EXIT="${PIPESTATUS[0]}"
-          set -e
+          mkdir -p qa-logs/remediation-8n/xml qa-logs/remediation-8n/html
+          : > qa-logs/remediation-8n/remediation.log
+          : > qa-logs/remediation-8n/exit_code.txt
+          GROUP_FAILED=0
+          GROUP_BLOCKED=0
           for suite in CalculatorsFaqUiTest CalculatorsFaqCatalogTest AffiliateCtaRemediationTest GeminiServiceSecurityAndModelTest PdfAsyncAndCopyRemediationTest; do
+            SUITE_LOG="qa-logs/remediation-8n/${suite}.log"
+            SUITE_EXIT=0
+            ./gradlew :app:testDebugUnitTest --rerun \
+              --tests "com.example.${suite}" \
+              --console=plain > "${SUITE_LOG}" 2>&1 || SUITE_EXIT=$?
+            cat "${SUITE_LOG}"
+            cat "${SUITE_LOG}" >> qa-logs/remediation-8n/remediation.log
             cp "app/build/test-results/testDebugUnitTest/TEST-com.example.${suite}.xml" qa-logs/remediation-8n/xml/ 2>/dev/null || true
+            if [ "${SUITE_EXIT}" -eq 0 ]; then
+              echo "[PASS] ${suite} (exit=${SUITE_EXIT})" >> qa-logs/remediation-8n/exit_code.txt
+            elif grep -qE "MavenArtifactFetcher|HTTP response code: 429|Could not GET|Could not resolve" "${SUITE_LOG}"; then
+              GROUP_FAILED=1
+              GROUP_BLOCKED=1
+              echo "[BLOCKED] ${suite} (exit=${SUITE_EXIT})" >> qa-logs/remediation-8n/exit_code.txt
+            else
+              GROUP_FAILED=1
+              echo "[FAIL] ${suite} (exit=${SUITE_EXIT})" >> qa-logs/remediation-8n/exit_code.txt
+            fi
           done
           cp -r app/build/reports/tests/testDebugUnitTest/* qa-logs/remediation-8n/html/ 2>/dev/null || true
-          if [ "${REMEDIATION_EXIT}" -eq 0 ]; then
-            echo "REMEDIATION_STATUS=PASS" > qa-logs/remediation-8n/exit_code.txt
-          elif grep -qE "MavenArtifactFetcher|HTTP response code: 429|Could not GET|Could not resolve" qa-logs/remediation-8n/remediation.log; then
-            echo "REMEDIATION_STATUS=BLOCKED" > qa-logs/remediation-8n/exit_code.txt
+          if [ "${GROUP_FAILED}" -eq 0 ]; then
+            echo "REMEDIATION_STATUS=PASS" >> qa-logs/remediation-8n/exit_code.txt
+          elif [ "${GROUP_BLOCKED}" -eq 1 ]; then
+            echo "REMEDIATION_STATUS=BLOCKED" >> qa-logs/remediation-8n/exit_code.txt
           else
-            echo "REMEDIATION_STATUS=FAIL" > qa-logs/remediation-8n/exit_code.txt
+            echo "REMEDIATION_STATUS=FAIL" >> qa-logs/remediation-8n/exit_code.txt
           fi
-          echo "REMEDIATION_EXIT_CODE=${REMEDIATION_EXIT}" >> qa-logs/remediation-8n/exit_code.txt
-          exit "${REMEDIATION_EXIT}"
+          echo "REMEDIATION_EXIT_CODE=${GROUP_FAILED}" >> qa-logs/remediation-8n/exit_code.txt
+          exit "${GROUP_FAILED}"
 
       - name: Publish QA Summary to Job Summary
         if: always()
