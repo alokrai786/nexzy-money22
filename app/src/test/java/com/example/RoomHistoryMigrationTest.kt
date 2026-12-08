@@ -178,7 +178,15 @@ class RoomHistoryMigrationTest {
             assertEquals(0, row.getInt(row.getColumnIndexOrThrow("isFavorite")))
             assertEquals("TY2026-27", row.getString(row.getColumnIndexOrThrow("rulesVersion")))
             assertEquals("", row.getString(row.getColumnIndexOrThrow("inputsHash")))
-            assertTrue(row.getString(row.getColumnIndexOrThrow("inputsJson")).contains("\"returnRate\":14.0"))
+
+            val inputsStr = row.getString(row.getColumnIndexOrThrow("inputsJson"))
+            val resultStr = row.getString(row.getColumnIndexOrThrow("resultSummaryJson"))
+            val inputsJson = org.json.JSONObject(inputsStr)
+            assertEquals(25000.0, inputsJson.getDouble("monthlySavings"), 0.01)
+            assertEquals(100000000.0, inputsJson.getDouble("requiredCorpus"), 0.01)
+            assertFalse("inputsJson must not duplicate rawResultJson", inputsStr == resultStr)
+            assertFalse("inputsJson must not pull returnRate from rawResultJson", inputsJson.has("returnRate"))
+            assertTrue(resultStr.contains("\"returnRate\":14.0"))
         }
 
         v7Db.query("SELECT * FROM history_entry WHERE id = 'plan_prepay_02'").use { row ->
@@ -186,6 +194,13 @@ class RoomHistoryMigrationTest {
             assertEquals("home_loan_emi", row.getString(row.getColumnIndexOrThrow("calculatorId")))
             assertEquals("PREPAY", row.getString(row.getColumnIndexOrThrow("mode")))
             assertEquals(1, row.getInt(row.getColumnIndexOrThrow("isSaved")))
+
+            val inputsStr = row.getString(row.getColumnIndexOrThrow("inputsJson"))
+            val resultStr = row.getString(row.getColumnIndexOrThrow("resultSummaryJson"))
+            val inputsJson = org.json.JSONObject(inputsStr)
+            assertEquals(4500000.0, inputsJson.getDouble("outstandingPrincipal"), 0.01)
+            assertFalse(inputsStr == resultStr)
+            assertTrue(resultStr.contains("\"originalTenureMonths\":240"))
         }
 
         v7Db.query("SELECT * FROM history_entry WHERE id = 'plan_fire_03'").use { row ->
@@ -193,6 +208,14 @@ class RoomHistoryMigrationTest {
             assertEquals("retirement", row.getString(row.getColumnIndexOrThrow("calculatorId")))
             assertEquals("FIRE", row.getString(row.getColumnIndexOrThrow("mode")))
             assertEquals(1, row.getInt(row.getColumnIndexOrThrow("isSaved")))
+
+            val inputsStr = row.getString(row.getColumnIndexOrThrow("inputsJson"))
+            val resultStr = row.getString(row.getColumnIndexOrThrow("resultSummaryJson"))
+            val inputsJson = org.json.JSONObject(inputsStr)
+            assertEquals(28, inputsJson.getInt("currentAge"))
+            assertEquals(45, inputsJson.getInt("targetFireAge"))
+            assertFalse(inputsStr == resultStr)
+            assertFalse("inputsJson must not pull monthlyExpense from rawResultJson when column is null", inputsJson.has("monthlyExpense"))
         }
 
         v7Db.close()

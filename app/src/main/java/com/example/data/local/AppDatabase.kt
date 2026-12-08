@@ -1,10 +1,13 @@
 package com.example.data.local
 
+import android.content.ContentValues
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import org.json.JSONObject
 import com.example.data.local.dao.AIFeedbackDao
 import com.example.data.local.dao.CachedExchangeRateDao
 import com.example.data.local.dao.CurrencyConversionDao
@@ -150,49 +153,157 @@ abstract class AppDatabase : RoomDatabase() {
                     db.execSQL("CREATE INDEX IF NOT EXISTS index_history_entry_isSaved ON history_entry (isSaved)")
                     db.execSQL("CREATE INDEX IF NOT EXISTS index_history_entry_inputsHash ON history_entry (inputsHash)")
 
-                    // In a single atomic transaction, copy saved_plans into history_entry
-                    // Mapping legacy IDs to consolidated IDs and modes, keeping saved_calculation_plans intact
-                    db.execSQL("""
-                        INSERT INTO history_entry (
-                            id, calculatorId, mode, title, inputsJson, resultSummaryJson, createdAt, isFavorite, isSaved, shareCount, rulesVersion, inputsHash
-                        )
-                        SELECT 
-                            id,
-                            CASE 
-                                WHEN planType = 'crorepati_sip' THEN 'sip'
-                                WHEN planType = 'one_crore' THEN 'sip'
-                                WHEN planType = 'loan_prepayment' THEN 'home_loan_emi'
-                                WHEN planType = 'fire_engine' THEN 'retirement'
-                                WHEN planType = 'salary_hike' THEN 'ctc_inhand'
-                                WHEN planType = 'crypto_tax' THEN 'capital_gains'
-                                WHEN planType = 'rule_72_114' THEN 'lumpsum'
-                                WHEN planType = 'LOAN_SWITCH' THEN 'home_loan_emi'
-                                WHEN planType = 'FIRE_ENGINE' THEN 'retirement'
-                                ELSE planType
-                            END AS calculatorId,
-                            CASE 
-                                WHEN planType = 'crorepati_sip' THEN 'GOAL'
-                                WHEN planType = 'one_crore' THEN 'GOAL'
-                                WHEN planType = 'loan_prepayment' THEN 'PREPAY'
-                                WHEN planType = 'fire_engine' THEN 'FIRE'
-                                WHEN planType = 'salary_hike' THEN 'HIKE'
-                                WHEN planType = 'crypto_tax' THEN 'CRYPTO'
-                                WHEN planType = 'rule_72_114' THEN 'DOUBLE_MONEY'
-                                WHEN planType = 'LOAN_SWITCH' THEN 'SWITCH'
-                                WHEN planType = 'FIRE_ENGINE' THEN 'FIRE'
-                                ELSE NULL
-                            END AS mode,
-                            title,
-                            COALESCE(rawResultJson, '{}') AS inputsJson,
-                            COALESCE(rawResultJson, '{}') AS resultSummaryJson,
-                            createdAtEpochMs AS createdAt,
-                            0 AS isFavorite,
-                            1 AS isSaved,
-                            0 AS shareCount,
-                            'TY2026-27' AS rulesVersion,
-                            '' AS inputsHash
+                    // In a single atomic transaction, copy saved_calculation_plans into history_entry
+                    // building inputsJson from actual structured input columns (never copying rawResultJson).
+                    db.query(
+                        """
+                        SELECT
+                            id, planType, title, createdAtEpochMs, userNotes,
+                            currentAge, targetFireAge, monthlyExpense, currentNetWorth,
+                            monthlySavings, safeWithdrawalRate, requiredCorpus,
+                            outstandingPrincipal, remainingTenureMonths, currentRatePercent, newRatePercent,
+                            currentMonthlyEmi, newMonthlyEmi, monthlyEmiSavings, netLifetimeSavings,
+                            breakevenMonths, recommendationSummary, projectedFireAge, yearsToFire,
+                            rawResultJson
                         FROM saved_calculation_plans
-                    """.trimIndent())
+                        """.trimIndent()
+                    ).use { cursor ->
+                        while (cursor.moveToNext()) {
+                            val id = cursor.getString(0)
+                            val planType = cursor.getString(1)
+                            val title = cursor.getString(2)
+                            val createdAt = cursor.getLong(3)
+
+                            val calculatorId = when (planType) {
+                                "crorepati_sip", "one_crore" -> "sip"
+                                "loan_prepayment", "LOAN_SWITCH" -> "home_loan_emi"
+                                "fire_engine", "FIRE_ENGINE" -> "retirement"
+                                "salary_hike" -> "ctc_inhand"
+                                "crypto_tax" -> "capital_gains"
+                                "rule_72_114" -> "lumpsum"
+                                else -> planType
+                            }
+                            val mode = when (planType) {
+                                "crorepati_sip", "one_crore" -> "GOAL"
+                                "loan_prepayment" -> "PREPAY"
+                                "fire_engine", "FIRE_ENGINE" -> "FIRE"
+                                "salary_hike" -> "HIKE"
+                                "crypto_tax" -> "CRYPTO"
+                                "rule_72_114" -> "DOUBLE_MONEY"
+                                "LOAN_SWITCH" -> "SWITCH"
+                                else -> null
+                            }
+
+                            fun getIntOrNull(idx: Int): Int? = if (cursor.isNull(idx)) null else cursor.getInt(idx)
+                            fun getDoubleOrNull(idx: Int): Double? = if (cursor.isNull(idx)) null else cursor.getDouble(idx)
+                            fun getStringOrNull(idx: Int): String? = if (cursor.isNull(idx)) null else cursor.getString(idx)
+
+                            val userNotes = getStringOrNull(4)
+                            val currentAge = getIntOrNull(5)
+                            val targetFireAge = getIntOrNull(6)
+                            val monthlyExpense = getDoubleOrNull(7)
+                            val currentNetWorth = getDoubleOrNull(8)
+                            val monthlySavings = getDoubleOrNull(9)
+                            val safeWithdrawalRate = getDoubleOrNull(10)
+                            val requiredCorpus = getDoubleOrNull(11)
+                            val outstandingPrincipal = getDoubleOrNull(12)
+                            val remainingTenureMonths = getIntOrNull(13)
+                            val currentRatePercent = getDoubleOrNull(14)
+                            val newRatePercent = getDoubleOrNull(15)
+                            val currentMonthlyEmi = getDoubleOrNull(16)
+                            val newMonthlyEmi = getDoubleOrNull(17)
+                            val monthlyEmiSavings = getDoubleOrNull(18)
+                            val netLifetimeSavings = getDoubleOrNull(19)
+                            val breakevenMonths = getIntOrNull(20)
+                            val recommendationSummary = getStringOrNull(21)
+                            val projectedFireAge = getIntOrNull(22)
+                            val yearsToFire = getDoubleOrNull(23)
+                            val rawResultJson = getStringOrNull(24)
+
+                            val inputsObj = JSONObject()
+                            when (planType) {
+                                "fire_engine", "FIRE_ENGINE" -> {
+                                    currentAge?.let { inputsObj.put("currentAge", it) }
+                                    targetFireAge?.let { inputsObj.put("targetFireAge", it) }
+                                    monthlyExpense?.let { inputsObj.put("monthlyExpense", it) }
+                                    currentNetWorth?.let { inputsObj.put("currentNetWorth", it) }
+                                    monthlySavings?.let { inputsObj.put("monthlySavings", it) }
+                                    safeWithdrawalRate?.let { inputsObj.put("safeWithdrawalRate", it) }
+                                }
+                                "loan_prepayment", "LOAN_SWITCH" -> {
+                                    outstandingPrincipal?.let { inputsObj.put("outstandingPrincipal", it) }
+                                    remainingTenureMonths?.let { inputsObj.put("remainingTenureMonths", it) }
+                                    currentRatePercent?.let { inputsObj.put("currentRatePercent", it) }
+                                    newRatePercent?.let { inputsObj.put("newRatePercent", it) }
+                                }
+                                "crorepati_sip", "one_crore" -> {
+                                    monthlySavings?.let { inputsObj.put("monthlySavings", it) }
+                                    requiredCorpus?.let { inputsObj.put("requiredCorpus", it) }
+                                    targetFireAge?.let { inputsObj.put("targetFireAge", it) }
+                                }
+                                else -> {
+                                    currentAge?.let { inputsObj.put("currentAge", it) }
+                                    targetFireAge?.let { inputsObj.put("targetFireAge", it) }
+                                    monthlyExpense?.let { inputsObj.put("monthlyExpense", it) }
+                                    currentNetWorth?.let { inputsObj.put("currentNetWorth", it) }
+                                    monthlySavings?.let { inputsObj.put("monthlySavings", it) }
+                                    safeWithdrawalRate?.let { inputsObj.put("safeWithdrawalRate", it) }
+                                    requiredCorpus?.let { inputsObj.put("requiredCorpus", it) }
+                                    outstandingPrincipal?.let { inputsObj.put("outstandingPrincipal", it) }
+                                    remainingTenureMonths?.let { inputsObj.put("remainingTenureMonths", it) }
+                                    currentRatePercent?.let { inputsObj.put("currentRatePercent", it) }
+                                    newRatePercent?.let { inputsObj.put("newRatePercent", it) }
+                                }
+                            }
+                            if (!userNotes.isNullOrBlank()) {
+                                inputsObj.put("userNotes", userNotes)
+                            }
+                            val inputsJson = inputsObj.toString()
+
+                            val resultSummaryJson = if (!rawResultJson.isNullOrBlank()) {
+                                rawResultJson
+                            } else {
+                                val summaryObj = JSONObject()
+                                when (planType) {
+                                    "fire_engine", "FIRE_ENGINE" -> {
+                                        requiredCorpus?.let { summaryObj.put("Target Corpus", "₹${it.toLong()}") }
+                                        projectedFireAge?.let { summaryObj.put("Projected Age", "$it yrs") }
+                                        yearsToFire?.let { summaryObj.put("Years to FIRE", "$it yrs") }
+                                    }
+                                    "loan_prepayment", "LOAN_SWITCH" -> {
+                                        currentMonthlyEmi?.let { summaryObj.put("Current EMI", "₹${it.toLong()}/mo") }
+                                        newMonthlyEmi?.let { summaryObj.put("New EMI", "₹${it.toLong()}/mo") }
+                                        monthlyEmiSavings?.let { summaryObj.put("EMI Savings", "₹${it.toLong()}/mo") }
+                                        netLifetimeSavings?.let { summaryObj.put("Net Savings", "₹${it.toLong()}") }
+                                        breakevenMonths?.let { summaryObj.put("Breakeven", "$it mos") }
+                                        if (!recommendationSummary.isNullOrBlank()) {
+                                            summaryObj.put("Recommendation", recommendationSummary)
+                                        }
+                                    }
+                                    else -> {
+                                        requiredCorpus?.let { summaryObj.put("Target Corpus", "₹${it.toLong()}") }
+                                    }
+                                }
+                                summaryObj.toString()
+                            }
+
+                            val values = ContentValues().apply {
+                                put("id", id)
+                                put("calculatorId", calculatorId)
+                                if (mode != null) put("mode", mode) else putNull("mode")
+                                put("title", title)
+                                put("inputsJson", inputsJson)
+                                put("resultSummaryJson", resultSummaryJson)
+                                put("createdAt", createdAt)
+                                put("isFavorite", 0)
+                                put("isSaved", 1)
+                                put("shareCount", 0)
+                                put("rulesVersion", "TY2026-27")
+                                put("inputsHash", "")
+                            }
+                            db.insert("history_entry", SQLiteDatabase.CONFLICT_REPLACE, values)
+                        }
+                    }
                     db.setTransactionSuccessful()
                 } finally {
                     db.endTransaction()

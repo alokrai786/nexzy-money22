@@ -31,7 +31,7 @@ object EmiReminderManager {
             reminderTimeMinute = 0,
             isNotificationEnabled = true,
             lastPaidMonthKey = null,
-            accountNumberLast4 = "8821",
+            accountNumberLast4 = "XXXX",
             notes = "Auto-debited from Salary Account (HDFC)"
         ),
         EmiReminderItem(
@@ -49,7 +49,7 @@ object EmiReminderManager {
             reminderTimeMinute = 0,
             isNotificationEnabled = true,
             lastPaidMonthKey = null,
-            accountNumberLast4 = "4102",
+            accountNumberLast4 = "XXXX",
             notes = "NACH e-mandate registered"
         ),
         EmiReminderItem(
@@ -67,7 +67,7 @@ object EmiReminderManager {
             reminderTimeMinute = 0,
             isNotificationEnabled = true,
             lastPaidMonthKey = null,
-            accountNumberLast4 = "6230",
+            accountNumberLast4 = "XXXX",
             notes = "Pay manually before due date to avoid interest"
         )
     )

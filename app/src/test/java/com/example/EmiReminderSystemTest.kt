@@ -34,6 +34,7 @@ class EmiReminderSystemTest {
         assertNotNull(reminders)
         assertTrue(reminders.isNotEmpty())
         assertEquals(3, reminders.size)
+        assertTrue(reminders.all { it.accountNumberLast4 == "XXXX" })
     }
 
     @Test

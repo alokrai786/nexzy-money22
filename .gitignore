@@ -25,3 +25,5 @@ secrets.properties
 keystore.properties
 *-debug.log
 qa-logs/
+google-services.json
+app/google-services.json
